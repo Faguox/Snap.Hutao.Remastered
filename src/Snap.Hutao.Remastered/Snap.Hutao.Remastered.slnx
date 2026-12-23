@@ -16,7 +16,6 @@
     <File Path="../../.github/ISSUE_TEMPLATE/ENG-bug-report.yml" />
     <File Path="../../.github/ISSUE_TEMPLATE/ENG-feature-request.yml" />
     <File Path="../../.github/ISSUE_TEMPLATE/ENG-network-issue.yml" />
-    <File Path="../../.github/ISSUE_TEMPLATE/MGMT-publish.yml" />
     <File Path="../../.github/ISSUE_TEMPLATE/task.yml" />
   </Folder>
   <Folder Name="/Solution Items/.github/workflows/">
