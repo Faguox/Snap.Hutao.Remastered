@@ -343,7 +343,6 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
             GachaLogServiceMetadataContext context = metadataContext
                 ?? await metadataService.GetContextAsync<GachaLogServiceMetadataContext>(CancellationToken).ConfigureAwait(false);
             byte[] workbook = GachaLogExcelExporter.CreateWorkbook(
-                archive.Uid,
                 gachaLogRepository.GetGachaItemImmutableArrayByArchiveId(archive.InnerId),
                 context);
 
