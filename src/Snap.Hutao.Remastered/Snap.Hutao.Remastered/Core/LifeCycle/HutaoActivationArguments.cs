@@ -115,7 +115,7 @@ public sealed partial class HutaoActivationArguments
         return result;
     }
 
-    private static bool TryGetProtocolUri(string argument, [NotNullWhen(true)] out Uri? uri)
+    internal static bool TryGetProtocolUri(string argument, [NotNullWhen(true)] out Uri? uri)
     {
         uri = null;
 

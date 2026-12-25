@@ -37,7 +37,10 @@ jobs:
       - name: Build self-contained Windows installer
         shell: pwsh
         run: |
-          dotnet cake build-installer.cake --target=Build --configuration=Release --publishAot=false
+          # Keep the installer payload as portable IL. Build #10's ReadyToRun image
+          # crashed in Microsoft.UI.Xaml on Windows 10, while JIT-compiling the
+          # published payload reached the application window.
+          dotnet cake build-installer.cake --target=Build --configuration=Release --publishAot=false --publishReadyToRun=false
           if ($LASTEXITCODE -ne 0) { throw 'Windows installer build failed.' }
 
       - name: Verify installer output

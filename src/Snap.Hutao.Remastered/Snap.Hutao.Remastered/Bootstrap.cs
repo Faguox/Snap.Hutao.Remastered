@@ -3,6 +3,7 @@
 
 using Microsoft.UI.Xaml;
 using Snap.Hutao.Remastered.Core;
+using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Core.LifeCycle;
 using Snap.Hutao.Remastered.Core.LifeCycle.InterProcess;
 using Snap.Hutao.Remastered.Core.LifeCycle.Startup;
@@ -23,17 +24,21 @@ public static partial class Bootstrap
     [STAThread]
     private static void Main(string[] args)
     {
+        StartupDiagnostics.Write("Bootstrap entered");
+
         // The notification host is an unelevated helper started by Explorer. It serves toasts on
         // behalf of an elevated instance and forwards their activations back over the private
         // pipe; it must not touch the single-instance state or the XAML application.
         if (ToastNotificationHost.TryRun(args))
         {
+            StartupDiagnostics.Write("Toast notification host returned");
             return;
         }
 
         // Initialize WinRT support before entering the XAML application.
         // This trimmed build intentionally does not initialize telemetry.
         ComWrappersSupport.InitializeComWrappers();
+        StartupDiagnostics.Write("COM wrappers initialized");
 
         // Headless tile refresh requested by a scheduled task: no XAML, no single-instance
         // registration (the running instance keeps owning the key and refreshes on its own),
@@ -45,6 +50,7 @@ public static partial class Bootstrap
         }
 
         using SingleInstanceCoordinator instance = SingleInstanceCoordinator.Acquire(args);
+        StartupDiagnostics.Write($"Single-instance state: {instance.State}");
 
         if (instance.State is SingleInstanceState.Redirected)
         {
@@ -66,6 +72,7 @@ public static partial class Bootstrap
             // Register before the XAML application exists. Redirections arriving while the
             // container is being constructed are buffered until OnLaunched installs the handler.
             StartupActivation.Attach();
+            StartupDiagnostics.Write("Startup activation attached");
         }
 
         try
@@ -105,6 +112,7 @@ public static partial class Bootstrap
             StartupPreconditions.ConfigureProcessEnvironment();
             StartupPreconditions.WarnIfWindowsVersionUnsupported();
 
+            StartupDiagnostics.Write("Entering RunApplication");
             RunApplication();
         }
         finally
@@ -120,13 +128,17 @@ public static partial class Bootstrap
 
     private static void RunApplication()
     {
+        StartupDiagnostics.Write($"Preparing dependency container; log={StartupDiagnostics.LogFilePath ?? "<unavailable>"}");
+
         // By adding the using statement, we can dispose the injected services when closing
         using (ServiceProvider serviceProvider = DependencyInjection.Initialize(true))
         {
+            StartupDiagnostics.Write("Dependency container initialized");
             Thread.CurrentThread.Name = "Snap Hutao Remastered Application Main Thread";
 
             // Register URL protocol for unpackaged mode
             RuntimeEnvironment.TryRegisterProtocol();
+            StartupDiagnostics.Write("Protocol registration and XAML options prepared; starting Application");
 
             // Microsoft.UI.Xaml.Settings.XamlOptionalChanges.EnableChange(Microsoft.UI.Xaml.Settings.XamlChangeId.DefaultStyleOptimizations);
             Microsoft.UI.Xaml.Settings.XamlOptionalChanges.EnableChange(Microsoft.UI.Xaml.Settings.XamlChangeId.DeferContextFlyoutInit);
@@ -143,6 +155,7 @@ public static partial class Bootstrap
             }
             finally
             {
+                StartupDiagnostics.Write("Application.Start returned or threw; shutting down Quartz");
                 // Also cover natural dispatcher shutdown and restart paths
                 // which do not pass through App.Exit. Cancel before disposing
                 // the root container, then join Quartz's bounded shutdown.
@@ -155,9 +168,12 @@ public static partial class Bootstrap
 
     private static void InitializeApp(ApplicationInitializationCallbackParams param)
     {
+        StartupDiagnostics.Write("Application initialization callback entered");
         IServiceProvider serviceProvider = Ioc.Default;
 
         _ = serviceProvider.GetRequiredService<ITaskContext>();
+        StartupDiagnostics.Write("Task context resolved");
         _ = serviceProvider.GetRequiredService<App>();
+        StartupDiagnostics.Write("App resolved and constructed");
     }
 }

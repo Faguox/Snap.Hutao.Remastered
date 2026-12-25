@@ -3,6 +3,7 @@
 
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppNotifications;
+using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Core.ExceptionService;
 using Snap.Hutao.Remastered.Core.LifeCycle.InterProcess;
 using Snap.Hutao.Remastered.Core.Logging;
@@ -93,6 +94,7 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
 
         async ValueTask PrivateActivateAndInitializeAsync()
         {
+            StartupDiagnostics.Write("Activation worker started");
             try
             {
                 using (await activateLock.LockAsync().ConfigureAwait(false))
@@ -103,13 +105,16 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
                     }
 
                     await UnsynchronizedHandleActivationAsync(args).ConfigureAwait(false);
+                    StartupDiagnostics.Write("Activation arguments handled");
                     await UnsynchronizedHandleInitializationAsync().ConfigureAwait(false);
+                    StartupDiagnostics.Write("Activation initialization step finished");
                 }
             }
             catch (OperationCanceledException) when (XamlApplicationLifetime.Exiting) { }
             catch (ObjectDisposedException) when (XamlApplicationLifetime.Exiting) { }
             catch (Exception ex)
             {
+                StartupDiagnostics.WriteException("Activation initialization failed", ex);
                 // Activation failure is fatal — the process would run without a window.
                 // Show error and terminate instead of silently swallowing it.
                 HutaoNative.Instance.ShowErrorMessage("Activation Error", ex.ToString());
@@ -259,6 +264,7 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
     private async ValueTask UnsynchronizedHandleInitializationAsync()
     {
         XamlApplicationLifetime.ShutdownToken.ThrowIfCancellationRequested();
+        StartupDiagnostics.Write("Core initialization started");
 #if RELEASE && !IS_ALPHA_BUILD && !IS_CANARY_BUILD
         ReportMirrorChyanLaunchAsync().SafeForget();
 #endif
@@ -266,6 +272,7 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
         // Start the private pipe before the guide check: it is the cross-integrity activation
         // channel used by Bootstrap, and it must exist as soon as the instance does.
         serviceProvider.GetRequiredService<PrivateNamedPipeServer>().Start();
+        StartupDiagnostics.Write("Private activation pipe started");
 
         // Sentry IpAddress Traits, should always be configured
         using (IServiceScope scope = serviceProvider.CreateScope())
@@ -277,6 +284,7 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
         // In guide
         if (UnsafeLocalSetting.Get(SettingKeys.GuideState, GuideState.Language) < GuideState.Completed)
         {
+            StartupDiagnostics.Write("Guide is not complete; guide window should be shown by activation");
             return;
         }
 
