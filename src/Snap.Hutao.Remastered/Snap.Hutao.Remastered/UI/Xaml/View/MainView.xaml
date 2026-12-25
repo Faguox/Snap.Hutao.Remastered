@@ -293,91 +293,13 @@
                 </mxi:Interaction.Behaviors>
                 <NavigationView.MenuItems>
                     <NavigationViewItem
-                        shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:AnnouncementPage"
-                        Content="{shuxm:ResourceString Name=ViewAnnouncementHeader}"
-                        Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/Announcement.png}"/>
-                    <NavigationViewItem
-                        shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:HutaoPassportPage"
-                        Content="{shuxm:ResourceString Name=ViewHutaoPassportHeader}"
-                        Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/Passport.png}"/>
-                    <NavigationViewItem
-                        shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:FeedbackPage"
-                        Content="{shuxm:ResourceString Name=ViewFeedbackHeader}"
-                        Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/Feedback.png}"/>
-
-                    <NavigationViewItem
-                        shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:PluginPage"
-                        Content="{shuxm:ResourceString Name=ViewPluginHeader}"
-                        Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/Plugin.png}"/>
-                    <NavigationViewItemHeader Content="{shuxm:ResourceString Name=ViewToolHeader}"/>
-
-                    <NavigationViewItem
                         shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:LaunchGamePage"
                         Content="{shuxm:ResourceString Name=ViewLaunchGameHeader}"
                         Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/LaunchGame.png}"/>
-
                     <NavigationViewItem
                         shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:GachaLogPage"
                         Content="{shuxm:ResourceString Name=ViewGachaLogHeader}"
                         Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/GachaLog.png}"/>
-
-                    <NavigationViewItem
-                        shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:AchievementPage"
-                        Content="{shuxm:ResourceString Name=ViewAchievementHeader}"
-                        Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/Achievement.png}"/>
-
-                    <NavigationViewItem
-                        shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:DailyNotePage"
-                        Content="{shuxm:ResourceString Name=ViewDailyNoteHeader}"
-                        Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/DailyNote.png}"/>
-
-                    <NavigationViewItem
-                        shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:AvatarPropertyPage"
-                        Content="{shuxm:ResourceString Name=ViewAvatarPropertyHeader}"
-                        Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/AvatarProperty.png}"/>
-
-                    <NavigationViewItem
-                        shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:BackpackPage"
-                        Content="{shuxm:ResourceString Name=ViewBackpackHeader}"
-                        Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/Backpack.png}"/>
-
-                    <NavigationViewItem
-                        shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:CultivationPage"
-                        Content="{shuxm:ResourceString Name=ViewCultivationHeader}"
-                        Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/Cultivation.png}"/>
-
-                    <NavigationViewItemHeader Content="{shuxm:ResourceString Name=ViewPeriodHeader}"/>
-
-                    <NavigationViewItem
-                        shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:SpiralAbyssRecordPage"
-                        Content="{shuxm:ResourceString Name=ViewSpiralAbyssHeader}"
-                        Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/SpiralAbyss.png}"/>
-
-                    <NavigationViewItem
-                        shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:RoleCombatPage"
-                        Content="{shuxm:ResourceString Name=ViewRoleCombatHeader}"
-                        Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/RoleCombat.png}"/>
-
-                    <NavigationViewItem
-                        shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:HardChallengePage"
-                        Content="{shuxm:ResourceString Name=ViewHardChallengeHeader}"
-                        Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/HardChallenge.png}"/>
-
-                    <NavigationViewItemHeader Content="{shuxm:ResourceString Name=ViewDataHeader}"/>
-
-                    <NavigationViewItem
-                        shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:WikiAvatarPage"
-                        Content="{shuxm:ResourceString Name=ViewWikiAvatarHeader}"
-                        Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/WikiAvatar.png}"/>
-
-                    <NavigationViewItem
-                        shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:WikiWeaponPage"
-                        Content="{shuxm:ResourceString Name=ViewWikiWeaponHeader}"
-                        Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/WikiWeapon.png}"/>
-                    <NavigationViewItem
-                        shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:WikiMonsterPage"
-                        Content="{shuxm:ResourceString Name=ViewWikiMonsterHeader}"
-                        Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/WikiMonster.png}"/>
                 </NavigationView.MenuItems>
 
                 <NavigationView.PaneFooter>
