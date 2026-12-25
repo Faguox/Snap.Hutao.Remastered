@@ -61,7 +61,7 @@ public static class GachaLogExcelExporter
                     .ThenBy(item => item.Id)
                     .ToArray();
 
-                WriteWorksheet(workbook, index + 1, definition, sheetItems, metadataContext);
+                WriteWorksheet(workbook, index + 1, sheetItems, metadataContext);
             }
         }
 
@@ -297,7 +297,6 @@ public static class GachaLogExcelExporter
     private static void WriteWorksheet(
         ZipArchive archive,
         int sheetNumber,
-        SheetDefinition definition,
         GachaItem[] items,
         GachaLogServiceMetadataContext metadataContext)
     {
