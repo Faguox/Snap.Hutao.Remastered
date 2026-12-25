@@ -70,7 +70,7 @@ Type: filesandordirs; Name: "{app}\\BundledImages"
 ; Register a test-only protocol and AppUserModelId; do not claim the original hutao:// protocol.
 Root: HKLM; Subkey: "Software\\Classes\\{#MyAppAssocKey}"; ValueType: string; ValueName: ""; ValueData: "URL:{#MyAppAssocName}"; Flags: uninsdeletekey
 Root: HKLM; Subkey: "Software\\Classes\\{#MyAppAssocKey}"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\\Classes\\{#MyAppAssocKey}\\shell\\open\\command"; ValueType: string; ValueName: ""; ValueData: """{app}\\{#MyAppExeName}"" ""----AppNotificationActivated:"" ""%1""""; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\\Classes\\{#MyAppAssocKey}\\shell\\open\\command"; ValueType: string; ValueName: ""; ValueData: """{app}\\{#MyAppExeName}"" ""----AppNotificationActivated:"" ""%1"""; Flags: uninsdeletekey
 Root: HKLM; Subkey: "Software\\Classes\\AppUserModelId\\Faguox.GenshinMiniToolbox.Test"; ValueType: string; ValueName: "DisplayName"; ValueData: "{#MyAppName}"; Flags: uninsdeletekey
 Root: HKLM; Subkey: "Software\\Classes\\AppUserModelId\\Faguox.GenshinMiniToolbox.Test"; ValueType: string; ValueName: "IconUri"; ValueData: "{app}\\{#MyAppExeName}"; Flags: uninsdeletekey
 
