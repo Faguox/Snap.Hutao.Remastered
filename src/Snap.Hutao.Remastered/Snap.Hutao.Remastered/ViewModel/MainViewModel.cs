@@ -17,7 +17,6 @@ using Snap.Hutao.Remastered.Service.Metadata;
 using Snap.Hutao.Remastered.Service.Notification;
 using Snap.Hutao.Remastered.Service.Network;
 using Snap.Hutao.Remastered.Service.Git;
-using Snap.Hutao.Remastered.Service.Update;
 using Snap.Hutao.Remastered.Service.User;
 using Snap.Hutao.Remastered.UI.Xaml.Behavior.Action;
 using Snap.Hutao.Remastered.UI.Xaml.View.Window;
@@ -34,23 +33,19 @@ namespace Snap.Hutao.Remastered.ViewModel;
 public sealed partial class MainViewModel : Abstraction.ViewModel, IDisposable
 {
     private const string StartupRetryKey = "MainViewModel.Startup";
-    private const string UpdateRetryKey = "MainViewModel.CheckUpdate";
 #if IS_ALPHA_BUILD
     private readonly IServiceProvider serviceProvider;
 #else
     private readonly ICurrentXamlWindowReference currentXamlWindowReference;
 #endif
     private readonly IMetadataService metadataService;
-    private readonly IUpdateService updateService;
     private readonly IUserService userService;
     private readonly INetworkRetryCoordinator networkRetryCoordinator;
     private readonly IMessenger messenger;
     private readonly App app;
     private DispatcherTimer? successHideTimer;
     private IDisposable? startupRetryRegistration;
-    private IDisposable? updateRetryRegistration;
     private readonly AsyncLoadOperation startupLoad = new();
-    private readonly AsyncLoadOperation updateLoad = new();
 
     [GeneratedConstructor]
     public partial MainViewModel(IServiceProvider serviceProvider);
@@ -83,7 +78,6 @@ public sealed partial class MainViewModel : Abstraction.ViewModel, IDisposable
             successHideTimer?.Stop();
             BackgroundActivityOptions.MetadataInitialization.PropertyChanged -= OnMetadataInitializationPropertyChanged;
             startupRetryRegistration?.Dispose();
-            updateRetryRegistration?.Dispose();
             Uninitialize();
         }
 
@@ -94,9 +88,7 @@ public sealed partial class MainViewModel : Abstraction.ViewModel, IDisposable
     {
         BackgroundActivityOptions.MetadataInitialization.PropertyChanged += OnMetadataInitializationPropertyChanged;
         startupRetryRegistration ??= networkRetryCoordinator.Register(StartupRetryKey, RetryStartupAsync);
-        updateRetryRegistration ??= networkRetryCoordinator.Register(UpdateRetryKey, RetryUpdateAsync);
 
-        ShowUpdateLogWindowAfterUpdate();
         NotifyIfDataFolderHasReparsePoint();
         using CancellationTokenSource startupCancellation = CancellationTokenSource.CreateLinkedTokenSource(token, XamlApplicationLifetime.ShutdownToken);
         return await RetryStartupAsync(startupCancellation.Token).ConfigureAwait(false);
@@ -112,61 +104,6 @@ public sealed partial class MainViewModel : Abstraction.ViewModel, IDisposable
             ElementTheme.Light => ElementTheme.Dark,
             _ => app.RequestedTheme is ApplicationTheme.Dark ? ElementTheme.Light : ElementTheme.Dark,
         };
-    }
-
-    private void ShowUpdateLogWindowAfterUpdate()
-    {
-#if IS_ALPHA_BUILD
-        string? current = AlphaUpdateHistoryClient.GetBuildCommit();
-        string previous = LocalSetting.Get(SettingKeys.LastAlphaCommit, string.Empty);
-        if (!LocalSetting.Get(SettingKeys.AlwaysIsFirstRunAfterUpdate, false)
-            && !XamlApplicationLifetime.IsFirstRunAfterUpdate
-            && (current is null || string.Equals(previous, current, StringComparison.OrdinalIgnoreCase)))
-        {
-            return;
-        }
-
-        try
-        {
-            AlphaUpdateRange? range = AlphaUpdateRange.ForBuild(current, previous);
-            range?.Save();
-            AlphaUpdateWindow window = new(serviceProvider, range, saveRange: true);
-            window.Activate();
-            if (current is not null && !string.Equals(previous, current, StringComparison.OrdinalIgnoreCase))
-            {
-                LocalSetting.Set(SettingKeys.LastAlphaCommit, current);
-            }
-
-            XamlApplicationLifetime.IsFirstRunAfterUpdate = false;
-        }
-        catch (Exception exception)
-        {
-            SentrySdk.CaptureException(exception);
-        }
-#else
-        if (LocalSetting.Get(SettingKeys.AlwaysIsFirstRunAfterUpdate, false) || XamlApplicationLifetime.IsFirstRunAfterUpdate)
-        {
-            // Check if the window showed, only set to false if it is shown
-            if (ShowWebView2WindowAction.TryShow<UpdateLogContentProvider>(currentXamlWindowReference.XamlRoot) is not null)
-            {
-                SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Show update log window", "MainViewModel.Command"));
-                XamlApplicationLifetime.IsFirstRunAfterUpdate = false;
-            }
-        }
-#endif
-    }
-
-    private async ValueTask<bool> CheckUpdateAsync(CancellationToken token)
-    {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Check for update", "MainViewModel.Command"));
-
-        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-        timeout.CancelAfter(TimeSpan.FromSeconds(3));
-        CheckUpdateResult checkUpdateResult = await updateService.CheckUpdateAsync(timeout.Token).ConfigureAwait(false);
-        token.ThrowIfCancellationRequested();
-        if (XamlApplicationLifetime.Exiting || IsViewUnloaded.Value) return false;
-        await updateService.TriggerUpdateAsync(checkUpdateResult, isAutomatic: true, token: token).ConfigureAwait(false);
-        return true;
     }
 
     private void NotifyIfDataFolderHasReparsePoint()
@@ -212,46 +149,8 @@ public sealed partial class MainViewModel : Abstraction.ViewModel, IDisposable
         if (success)
         {
             await PublishInitializationAsync(true, linked.Token).ConfigureAwait(false);
-            // Optional updates must not hold IsInitialized false and veto X/Alt+F4.
-            if (IsInitialized && !IsViewUnloaded.Value && !XamlApplicationLifetime.Exiting)
-                RetryUpdateAsync(linked.Token).AsTask().SafeForget();
         }
         return success;
-    }
-
-    private async ValueTask<bool> RetryUpdateAsync(CancellationToken token)
-    {
-        using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(token, CancellationToken, XamlApplicationLifetime.ShutdownToken);
-        token = linked.Token;
-        try
-        {
-            await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
-            token.ThrowIfCancellationRequested();
-            if (IsViewUnloaded.Value || XamlApplicationLifetime.Exiting) return true;
-            if (RepositoryCatalog.IsOffline)
-            {
-                networkRetryCoordinator.MarkPending(UpdateRetryKey, string.Empty);
-                return false;
-            }
-
-            bool success = await updateLoad.RunAsync(ct => CheckUpdateAsync(ct).AsTask(), token).ConfigureAwait(false);
-            token.ThrowIfCancellationRequested();
-            if (IsViewUnloaded.Value || XamlApplicationLifetime.Exiting) return true;
-            if (success) networkRetryCoordinator.ClearPending(UpdateRetryKey);
-            else networkRetryCoordinator.MarkPending(UpdateRetryKey, SH.ViewModelMainNetworkConnectionFailedWillAutoRetry);
-            return success;
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception exception) when (IsNetworkRelatedException(exception))
-        {
-            token.ThrowIfCancellationRequested();
-            if (!IsViewUnloaded.Value && !XamlApplicationLifetime.Exiting)
-                networkRetryCoordinator.MarkPending(UpdateRetryKey, SH.ViewModelMainNetworkConnectionFailedWillAutoRetry);
-            return false;
-        }
     }
 
     private async ValueTask<bool> RetryStartupCoreAsync(CancellationToken token)
