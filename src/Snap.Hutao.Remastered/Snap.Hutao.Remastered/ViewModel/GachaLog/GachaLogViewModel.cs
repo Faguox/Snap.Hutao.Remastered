@@ -183,11 +183,11 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
 
         bool showEmpty = AppOptions.IsEmptyOverviewVisible.Value;
 
-        IsAvatarWishCardVisible = !IsBeyondMode && (showEmpty || Statistics.AvatarWish.TotalCount > 0);
-        IsWeaponWishCardVisible = !IsBeyondMode && (showEmpty || Statistics.WeaponWish.TotalCount > 0);
-        IsStandardWishCardVisible = !IsBeyondMode && (showEmpty || Statistics.StandardWish.TotalCount > 0);
-        IsChronicledWishCardVisible = !IsBeyondMode && (showEmpty || Statistics.ChronicledWish.TotalCount > 0);
-        IsNoviceWishCardVisible = !IsBeyondMode && (showEmpty || Statistics.NoviceWish.TotalCount > 0);
+        IsAvatarWishCardVisible = (showEmpty || Statistics.AvatarWish.TotalCount > 0);
+        IsWeaponWishCardVisible = (showEmpty || Statistics.WeaponWish.TotalCount > 0);
+        IsStandardWishCardVisible = (showEmpty || Statistics.StandardWish.TotalCount > 0);
+        IsChronicledWishCardVisible = (showEmpty || Statistics.ChronicledWish.TotalCount > 0);
+        IsNoviceWishCardVisible = (showEmpty || Statistics.NoviceWish.TotalCount > 0);
 
     }
 
