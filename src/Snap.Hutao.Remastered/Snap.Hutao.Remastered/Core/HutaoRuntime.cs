@@ -38,11 +38,11 @@ public static class HutaoRuntime
     /// </summary>
     public static string LocalFolderDirectory { get; } = RuntimeEnvironment.IsPackaged
         ? ApplicationData.Current.LocalFolder.Path
-        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"SnapHutaoRemastered\LocalFolder");
+        : Path.Combine(AppDataPaths.UnpackagedRoot, "LocalFolder");
 
     public static string FamilyName { get; } = RuntimeEnvironment.IsPackaged
         ? Package.Current.Id.FamilyName
-        : "Snap.Hutao.Remastered";
+        : "Faguox.GenshinMiniToolbox.Test";
 
     public static string DeviceId { get; } = InitializeDeviceId();
 
