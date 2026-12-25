@@ -228,6 +228,10 @@
                             Icon="{shuxm:FontIcon Glyph=&#xE8C9;}"
                             Label="{shuxm:ResourceString Name=ViewPageGachaLogImportExportAction}"/>
                         <AppBarButton
+                            Command="{x:Bind DataContext.ExportExcelCommand, Mode=OneWay}"
+                            Icon="{shuxm:FontIcon Glyph=&#xE792;}"
+                            Label="导出 Excel"/>
+                        <AppBarButton
                             Command="{x:Bind DataContext.RemoveArchiveCommand, Mode=OneWay}"
                             Icon="{shuxm:FontIcon Glyph=&#xE74D;}"
                             Label="{shuxm:ResourceString Name=ViewPageGachaLogRemoveArchiveAction}"/>
