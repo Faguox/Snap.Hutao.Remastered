@@ -10,8 +10,8 @@ namespace Snap.Hutao.Remastered.Core;
 
 internal static class AppDataPaths
 {
-    // Test builds use a separate profile root so their database, settings, and cache
-    // cannot open or mutate the user's normal Snap Hutao data.
+    // This unpackaged test build always runs in its own profile. The profile root
+    // isolates the database, settings, cache, WebView2 data, and other local state.
     public static string? ProfileRoot { get; } = ResolveProfileRoot();
 
     public static string UnpackagedRoot { get; } = ProfileRoot
@@ -24,10 +24,17 @@ internal static class AppDataPaths
 
     private static string? ResolveProfileRoot()
     {
-        string? root = Environment.GetEnvironmentVariable("SNAP_HUTAO_PROFILE_ROOT");
-        if (string.IsNullOrWhiteSpace(root) || RuntimeEnvironment.IsPackaged)
+        if (RuntimeEnvironment.IsPackaged)
         {
             return null;
+        }
+
+        string? root = Environment.GetEnvironmentVariable("SNAP_HUTAO_PROFILE_ROOT");
+        if (string.IsNullOrWhiteSpace(root))
+        {
+            root = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "SnapHutaoRemastered.ToolboxTest");
         }
 
         if (!Path.IsPathFullyQualified(root))
