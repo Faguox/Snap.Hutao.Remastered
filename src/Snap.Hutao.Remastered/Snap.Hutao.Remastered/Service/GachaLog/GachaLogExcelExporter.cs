@@ -80,7 +80,6 @@ public static class GachaLogExcelExporter
         WriteEntry(archive, "[Content_Types].xml", writer =>
         {
             writer.WriteStartElement("Types", ContentTypeNamespace);
-            writer.WriteAttributeString("xmlns", ContentTypeNamespace);
             WriteDefaultContentType(writer, "rels", "application/vnd.openxmlformats-package.relationships+xml");
             WriteDefaultContentType(writer, "xml", "application/xml");
             WriteOverride(writer, "/xl/workbook.xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml");
@@ -116,7 +115,6 @@ public static class GachaLogExcelExporter
         WriteEntry(archive, "_rels/.rels", writer =>
         {
             writer.WriteStartElement("Relationships", PackageRelationshipNamespace);
-            writer.WriteAttributeString("xmlns", PackageRelationshipNamespace);
             writer.WriteStartElement("Relationship");
             writer.WriteAttributeString("Id", "rId1");
             writer.WriteAttributeString("Type", $"{OfficeRelationshipNamespace}/officeDocument");
@@ -131,7 +129,6 @@ public static class GachaLogExcelExporter
         WriteEntry(archive, "xl/workbook.xml", writer =>
         {
             writer.WriteStartElement("workbook", SpreadsheetNamespace);
-            writer.WriteAttributeString("xmlns", SpreadsheetNamespace);
             writer.WriteAttributeString("xmlns", "r", null, OfficeRelationshipNamespace);
 
             writer.WriteStartElement("bookViews", SpreadsheetNamespace);
@@ -163,7 +160,6 @@ public static class GachaLogExcelExporter
         WriteEntry(archive, "xl/_rels/workbook.xml.rels", writer =>
         {
             writer.WriteStartElement("Relationships", PackageRelationshipNamespace);
-            writer.WriteAttributeString("xmlns", PackageRelationshipNamespace);
 
             for (int index = 1; index <= SheetDefinitions.Length; index++)
             {
@@ -188,7 +184,6 @@ public static class GachaLogExcelExporter
         WriteEntry(archive, "xl/styles.xml", writer =>
         {
             writer.WriteStartElement("styleSheet", SpreadsheetNamespace);
-            writer.WriteAttributeString("xmlns", SpreadsheetNamespace);
 
             writer.WriteStartElement("fonts", SpreadsheetNamespace);
             writer.WriteAttributeString("count", "2");
@@ -313,7 +308,6 @@ public static class GachaLogExcelExporter
             string lastCell = $"G{lastRow}";
 
             writer.WriteStartElement("worksheet", SpreadsheetNamespace);
-            writer.WriteAttributeString("xmlns", SpreadsheetNamespace);
 
             writer.WriteStartElement("dimension", SpreadsheetNamespace);
             writer.WriteAttributeString("ref", $"A1:{lastCell}");
