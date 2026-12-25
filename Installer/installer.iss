@@ -1,47 +1,34 @@
-; Snap.Hutao.Remastered — Inno Setup Script
-; 从 Snap.Hutao.Remastered 仓库根目录执行以下命令:
-;
-; 1. 构建并发布到 Installer\Publish:
-;   dotnet publish "src\Snap.Hutao.Remastered\Snap.Hutao.Remastered\Snap.Hutao.Remastered.csproj" -c Release --self-contained true -p:Platform=x64 -p:WindowsAppSDKSelfContained=true
-;   (然后复制 bin\x64\Release\<TargetFramework>\win-x64\publish\* 到 Installer\Publish\)
-;
-; 2. 编译安装程序:
-;   iscc Installer\installer.iss
+; Snap.Hutao.Remastered — isolated toolbox test installer
 
-#define MyAppName "Snap.Hutao.Remastered"
-#define MyAppShortName "Snap.Hutao.Remastered"
+#define MyAppName "Genshin Mini Toolbox (Test)"
+#define MyAppShortName "Genshin Mini Toolbox Test"
 #ifndef MyAppVersion
   #define MyAppVersion "1.19.4.0"
 #endif
-#define MyAppPublisher "SnapHutaoRemasteringProject"
-#define MyAppURL "https://github.com/SnapHutaoRemasteringProject/Snap.Hutao.Remastered"
+#define MyAppPublisher "Faguox"
+#define MyAppURL "https://github.com/Faguox/Snap.Hutao.Remastered"
 #define MyAppExeName "Snap.Hutao.Remastered.exe"
-#define MyAppAssocName "Hutao Protocol"
-#define MyAppAssocExt ".hutao"
-#define MyAppAssocKey "hutao"
+#define MyAppAssocName "Genshin Mini Toolbox Test Protocol"
+#define MyAppAssocKey "hutao-toolbox-test"
 #define CodeSigningCertificateFileName "SnapHutaoRemasteringProjectCodeSigning.cer"
 
 #define PublishDir "Publish"
-#define OutputDir "..\publish"
+#define OutputDir "..\\publish"
 
 [Setup]
-AppId={{E8B6E2B3-D2A0-4435-A81D-2A16AAF405C8}
+AppId={{7D0B8C91-5A3E-4B8F-9C62-8F3D4A1E72B6}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
-DefaultDirName={autopf}\{#MyAppShortName}
+DefaultDirName={autopf}\\Genshin Mini Toolbox Test
 DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
-LicenseFile=..\LICENSE
+LicenseFile=..\\LICENSE
 OutputDir={#OutputDir}
-#ifdef IncludeBundledImages
-OutputBaseFilename=Snap.Hutao.Remastered-{#MyAppVersion}-Setup-cache
-#else
-OutputBaseFilename=Snap.Hutao.Remastered-{#MyAppVersion}-Setup
-#endif
+OutputBaseFilename=Genshin-Mini-Toolbox-Test-{#MyAppVersion}-Setup
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
@@ -49,8 +36,8 @@ PrivilegesRequired=admin
 ArchitecturesInstallIn64BitMode=x64compatible
 ChangesAssociations=yes
 DisableProgramGroupPage=no
-SetupIconFile=..\src\Snap.Hutao.Remastered\Snap.Hutao.Remastered\Assets\Logo.ico
-UninstallDisplayIcon={app}\{#MyAppExeName}
+SetupIconFile=..\\src\\Snap.Hutao.Remastered\\Snap.Hutao.Remastered\\Assets\\Logo.ico
+UninstallDisplayIcon={app}\\{#MyAppExeName}
 UninstallDisplayName={#MyAppName}
 
 [Languages]
@@ -58,9 +45,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
 
 [CustomMessages]
-; English (default)
 CreateStartMenuIcon=Create a Start Menu shortcut(&S)
-; Chinese Simplified
 chinesesimplified.CreateStartMenuIcon=创建开始菜单快捷方式(&S)
 
 [Tasks]
@@ -68,9 +53,9 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "startmenuicon"; Description: "{cm:CreateStartMenuIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checkedonce
 
 [Files]
-Source: "{#PublishDir}\*"; DestDir: "{app}"; Excludes: "BundledImages\*"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#PublishDir}\\*"; DestDir: "{app}"; Excludes: "BundledImages\\*"; Flags: ignoreversion recursesubdirs createallsubdirs
 #ifdef IncludeBundledImages
-Source: "{#PublishDir}\BundledImages\*"; DestDir: "{app}\BundledImages"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#PublishDir}\\BundledImages\\*"; DestDir: "{app}\\BundledImages"; Flags: ignoreversion recursesubdirs createallsubdirs
 #endif
 #ifdef CodeSigningCertificatePath
 Source: "{#CodeSigningCertificatePath}"; DestDir: "{tmp}"; DestName: "{#CodeSigningCertificateFileName}"; Flags: ignoreversion deleteafterinstall
@@ -78,26 +63,24 @@ Source: "{#CodeSigningCertificatePath}"; DestDir: "{tmp}"; DestName: "{#CodeSign
 
 #ifdef IncludeBundledImages
 [InstallDelete]
-; Replace the old immutable snapshot rather than keeping removed files from a previous version.
-Type: filesandordirs; Name: "{app}\BundledImages"
+Type: filesandordirs; Name: "{app}\\BundledImages"
 #endif
 
 [Registry]
-; hutao:// protocol registration
-Root: HKLM; Subkey: "Software\Classes\{#MyAppAssocKey}"; ValueType: string; ValueName: ""; ValueData: "URL:{#MyAppAssocName}"; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\Classes\{#MyAppAssocKey}"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\Classes\{#MyAppAssocKey}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""----AppNotificationActivated:"" ""%1"""; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\Classes\AppUserModelId\Snap.Hutao.Remastered"; ValueType: string; ValueName: "DisplayName"; ValueData: "{#MyAppName}"; Flags: uninsdeletekey
-Root: HKLM; Subkey: "Software\Classes\AppUserModelId\Snap.Hutao.Remastered"; ValueType: string; ValueName: "IconUri"; ValueData: "{app}\{#MyAppExeName}"; Flags: uninsdeletekey
-
+; Register a test-only protocol and AppUserModelId; do not claim the original hutao:// protocol.
+Root: HKLM; Subkey: "Software\\Classes\\{#MyAppAssocKey}"; ValueType: string; ValueName: ""; ValueData: "URL:{#MyAppAssocName}"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\\Classes\\{#MyAppAssocKey}"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\\Classes\\{#MyAppAssocKey}\\shell\\open\\command"; ValueType: string; ValueName: ""; ValueData: """{app}\\{#MyAppExeName}"" ""----AppNotificationActivated:"" ""%1""""; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\\Classes\\AppUserModelId\\Faguox.GenshinMiniToolbox.Test"; ValueType: string; ValueName: "DisplayName"; ValueData: "{#MyAppName}"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\\Classes\\AppUserModelId\\Faguox.GenshinMiniToolbox.Test"; ValueType: string; ValueName: "IconUri"; ValueData: "{app}\\{#MyAppExeName}"; Flags: uninsdeletekey
 
 [Icons]
-Name: "{group}\{#MyAppShortName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: startmenuicon
-Name: "{group}\{cm:UninstallProgram,{#MyAppShortName}}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#MyAppShortName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{group}\\{#MyAppShortName}"; Filename: "{app}\\{#MyAppExeName}"; Tasks: startmenuicon
+Name: "{group}\\{cm:UninstallProgram,{#MyAppShortName}}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\\{#MyAppShortName}"; Filename: "{app}\\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppShortName}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppShortName}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 const
@@ -105,15 +88,14 @@ const
   CodeSigningCertificateThumbprint = '{#CodeSigningCertificateThumbprint}';
 #endif
   CodeSigningCertificateFileName = '{#CodeSigningCertificateFileName}';
-  CertificateTrustMarkerKey = 'Software\SnapHutaoRemasteringProject\Snap.Hutao.Remastered';
+  CertificateTrustMarkerKey = 'Software\\Faguox\\GenshinMiniToolboxTest';
   CertificateTrustMarkerValue = 'InstallerCreatedTrustedPeopleThumbprint';
 
 #ifdef CodeSigningCertificatePath
 function CertificateExistsInTrustedPeople: Boolean;
 begin
-  Result := RegKeyExists(
-    HKEY_LOCAL_MACHINE,
-    'SOFTWARE\Microsoft\SystemCertificates\TrustedPeople\Certificates\' + CodeSigningCertificateThumbprint);
+  Result := RegKeyExists(HKEY_LOCAL_MACHINE,
+    'SOFTWARE\\Microsoft\\SystemCertificates\\TrustedPeople\\Certificates\\' + CodeSigningCertificateThumbprint);
 end;
 
 procedure InstallCodeSigningCertificate;
@@ -122,37 +104,15 @@ var
   ResultCode: Integer;
 begin
   ResultCode := -1;
-  CertPath := ExpandConstant('{tmp}\' + CodeSigningCertificateFileName);
-  if not FileExists(CertPath) then
-  begin
-    Log('Code-signing certificate was not extracted. Skipping leaf trust installation.');
-    Exit;
-  end;
+  CertPath := ExpandConstant('{tmp}\\' + CodeSigningCertificateFileName);
+  if not FileExists(CertPath) then Exit;
+  if CertificateExistsInTrustedPeople then Exit;
 
-  if CertificateExistsInTrustedPeople then
+  if Exec('certutil.exe', '-addstore TrustedPeople "' + CertPath + '"', '', SW_HIDE,
+    ewWaitUntilTerminated, ResultCode) and (ResultCode = 0) and CertificateExistsInTrustedPeople then
   begin
-    Log('Code-signing certificate already exists in TrustedPeople. Preserving its ownership state.');
-    Exit;
-  end;
-
-  if Exec(
-    'certutil.exe',
-    '-addstore TrustedPeople "' + CertPath + '"',
-    '',
-    SW_HIDE,
-    ewWaitUntilTerminated,
-    ResultCode) and (ResultCode = 0) and CertificateExistsInTrustedPeople then
-  begin
-    RegWriteStringValue(
-      HKEY_LOCAL_MACHINE,
-      CertificateTrustMarkerKey,
-      CertificateTrustMarkerValue,
-      CodeSigningCertificateThumbprint);
-    Log('Installed the code-signing certificate in TrustedPeople.');
-  end
-    else
-  begin
-    Log('Failed to install the code-signing certificate in TrustedPeople. Exit code: ' + IntToStr(ResultCode));
+    RegWriteStringValue(HKEY_LOCAL_MACHINE, CertificateTrustMarkerKey,
+      CertificateTrustMarkerValue, CodeSigningCertificateThumbprint);
   end;
 end;
 
@@ -162,43 +122,19 @@ var
   ResultCode: Integer;
 begin
   ResultCode := -1;
-  if not RegQueryStringValue(
-    HKEY_LOCAL_MACHINE,
-    CertificateTrustMarkerKey,
-    CertificateTrustMarkerValue,
-    InstalledThumbprint) then
-  begin
-    Log('No installer-owned leaf trust marker found. Leaving TrustedPeople unchanged.');
-    Exit;
-  end;
-
-  if CompareText(InstalledThumbprint, CodeSigningCertificateThumbprint) <> 0 then
-  begin
-    Log('Leaf trust marker does not match this installer. Leaving TrustedPeople unchanged.');
-    Exit;
-  end;
-
+  if not RegQueryStringValue(HKEY_LOCAL_MACHINE, CertificateTrustMarkerKey,
+    CertificateTrustMarkerValue, InstalledThumbprint) then Exit;
+  if CompareText(InstalledThumbprint, CodeSigningCertificateThumbprint) <> 0 then Exit;
   if not CertificateExistsInTrustedPeople then
   begin
     RegDeleteValue(HKEY_LOCAL_MACHINE, CertificateTrustMarkerKey, CertificateTrustMarkerValue);
-    Log('Installer-owned leaf trust was already absent. Removed its marker.');
     Exit;
   end;
 
-  if Exec(
-    'certutil.exe',
-    '-delstore TrustedPeople ' + CodeSigningCertificateThumbprint,
-    '',
-    SW_HIDE,
-    ewWaitUntilTerminated,
-    ResultCode) and (ResultCode = 0) and not CertificateExistsInTrustedPeople then
+  if Exec('certutil.exe', '-delstore TrustedPeople ' + CodeSigningCertificateThumbprint, '',
+    SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0) and not CertificateExistsInTrustedPeople then
   begin
     RegDeleteValue(HKEY_LOCAL_MACHINE, CertificateTrustMarkerKey, CertificateTrustMarkerValue);
-    Log('Removed installer-owned code-signing certificate from TrustedPeople.');
-  end
-    else
-  begin
-    Log('Failed to remove installer-owned code-signing certificate from TrustedPeople. Exit code: ' + IntToStr(ResultCode));
   end;
 end;
 #endif
@@ -206,10 +142,7 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
 #ifdef CodeSigningCertificatePath
-  if CurStep = ssPostInstall then
-  begin
-    InstallCodeSigningCertificate;
-  end;
+  if CurStep = ssPostInstall then InstallCodeSigningCertificate;
 #endif
 end;
 
@@ -218,27 +151,16 @@ var
   DataDir: string;
 begin
 #ifdef CodeSigningCertificatePath
-  if CurUninstallStep = usUninstall then
-  begin
-    RemoveInstallerOwnedCodeSigningCertificate;
-  end;
+  if CurUninstallStep = usUninstall then RemoveInstallerOwnedCodeSigningCertificate;
 #endif
-
   if (CurUninstallStep = usPostUninstall) and not UninstallSilent then
   begin
-    if MsgBox(
-      '是否同时删除用户数据和缓存？' + #13#10 +
-      'Do you also want to remove user data and cache?',
+    if MsgBox('是否同时删除测试版用户数据和缓存？' + #13#10 +
+      'Do you also want to remove test-build user data and cache?',
       mbConfirmation, MB_YESNO) = IDYES then
     begin
-      DataDir := ExpandConstant('{localappdata}\SnapHutaoRemastered');
-      if DirExists(DataDir) then
-      begin
-        if DelTree(DataDir, True, True, True) then
-        begin
-          Log('Successfully deleted: ' + DataDir);
-        end;
-      end;
+      DataDir := ExpandConstant('{localappdata}\\SnapHutaoRemastered.ToolboxTest');
+      if DirExists(DataDir) then DelTree(DataDir, True, True, True);
     end;
   end;
 end;
