@@ -8,6 +8,7 @@ using Snap.Hutao.Remastered.Core.ExceptionService;
 using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Factory.ContentDialog;
 using Snap.Hutao.Remastered.Factory.Progress;
+using Snap.Hutao.Remastered.Factory.Picker;
 using Snap.Hutao.Remastered.Model.Entity;
 using Snap.Hutao.Remastered.Service;
 using Snap.Hutao.Remastered.Service.GachaLog;
@@ -23,6 +24,7 @@ using Snap.Hutao.Remastered.UI.Xaml.View.Page;
 using Snap.Hutao.Remastered.ViewModel.Setting;
 using Snap.Hutao.Remastered.Win32.Foundation;
 using System.Runtime.InteropServices;
+using System.IO;
 
 namespace Snap.Hutao.Remastered.ViewModel.GachaLog;
 
@@ -33,6 +35,8 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
     private readonly IContentDialogFactory contentDialogFactory;
     private readonly IServiceProvider serviceProvider;
     private readonly IProgressFactory progressFactory;
+    private readonly IFileSystemPickerInteraction fileSystemPickerInteraction;
+    private readonly IGachaLogRepository gachaLogRepository;
     private readonly IGachaLogService gachaLogService;
     private readonly IMetadataService metadataService;
     private readonly ITaskContext taskContext;
@@ -310,6 +314,51 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
         using (await EnterCriticalSectionAsync().ConfigureAwait(false))
         {
             await gachaLogService.RemoveArchiveAsync(Archives.CurrentItem).ConfigureAwait(false);
+        }
+    }
+
+    [Command("ExportExcelCommand")]
+    private async Task ExportExcelAsync()
+    {
+        if (Archives?.CurrentItem is not { } archive)
+        {
+            return;
+        }
+
+        FileSystemPickerOptions pickerOptions = new()
+        {
+            Title = "导出祈愿记录",
+            DefaultFileName = $"GenshinWish-{archive.Uid}.xlsx",
+            FilterName = "Excel 工作簿",
+            FilterType = "*.xlsx",
+        };
+
+        if (fileSystemPickerInteraction.SaveFile(pickerOptions) is not (true, { HasValue: true } file))
+        {
+            return;
+        }
+
+        try
+        {
+            GachaLogServiceMetadataContext context = metadataContext
+                ?? await metadataService.GetContextAsync<GachaLogServiceMetadataContext>(CancellationToken).ConfigureAwait(false);
+            byte[] workbook = GachaLogExcelExporter.CreateWorkbook(
+                archive.Uid,
+                gachaLogRepository.GetGachaItemImmutableArrayByArchiveId(archive.InnerId),
+                context);
+
+            await File.WriteAllBytesAsync(file, workbook, CancellationToken).ConfigureAwait(false);
+            await taskContext.SwitchToMainThreadAsync().ConfigureAwait(false);
+            messenger.Send(InfoBarMessage.Success("祈愿记录已导出为 Excel。"));
+        }
+        catch (OperationCanceledException) when (CancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            await taskContext.SwitchToMainThreadAsync().ConfigureAwait(false);
+            messenger.Send(InfoBarMessage.Error("Excel 导出失败", exception));
         }
     }
 
