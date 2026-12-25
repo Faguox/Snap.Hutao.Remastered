@@ -78,7 +78,6 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
     [ObservableProperty]
     public partial bool IsAggressiveRefresh { get; set; }
 
-    [ObservableProperty]
     private AppOptions AppOptions => appOptions ??= serviceProvider.GetRequiredService<AppOptions>();
 
     [ObservableProperty]
@@ -95,9 +94,6 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
 
     [ObservableProperty]
     public partial bool IsNoviceWishCardVisible { get; set; } = true;
-
-    [ObservableProperty]
-    [ObservableProperty]
 
     protected override async ValueTask<bool> LoadOverrideAsync(CancellationToken token)
     {
