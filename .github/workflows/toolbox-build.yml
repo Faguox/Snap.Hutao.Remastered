@@ -43,7 +43,7 @@ jobs:
       - name: Verify installer output
         shell: pwsh
         run: |
-          $installer = Get-ChildItem publish -Filter 'Snap.Hutao.Remastered-*-Setup.exe' | Select-Object -First 1
+          $installer = Get-ChildItem publish -Filter 'Genshin-Mini-Toolbox-Test-*-Setup.exe' | Select-Object -First 1
           if (-not $installer) { throw 'Installer executable was not produced.' }
           $signature = Get-AuthenticodeSignature $installer.FullName
           "Installer: $($installer.FullName)"
@@ -55,7 +55,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: Genshin-Mini-Toolbox-Windows-x64
-          path: publish/Snap.Hutao.Remastered-*-Setup.exe
+          path: publish/Genshin-Mini-Toolbox-Test-*-Setup.exe
           if-no-files-found: error
           retention-days: 14
 
