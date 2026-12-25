@@ -7,6 +7,7 @@ using Snap.Hutao.Remastered.Model.Intrinsic;
 using Snap.Hutao.Remastered.Model.Metadata.Abstraction;
 using Snap.Hutao.Remastered.Web.Hoyolab.Hk4e.Event.GachaInfo;
 using System.Globalization;
+using System.IO;
 using System.IO.Compression;
 using System.Text;
 using System.Xml;
