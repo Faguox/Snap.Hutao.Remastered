@@ -51,17 +51,6 @@ public sealed partial class GachaLogService : IGachaLogService
         }
     }
 
-    public async ValueTask<GachaStatistics> GetBeyondStatisticsAsync(GachaLogServiceMetadataContext context, GachaArchive archive)
-    {
-        using SentrySpanScope span = SentrySpanScope.StartChild("gacha.statistics", $"Beyond gacha statistics {archive.Uid}");
-        using (ValueStopwatch.MeasureExecution(logger))
-        {
-            ImmutableArray<BeyondGachaItem> bydMaterials = gachaLogRepository.GetBeyondGachaItemImmutableArrayByArchiveId(archive.InnerId);
-            span.SetData("gacha.items", bydMaterials.Length);
-            return await gachaStatisticsFactory.CreateAsync(context, default!, bydMaterials).ConfigureAwait(false);
-        }
-    }
-
     public async ValueTask<ImmutableArray<GachaStatisticsSlim>> GetStatisticsSlimImmutableArrayAsync(GachaLogServiceMetadataContext context, CancellationToken token = default)
     {
         ImmutableArray<GachaStatisticsSlim>.Builder statistics = ImmutableArray.CreateBuilder<GachaStatisticsSlim>();
@@ -90,33 +79,6 @@ public sealed partial class GachaLogService : IGachaLogService
         };
 
         (bool authkeyValid, GachaArchive? target) = await FetchGachaLogsAsync(context, query, isLazy, progress, token).ConfigureAwait(false);
-        span.SetData("gacha.authkey_valid", authkeyValid);
-
-        if (target is not null)
-        {
-            IAdvancedDbCollectionView<GachaArchive> localArchives = await GetArchiveCollectionAsync().ConfigureAwait(false);
-            await taskContext.SwitchToMainThreadAsync();
-            localArchives.MoveCurrentTo(target);
-        }
-
-        return authkeyValid;
-    }
-
-    public async ValueTask<bool> RefreshBeyondGachaLogAsync(GachaLogServiceMetadataContext context, GachaLogQuery query, RefreshStrategyKind kind, IProgress<GachaLogFetchStatus> progress, CancellationToken token)
-    {
-        using SentrySpanScope span = SentrySpanScope.StartOperation("gacha.refresh", "gacha");
-        span
-            .SetData("gacha.beyond", true)
-            .SetData("gacha.strategy", kind.ToString());
-
-        bool isLazy = kind switch
-        {
-            RefreshStrategyKind.AggressiveMerge => false,
-            RefreshStrategyKind.LazyMerge => true,
-            _ => throw HutaoException.NotSupported(),
-        };
-
-        (bool authkeyValid, GachaArchive? target) = await FetchBeyondGachaLogsAsync(context, query, isLazy, progress, token).ConfigureAwait(false);
         span.SetData("gacha.authkey_valid", authkeyValid);
 
         if (target is not null)
@@ -236,76 +198,5 @@ public sealed partial class GachaLogService : IGachaLogService
         return new(!fetchContext.Status.AuthKeyTimeout, fetchContext.TargetArchive);
     }
 
-    private async ValueTask<ValueResult<bool, GachaArchive?>> FetchBeyondGachaLogsAsync(GachaLogServiceMetadataContext context, GachaLogQuery query, bool isLazy, IProgress<GachaLogFetchStatus> progress, CancellationToken token)
-    {
-        IAdvancedDbCollectionView<GachaArchive> localArchives = await GetArchiveCollectionAsync().ConfigureAwait(false);
-        BeyondGachaLogFetchContext fetchContext = new(gachaLogRepository, context, isLazy);
 
-        using (IServiceScope scope = serviceProvider.CreateScope())
-        {
-            GachaInfoClient gachaInfoClient = scope.ServiceProvider.GetRequiredService<GachaInfoClient>();
-
-            foreach (GachaType configType in BeyondGachaLog.QueryTypes)
-            {
-                fetchContext.ResetType(configType, query);
-
-                do
-                {
-                    Response<BeyondGachaLogPage> response = await gachaInfoClient
-                        .GetBeyondGachaLogPageAsync(fetchContext.TypedQueryOptions, token)
-                        .ConfigureAwait(false);
-
-                    // Fast break fetching if authkey timeout
-                    if (!ResponseValidator.TryValidateWithoutUINotification(response, out BeyondGachaLogPage? page))
-                    {
-                        fetchContext.Report(progress, isAuthKeyTimeout: true);
-                        break;
-                    }
-
-                    fetchContext.ResetCurrentPage();
-                    ImmutableArray<BeyondGachaLogItem> items = page.List;
-
-                    foreach (BeyondGachaLogItem item in items)
-                    {
-                        fetchContext.EnsureArchiveAndEndId(item, localArchives, gachaLogRepository);
-
-                        if (fetchContext.ShouldAddItem(item))
-                        {
-                            fetchContext.AddItem(item);
-                        }
-                        else
-                        {
-                            fetchContext.CompleteCurrentTypeAdding();
-                            break;
-                        }
-                    }
-
-                    fetchContext.Report(progress);
-                    await Task.Delay(Random.Shared.Next(1000, 2000), token).ConfigureAwait(false);
-
-                    if (fetchContext.HasReachCurrentTypeEnd(items))
-                    {
-                        // Exit current type fetch loop
-                        break;
-                    }
-                }
-                while (true);
-
-                // Fast break query type loop if authkey timeout, skip saving items
-                if (fetchContext.Status.AuthKeyTimeout)
-                {
-                    break;
-                }
-
-                // Save items for each queryType
-                token.ThrowIfCancellationRequested();
-                fetchContext.SaveItems();
-
-                // Delay between query types
-                await Task.Delay(Random.Shared.Next(1000, 2000), token).ConfigureAwait(false);
-            }
-        }
-
-        return new(!fetchContext.Status.AuthKeyTimeout, fetchContext.TargetArchive);
-    }
 }
