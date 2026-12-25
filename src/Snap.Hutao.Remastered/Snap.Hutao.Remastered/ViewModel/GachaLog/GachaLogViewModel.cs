@@ -343,7 +343,7 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
                 context);
 
             await File.WriteAllBytesAsync(file, workbook, CancellationToken).ConfigureAwait(false);
-            await taskContext.SwitchToMainThreadAsync().ConfigureAwait(false);
+            await taskContext.SwitchToMainThreadAsync();
             messenger.Send(InfoBarMessage.Success("祈愿记录已导出为 Excel。"));
         }
         catch (OperationCanceledException) when (CancellationToken.IsCancellationRequested)
@@ -352,7 +352,7 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
         }
         catch (Exception exception)
         {
-            await taskContext.SwitchToMainThreadAsync().ConfigureAwait(false);
+            await taskContext.SwitchToMainThreadAsync();
             messenger.Send(InfoBarMessage.Error("Excel 导出失败", exception));
         }
     }
