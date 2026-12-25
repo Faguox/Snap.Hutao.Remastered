@@ -34,11 +34,9 @@ public static class GachaLogExcelExporter
     ];
 
     public static byte[] CreateWorkbook(
-        string uid,
         IEnumerable<GachaItem> sourceItems,
         GachaLogServiceMetadataContext metadataContext)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(uid);
         ArgumentNullException.ThrowIfNull(sourceItems);
         ArgumentNullException.ThrowIfNull(metadataContext);
 
@@ -96,7 +94,7 @@ public static class GachaLogExcelExporter
 
     private static void WriteDefaultContentType(XmlWriter writer, string extension, string contentType)
     {
-        writer.WriteStartElement("Default");
+        writer.WriteStartElement("Default", ContentTypeNamespace);
         writer.WriteAttributeString("Extension", extension);
         writer.WriteAttributeString("ContentType", contentType);
         writer.WriteEndElement();
@@ -104,7 +102,7 @@ public static class GachaLogExcelExporter
 
     private static void WriteOverride(XmlWriter writer, string partName, string contentType)
     {
-        writer.WriteStartElement("Override");
+        writer.WriteStartElement("Override", ContentTypeNamespace);
         writer.WriteAttributeString("PartName", partName);
         writer.WriteAttributeString("ContentType", contentType);
         writer.WriteEndElement();
@@ -115,7 +113,7 @@ public static class GachaLogExcelExporter
         WriteEntry(archive, "_rels/.rels", writer =>
         {
             writer.WriteStartElement("Relationships", PackageRelationshipNamespace);
-            writer.WriteStartElement("Relationship");
+            writer.WriteStartElement("Relationship", PackageRelationshipNamespace);
             writer.WriteAttributeString("Id", "rId1");
             writer.WriteAttributeString("Type", $"{OfficeRelationshipNamespace}/officeDocument");
             writer.WriteAttributeString("Target", "xl/workbook.xml");
@@ -163,14 +161,14 @@ public static class GachaLogExcelExporter
 
             for (int index = 1; index <= SheetDefinitions.Length; index++)
             {
-                writer.WriteStartElement("Relationship");
+                writer.WriteStartElement("Relationship", PackageRelationshipNamespace);
                 writer.WriteAttributeString("Id", $"rId{index}");
                 writer.WriteAttributeString("Type", $"{OfficeRelationshipNamespace}/worksheet");
                 writer.WriteAttributeString("Target", $"worksheets/sheet{index}.xml");
                 writer.WriteEndElement();
             }
 
-            writer.WriteStartElement("Relationship");
+            writer.WriteStartElement("Relationship", PackageRelationshipNamespace);
             writer.WriteAttributeString("Id", $"rId{SheetDefinitions.Length + 1}");
             writer.WriteAttributeString("Type", $"{OfficeRelationshipNamespace}/styles");
             writer.WriteAttributeString("Target", "styles.xml");
