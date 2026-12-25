@@ -42,22 +42,10 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
     private GachaLogServiceMetadataContext? metadataContext;
     private AppOptions? appOptions;
 
-    private readonly AccountInsightsWindows accountInsightsWindows;
-
-    [Command("OpenAccountInsightsCommand")]
-    private Task OpenAccountInsights()
-    {
-        return accountInsightsWindows.OpenAsync();
-    }
-
     [GeneratedConstructor]
     public partial GachaLogViewModel(IServiceProvider serviceProvider);
 
-    public partial HutaoCloudStatisticsViewModel HutaoCloudStatisticsViewModel { get; }
-
     public partial WishCountdownViewModel WishCountdownViewModel { get; }
-
-    public partial HutaoCloudViewModel HutaoCloudViewModel { get; }
 
     public IAdvancedDbCollectionView<GachaArchive>? Archives
     {
@@ -87,8 +75,6 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
     public partial bool IsAggressiveRefresh { get; set; }
 
     [ObservableProperty]
-    public partial bool IsBeyondMode { get; set; }
-
     private AppOptions AppOptions => appOptions ??= serviceProvider.GetRequiredService<AppOptions>();
 
     [ObservableProperty]
@@ -107,10 +93,7 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
     public partial bool IsNoviceWishCardVisible { get; set; } = true;
 
     [ObservableProperty]
-    public partial bool IsBeyondStandardWishCardVisible { get; set; } = true;
-
     [ObservableProperty]
-    public partial bool IsBeyondEventWishCardVisible { get; set; } = true;
 
     protected override async ValueTask<bool> LoadOverrideAsync(CancellationToken token)
     {
@@ -127,7 +110,6 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
                 IAdvancedDbCollectionView<GachaArchive> archives = await gachaLogService.GetArchiveCollectionAsync().ConfigureAwait(false);
                 await taskContext.SwitchToMainThreadAsync();
                 Archives = archives;
-                HutaoCloudViewModel.RetrieveCommand = RetrieveFromCloudCommand;
                 Archives.MoveCurrentTo(Archives.Source.SelectedOrFirstOrDefault());
             }
 
@@ -180,42 +162,6 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
         await PrivateRefreshAsync(RefreshOptionKind.WebCache).ConfigureAwait(false);
     }
 
-    [Command("RefreshBySTokenCommand")]
-    private async Task RefreshBySTokenAsync()
-    {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Refresh gachalog", "GachaLogViewModel.Command", [("source", "SToken")]));
-
-        await PrivateRefreshAsync(RefreshOptionKind.SToken).ConfigureAwait(false);
-    }
-
-    [Command("RefreshByManualInputCommand")]
-    private async Task RefreshByManualInputAsync()
-    {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Refresh gachalog", "GachaLogViewModel.Command", [("source", "Manual Input")]));
-
-        await PrivateRefreshAsync(RefreshOptionKind.ManualInput).ConfigureAwait(false);
-    }
-
-    [Command("SwitchToBeyondModeCommand")]
-    private void SwitchToBeyondMode()
-    {
-        IsBeyondMode = true;
-        UpdateStatisticsAsync(Archives?.CurrentItem).SafeForget();
-    }
-
-    [Command("SwitchToNormalModeCommand")]
-    private void SwitchToNormalMode()
-    {
-        IsBeyondMode = false;
-        UpdateStatisticsAsync(Archives?.CurrentItem).SafeForget();
-    }
-
-    partial void OnIsBeyondModeChanged(bool value)
-    {
-        UpdateCardVisibility();
-        UpdateStatisticsAsync(Archives?.CurrentItem).SafeForget();
-    }
-
     private void OnIsEmptyOverviewVisibleChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName is "Value")
@@ -239,8 +185,6 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
         IsChronicledWishCardVisible = !IsBeyondMode && (showEmpty || Statistics.ChronicledWish.TotalCount > 0);
         IsNoviceWishCardVisible = !IsBeyondMode && (showEmpty || Statistics.NoviceWish.TotalCount > 0);
 
-        IsBeyondStandardWishCardVisible = IsBeyondMode && (showEmpty || Statistics.BeyondStandardWish.TotalCount > 0);
-        IsBeyondEventWishCardVisible = IsBeyondMode && (showEmpty || Statistics.BeyondEventWish.TotalCount > 0);
     }
 
     private async ValueTask PrivateRefreshAsync(RefreshOptionKind optionKind)
@@ -272,7 +216,7 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
         catch (ObjectDisposedException)
         {
             // Previous query provider operation toke too long, and the service provider is disposed.
-            // For example, the SToken query provider can take a long time to perform a network request.
+            // The cache query provider may take time to scan a large local WebView2 cache.
             return;
         }
 
@@ -306,14 +250,7 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
                         suppressCurrentItemChangedHandling = true;
                         ArgumentNullException.ThrowIfNull(metadataContext);
                         
-                        if (IsBeyondMode)
-                        {
-                            authkeyValid = await gachaLogService.RefreshBeyondGachaLogAsync(metadataContext, query, strategy, progress, CancellationToken).ConfigureAwait(false);
-                        }
-                        else
-                        {
-                            authkeyValid = await gachaLogService.RefreshGachaLogAsync(metadataContext, query, strategy, progress, CancellationToken).ConfigureAwait(false);
-                        }
+                        authkeyValid = await gachaLogService.RefreshGachaLogAsync(metadataContext, query, strategy, progress, CancellationToken).ConfigureAwait(false);
                     }
                     finally
                     {
@@ -376,39 +313,6 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
         }
     }
 
-    [Command("RetrieveFromCloudCommand")]
-    private async Task RetrieveAsync(string? uid)
-    {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Retrive records from hutao cloud", "GachaLogViewModel.Command"));
-
-        if (uid is null)
-        {
-            return;
-        }
-
-        try
-        {
-            suppressCurrentItemChangedHandling = true;
-            ValueResult<bool, Guid> result = await HutaoCloudViewModel.RetrieveAsync(uid).ConfigureAwait(false);
-
-            if (result.TryGetValue(out Guid archiveId))
-            {
-                GachaArchive archive = await gachaLogService.EnsureArchiveInCollectionAsync(archiveId).ConfigureAwait(false);
-
-                await taskContext.SwitchToMainThreadAsync();
-                Archives?.MoveCurrentTo(archive);
-            }
-        }
-        finally
-        {
-            suppressCurrentItemChangedHandling = false;
-            await UpdateStatisticsAsync(Archives?.CurrentItem).ConfigureAwait(false);
-            await taskContext.SwitchToMainThreadAsync();
-            IsInitialized = false;
-            IsInitialized = true;
-        }
-    }
-
     [Command("ImportExportCommand")]
     private void ImportExport()
     {
@@ -430,16 +334,7 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
         {
             ArgumentNullException.ThrowIfNull(metadataContext);
             
-            GachaStatistics statistics;
-            if (IsBeyondMode)
-            {
-                statistics = await gachaLogService.GetBeyondStatisticsAsync(metadataContext, archive).ConfigureAwait(false);
-            }
-            else
-            {
-                statistics = await gachaLogService.GetStatisticsAsync(metadataContext, archive).ConfigureAwait(false);
-            }
-            
+            GachaStatistics statistics = await gachaLogService.GetStatisticsAsync(metadataContext, archive).ConfigureAwait(false);
             await taskContext.SwitchToMainThreadAsync();
             Statistics = statistics;
             IsInitialized = true;
