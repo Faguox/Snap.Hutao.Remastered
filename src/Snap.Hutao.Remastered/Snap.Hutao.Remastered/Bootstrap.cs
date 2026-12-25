@@ -6,7 +6,6 @@ using Snap.Hutao.Remastered.Core;
 using Snap.Hutao.Remastered.Core.LifeCycle;
 using Snap.Hutao.Remastered.Core.LifeCycle.InterProcess;
 using Snap.Hutao.Remastered.Core.LifeCycle.Startup;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Service.Job;
 using RuntimeEnvironment = Snap.Hutao.Remastered.Core.RuntimeEnvironment;
 using System.Runtime.CompilerServices;
@@ -32,11 +31,9 @@ public static partial class Bootstrap
             return;
         }
 
-        // Sentry initializes before the redirect so a second instance can report how long
-        // handing the activation to the running instance takes. ComWrappers come first because
-        // Sentry reads the WebView2 version while configuring its scope.
+        // Initialize WinRT support before entering the XAML application.
+        // This trimmed build intentionally does not initialize telemetry.
         ComWrappersSupport.InitializeComWrappers();
-        using IDisposable telemetry = LoggerFactoryExtension.InitializeSentry();
 
         // Headless tile refresh requested by a scheduled task: no XAML, no single-instance
         // registration (the running instance keeps owning the key and refreshes on its own),
@@ -44,7 +41,6 @@ public static partial class Bootstrap
         if (TileRefreshActivation.IsRequested(args))
         {
             TileRefreshActivation.RunHeadless(args);
-            SentrySdk.Flush();
             return;
         }
 
@@ -53,7 +49,6 @@ public static partial class Bootstrap
         if (instance.State is SingleInstanceState.Redirected)
         {
             // The secondary process must not run XAML startup or become another instance.
-            SentrySdk.Flush();
             return;
         }
 
@@ -63,7 +58,6 @@ public static partial class Bootstrap
             // it. Starting a second process would let two instances write the same database, so
             // report the situation instead.
             StartupPreconditions.ShowExistingInstanceUnreachable();
-            SentrySdk.Flush();
             return;
         }
 
@@ -85,7 +79,6 @@ public static partial class Bootstrap
 
                 if (AdministratorRestart.TryStart(args))
                 {
-                    SentrySdk.Flush();
                     Environment.Exit(0);
                     return;
                 }
@@ -98,8 +91,6 @@ public static partial class Bootstrap
                     {
                         StartupPreconditions.ShowExistingInstanceUnreachable();
                     }
-
-                    SentrySdk.Flush();
                     return;
                 }
 
@@ -160,18 +151,10 @@ public static partial class Bootstrap
                 XamlApplicationLifetime.Exited = true;
             }
         }
-
-        SentrySdk.Flush();
     }
 
     private static void InitializeApp(ApplicationInitializationCallbackParams param)
     {
-        Gen2GcCallback.Register(() =>
-        {
-            SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateDebug("Gen2 GC triggered.", "Runtime"));
-            return true;
-        });
-
         IServiceProvider serviceProvider = Ioc.Default;
 
         _ = serviceProvider.GetRequiredService<ITaskContext>();
