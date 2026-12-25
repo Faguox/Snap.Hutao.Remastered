@@ -8,7 +8,6 @@ using System.Buffers;
 using System.Collections.Specialized;
 using System.IO;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Web;
 
 namespace Snap.Hutao.Remastered.Service.GachaLog.QueryProvider;
@@ -23,9 +22,6 @@ public sealed partial class GachaLogQueryWebCacheProvider : IGachaLogQueryProvid
     [GeneratedConstructor]
     public partial GachaLogQueryWebCacheProvider(IServiceProvider serviceProvider);
 
-    [GeneratedRegex("^[1-9]+?\\.[0-9]+?\\.[0-9]+?\\.[0-9]+?$")]
-    private static partial Regex VersionRegex { get; }
-
     public static string GetCacheFile(string path)
     {
         string exeName = Path.GetFileName(path);
@@ -36,18 +32,30 @@ public sealed partial class GachaLogQueryWebCacheProvider : IGachaLogQueryProvid
         string? directory = Path.GetDirectoryName(path);
         ArgumentNullException.ThrowIfNull(directory);
         DirectoryInfo webCacheFolder = new(Path.Combine(directory, dataFolder, "webCaches"));
-        if (webCacheFolder.Exists)
+        if (!webCacheFolder.Exists)
         {
-            DirectoryInfo? latestVersionCacheFolder = webCacheFolder
-                .EnumerateDirectories()
-                .Where(dir => VersionRegex.IsMatch(dir.Name))
-                .MaxBy(dir => new Version(dir.Name));
-
-            latestVersionCacheFolder ??= webCacheFolder;
-            return Path.Combine(latestVersionCacheFolder.FullName, @"Cache\Cache_Data\data_2");
+            return string.Empty;
         }
 
-        return string.Empty;
+        // Match Genshin Wish Export's cache scan: inspect webCaches itself and
+        // its immediate version subdirectories, then choose the freshest data_2.
+        List<FileInfo> candidates = [];
+        string directCacheFile = Path.Combine(webCacheFolder.FullName, "Cache", "Cache_Data", "data_2");
+        if (File.Exists(directCacheFile))
+        {
+            candidates.Add(new FileInfo(directCacheFile));
+        }
+
+        foreach (DirectoryInfo versionFolder in webCacheFolder.EnumerateDirectories())
+        {
+            string versionCacheFile = Path.Combine(versionFolder.FullName, "Cache", "Cache_Data", "data_2");
+            if (File.Exists(versionCacheFile))
+            {
+                candidates.Add(new FileInfo(versionCacheFile));
+            }
+        }
+
+        return candidates.MaxBy(file => file.LastWriteTimeUtc)?.FullName ?? string.Empty;
     }
 
     public async ValueTask<ValueResult<bool, GachaLogQuery>> GetQueryAsync()
