@@ -368,7 +368,7 @@ public static class GachaLogExcelExporter
                 writer.WriteStartElement("row", SpreadsheetNamespace);
                 writer.WriteAttributeString("r", (index + 2).ToString(CultureInfo.InvariantCulture));
 
-                WriteTextCell(writer, $"A{index + 2}", item.Time.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
+                WriteTextCell(writer, $"A{index + 2}", item.Time.DateTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
                 WriteTextCell(writer, $"B{index + 2}", name);
                 WriteTextCell(writer, $"C{index + 2}", type);
                 WriteNumberCell(writer, $"D{index + 2}", rank);
