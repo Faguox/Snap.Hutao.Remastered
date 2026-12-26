@@ -449,6 +449,17 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
             return;
         }
 
+        // Builds #10 and #11 could persist the optional Material preview step and then
+        // fail while recreating that gallery. The toolbox does not need that step, so
+        // finish the guide for already-affected profiles and open the main window.
+        uint persistedGuideState = (uint)UnsafeLocalSetting.Get(SettingKeys.GuideState, GuideState.Language);
+        uint normalizedGuideState = GuideNavigation.NormalizePersistedState(persistedGuideState);
+        if (normalizedGuideState != persistedGuideState)
+        {
+            UnsafeLocalSetting.Set(SettingKeys.GuideState, (GuideState)normalizedGuideState);
+            StartupDiagnostics.Write($"Completed legacy guide state {persistedGuideState} as {normalizedGuideState}");
+        }
+
         // Increase launch times
         LocalSetting.Update(SettingKeys.LaunchTimes, 0, static x => unchecked(x + 1));
 
