@@ -1,6 +1,7 @@
 // Copyright (c) Snap Hutao RP. All rights reserved.
 // Licensed under the MIT license.
 
+using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Service.Notification;
 using Snap.Hutao.Remastered.Web;
 using Snap.Hutao.Remastered.Web.Hutao;
@@ -50,9 +51,6 @@ public sealed partial class NetworkRetryCoordinator : INetworkRetryCoordinator, 
         taskContext = serviceProvider.GetRequiredService<ITaskContext>();
 
         isInternetAvailable = HasInternetAccess();
-        NetworkInformation.NetworkStatusChanged += OnNetworkStatusChanged;
-
-        StartPeriodicProbeAsync().SafeForget();
     }
 
     public IDisposable Register(string key, Func<CancellationToken, ValueTask<bool>> retryAsync)
@@ -72,31 +70,10 @@ public sealed partial class NetworkRetryCoordinator : INetworkRetryCoordinator, 
 
     public void MarkPending(string key, string warningMessage)
     {
-        ArgumentNullException.ThrowIfNull(key);
-        ArgumentNullException.ThrowIfNull(warningMessage);
-        if (IsStopping) return;
-
-        bool shouldWarn = false;
-        lock (syncRoot)
-        {
-            if (!jobs.TryGetValue(key, out RetryJob? job))
-            {
-                return;
-            }
-
-            shouldWarn = !job.IsPending;
-            job.IsPending = true;
-            job.Revision++;
-        }
-
-        if (shouldWarn && !string.IsNullOrEmpty(warningMessage))
-        {
-            MaybeNotifyOfflineWarning(warningMessage);
-        }
-
-        // The first failure is eligible immediately; repeated failures from the
-        // retry itself must not recursively enqueue another request.
-        if (shouldWarn) ScheduleEvaluationAsync(notifyRecovered: false).SafeForget();
+        // The local toolbox does not run cloud synchronization or automatic
+        // network recovery. Keep this diagnostic so an indirect legacy caller
+        // is visible in the startup log without surfacing a persistent warning.
+        StartupDiagnostics.Write($"Background network retry suppressed: {key}");
     }
 
     public void ClearPending(string key)
