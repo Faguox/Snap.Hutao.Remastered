@@ -3,17 +3,14 @@
 
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppNotifications;
+using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Core.ExceptionService;
 using Snap.Hutao.Remastered.Core.LifeCycle.InterProcess;
 using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Setting;
 using Snap.Hutao.Remastered.Factory.Process;
-using Snap.Hutao.Remastered.Service.Hutao;
-using Snap.Hutao.Remastered.Service.Job;
-using Snap.Hutao.Remastered.Service.Metadata;
 using Snap.Hutao.Remastered.Service.Navigation;
 using Snap.Hutao.Remastered.Service.Notification;
-using Snap.Hutao.Remastered.Service.Update;
 using Snap.Hutao.Remastered.UI.Input.HotKey;
 using Snap.Hutao.Remastered.UI.Shell;
 using Snap.Hutao.Remastered.UI.Windowing;
@@ -23,10 +20,6 @@ using Snap.Hutao.Remastered.ViewModel.Achievement;
 using Snap.Hutao.Remastered.ViewModel.Game;
 using Snap.Hutao.Remastered.ViewModel.Guide;
 using Snap.Hutao.Remastered.Win32;
-#if RELEASE && !IS_ALPHA_BUILD && !IS_CANARY_BUILD
-using Snap.Hutao.Remastered.Web.MirrorChyan;
-using System.Net.Http;
-#endif
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
@@ -93,6 +86,7 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
 
         async ValueTask PrivateActivateAndInitializeAsync()
         {
+            StartupDiagnostics.Write("Activation worker started");
             try
             {
                 using (await activateLock.LockAsync().ConfigureAwait(false))
@@ -103,13 +97,16 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
                     }
 
                     await UnsynchronizedHandleActivationAsync(args).ConfigureAwait(false);
+                    StartupDiagnostics.Write("Activation arguments handled");
                     await UnsynchronizedHandleInitializationAsync().ConfigureAwait(false);
+                    StartupDiagnostics.Write("Activation initialization step finished");
                 }
             }
             catch (OperationCanceledException) when (XamlApplicationLifetime.Exiting) { }
             catch (ObjectDisposedException) when (XamlApplicationLifetime.Exiting) { }
             catch (Exception ex)
             {
+                StartupDiagnostics.WriteException("Activation initialization failed", ex);
                 // Activation failure is fatal — the process would run without a window.
                 // Show error and terminate instead of silently swallowing it.
                 HutaoNative.Instance.ShowErrorMessage("Activation Error", ex.ToString());
@@ -259,31 +256,23 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
     private async ValueTask UnsynchronizedHandleInitializationAsync()
     {
         XamlApplicationLifetime.ShutdownToken.ThrowIfCancellationRequested();
-#if RELEASE && !IS_ALPHA_BUILD && !IS_CANARY_BUILD
-        ReportMirrorChyanLaunchAsync().SafeForget();
-#endif
+        StartupDiagnostics.Write("Core initialization started");
 
         // Start the private pipe before the guide check: it is the cross-integrity activation
         // channel used by Bootstrap, and it must exist as soon as the instance does.
         serviceProvider.GetRequiredService<PrivateNamedPipeServer>().Start();
-
-        // Sentry IpAddress Traits, should always be configured
-        using (IServiceScope scope = serviceProvider.CreateScope())
-        {
-            // Transient, we need the scope to manage its lifetime
-            await scope.ServiceProvider.GetRequiredService<SentryIpAddressEnricher>().ConfigureAsync().ConfigureAwait(false);
-        }
+        StartupDiagnostics.Write("Private activation pipe started");
 
         // In guide
         if (UnsafeLocalSetting.Get(SettingKeys.GuideState, GuideState.Language) < GuideState.Completed)
         {
+            StartupDiagnostics.Write("Guide is not complete; guide window should be shown by activation");
             return;
         }
 
         // Notify icon
         App app = serviceProvider.GetRequiredService<App>();
         await taskContext.SwitchToMainThreadAsync();
-        serviceProvider.GetRequiredService<MsixUpdateProgress>().StartObserving();
         try
         {
             app.DispatcherShutdownMode = DispatcherShutdownMode.OnExplicitShutdown;
@@ -310,28 +299,11 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
 
         await taskContext.SwitchToBackgroundAsync();
 
-        // Phase 1: Critical-path initialization — must complete before window is considered ready
-        await Task.WhenAll(
-        [
-            serviceProvider.GetRequiredService<HotKeyOptions>().InitializeAsync(XamlApplicationLifetime.ShutdownToken).AsTask(),
-            serviceProvider.GetRequiredService<IQuartzService>().StartAsync(XamlApplicationLifetime.ShutdownToken),
-        ]).ConfigureAwait(false);
+        // The local-only toolbox does not start Quartz jobs, metadata synchronization,
+        // Hutao cloud accounts, telemetry, repository catalogues or launch reporting.
+        await serviceProvider.GetRequiredService<HotKeyOptions>().InitializeAsync(XamlApplicationLifetime.ShutdownToken).ConfigureAwait(false);
 
         SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateInfo("Core initialization completed", "Application"));
-
-        // Phase 2: Non-critical background initialization — runs without blocking window readiness
-        InitializeBackgroundServicesAsync().SafeForget();
-
-        async ValueTask InitializeBackgroundServicesAsync()
-        {
-            await Task.WhenAll(
-            [
-                serviceProvider.GetRequiredService<HutaoUserOptions>().InitializeAsync().AsTask(),
-                serviceProvider.GetRequiredService<IMetadataService>().InitializeInternalAsync().AsTask(),
-            ]).ConfigureAwait(false);
-
-            SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateInfo("Background initialization completed", "Application"));
-        }
     }
 
     private async ValueTask HandleProtocolActivationAsync(Uri uri, bool isRedirectTo)
@@ -386,14 +358,6 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
         }
     }
 
-#if RELEASE && !IS_ALPHA_BUILD && !IS_CANARY_BUILD
-    private async ValueTask ReportMirrorChyanLaunchAsync()
-    {
-        using HttpClient client = serviceProvider.GetRequiredService<IHttpClientFactory>().CreateClient(MirrorChyanClient.ApiClientName);
-        await MirrorChyanClient.ReportLaunchAsync(client, XamlApplicationLifetime.ShutdownToken).ConfigureAwait(false);
-    }
-#endif
-
     private static Dictionary<string, string?> ParseQueryString(string query)
     {
         Dictionary<string, string?> parameters = new(StringComparer.OrdinalIgnoreCase);
@@ -439,6 +403,17 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
         {
             await WaitWindowAsync<MainWindow>().ConfigureAwait(false);
             return;
+        }
+
+        // Builds #10 and #11 could persist the optional Material preview step and then
+        // fail while recreating that gallery. The toolbox does not need that step, so
+        // finish the guide for already-affected profiles and open the main window.
+        uint persistedGuideState = (uint)UnsafeLocalSetting.Get(SettingKeys.GuideState, GuideState.Language);
+        uint normalizedGuideState = GuideNavigation.NormalizePersistedState(persistedGuideState);
+        if (normalizedGuideState != persistedGuideState)
+        {
+            UnsafeLocalSetting.Set(SettingKeys.GuideState, (GuideState)normalizedGuideState);
+            StartupDiagnostics.Write($"Completed legacy guide state {persistedGuideState} as {normalizedGuideState}");
         }
 
         // Increase launch times

@@ -51,27 +51,11 @@ public sealed partial class RepositoryCatalogService : ObservableObject, IDispos
 
     public string ConnectionStatus => IsConnecting ? SH.RepositoryServerReconnecting : SH.RepositoryServerOfflineStatus;
 
-    public async ValueTask<ImmutableArray<GitRepository>> GetRepositoriesAsync(string name, CancellationToken token)
+    public ValueTask<ImmutableArray<GitRepository>> GetRepositoriesAsync(string name, CancellationToken token)
     {
-        if (XamlApplicationLifetime.Exiting) throw new OperationCanceledException();
-        using CancellationTokenSource linked = CancellationTokenSource.CreateLinkedTokenSource(token, lifetimeToken, XamlApplicationLifetime.ShutdownToken);
-        using SentrySpanScope span = SentrySpanScope.StartChild("git.catalog", name);
-        await requestGate.WaitAsync(linked.Token).ConfigureAwait(false);
-        try
-        {
-            if (!hasCatalogue)
-            {
-                ImmutableArray<GitRepository> online = await FetchOnlineAsync(linked.Token).ConfigureAwait(false);
-                linked.Token.ThrowIfCancellationRequested();
-                usingFallback = online.IsDefault;
-                repositories = usingFallback ? BuiltInRepositoryCatalog.Create() : online;
-                hasCatalogue = true;
-            }
-
-            await SetConnectionStateAsync(usingFallback, linked.Token).ConfigureAwait(false);
-            return [.. repositories.Where(repository => string.Equals(repository.Name, name, StringComparison.Ordinal))];
-        }
-        finally { requestGate.Release(); }
+        token.ThrowIfCancellationRequested();
+        ImmutableArray<GitRepository> offlineCatalogue = BuiltInRepositoryCatalog.Create();
+        return ValueTask.FromResult<ImmutableArray<GitRepository>>([.. offlineCatalogue.Where(repository => string.Equals(repository.Name, name, StringComparison.Ordinal))]);
     }
 
     [Command("ReconnectCommand")]

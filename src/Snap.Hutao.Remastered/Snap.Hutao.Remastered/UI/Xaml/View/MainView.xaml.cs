@@ -3,9 +3,7 @@
 
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using Snap.Hutao.Remastered.ViewModel;
-using Snap.Hutao.Remastered.ViewModel.User;
 using System.Runtime.CompilerServices;
 
 namespace Snap.Hutao.Remastered.UI.Xaml.View;
@@ -20,39 +18,12 @@ public sealed partial class MainView : UserControl, IDataContextInitialized
 
     public void OnDataContextInitialized(IServiceProvider serviceProvider)
     {
-        UserView.InitializeDataContext<UserViewModel>(serviceProvider);
-    }
-
-    private void OnBackgroundActivityButtonPointerEntered(object sender, PointerRoutedEventArgs e)
-    {
-        if (OpenedChevronAnimatedIcon is { } OpenedChevronAnimatedIconActive)
-        {
-            AnimatedIcon.SetState(OpenedChevronAnimatedIconActive, "PointerOver");
-        }
-
-        if (ClosedChevronAnimatedIcon is { } ClosedChevronAnimatedIconActive)
-        {
-            AnimatedIcon.SetState(ClosedChevronAnimatedIconActive, "PointerOver");
-        }
-    }
-
-    private void OnBackgroundActivityButtonPointerExited(object sender, PointerRoutedEventArgs e)
-    {
-        if (OpenedChevronAnimatedIcon is { } OpenedChevronAnimatedIconActive)
-        {
-            AnimatedIcon.SetState(OpenedChevronAnimatedIconActive, "Normal");
-        }
-
-        if (ClosedChevronAnimatedIcon is { } ClosedChevronAnimatedIconActive)
-        {
-            AnimatedIcon.SetState(ClosedChevronAnimatedIconActive, "Normal");
-        }
+        // The local toolbox shell has no cloud account footer or metadata view models.
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         Unloaded -= OnUnloaded;
-        UserView.DataContext<UserViewModel>()?.IsViewUnloaded.Value = true;
         this.DataContext<MainViewModel>()?.Uninitialize();
     }
 

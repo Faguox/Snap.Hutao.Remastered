@@ -494,9 +494,12 @@ public sealed partial class GuideViewModel : Abstraction.ViewModel
         // A failed transfer must not mark every archive as downloaded. An
         // explicit skip is the user's decision to continue without those files.
         if (skipDownloadRequested) StaticResource.FulfillAll();
-        UnsafeLocalSetting.Set(SettingKeys.GuideState, GuideState.Material);
-        State = (uint)GuideState.Material;
-        // Continue in this window; only the explicit final step restarts the app.
+        GuideState completedState = (GuideState)GuideNavigation.NormalizePersistedState((uint)nextState);
+        UnsafeLocalSetting.Set(SettingKeys.GuideState, completedState);
+        // The toolbox omits the optional control-material gallery: it adds desktop
+        // material controls that are not part of the local-only feature set and its
+        // preview crashes WinUI when selected. Restart straight into the main window.
+        AppInstance.Restart(string.Empty);
     }
 
     private void CancelDownload()

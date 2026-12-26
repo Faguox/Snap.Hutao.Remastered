@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$PublishDirectory,
-    [Parameter(Mandatory)][ValidateSet('R2R', 'NativeAOT')][string]$RuntimeKind
+    [Parameter(Mandatory)][ValidateSet('R2R', 'IL', 'NativeAOT')][string]$RuntimeKind
 )
 
 $ErrorActionPreference = 'Stop'
@@ -15,7 +15,7 @@ if ($RuntimeKind -eq 'NativeAOT') {
 foreach ($name in @('Snap.Hutao.Remastered.exe', 'Snap.Hutao.Remastered.dll', 'coreclr.dll',
         'hostfxr.dll', 'hostpolicy.dll', 'resources.pri')) {
     if ((Get-Item -LiteralPath (Join-Path $publish $name)).Length -eq 0) {
-        throw "Empty R2R publish file: $name"
+        throw "Empty publish file: $name"
     }
 }
 
@@ -60,7 +60,14 @@ try {
     }
     $stream.Position = (Resolve-Rva $clrRva) + 64
     $nativeRva = $reader.ReadUInt32()
-    if ($nativeRva -eq 0 -or $reader.ReadUInt32() -eq 0) { throw 'Primary assembly is IL-only, not ReadyToRun' }
+    $nativeSize = $reader.ReadUInt32()
+    if ($RuntimeKind -eq 'IL') {
+        if ($nativeRva -ne 0 -or $nativeSize -ne 0) { throw 'Expected an IL-only primary assembly for the JIT publish.' }
+        Write-Output 'PASS: IL-only primary assembly and CoreCLR runtime present.'
+        return
+    }
+
+    if ($nativeRva -eq 0 -or $nativeSize -eq 0) { throw 'Primary assembly is IL-only, not ReadyToRun' }
     $stream.Position = Resolve-Rva $nativeRva
     if ($reader.ReadUInt32() -ne 0x00525452) { throw 'Invalid ReadyToRun header signature' }
 }

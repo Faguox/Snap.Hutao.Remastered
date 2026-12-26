@@ -1,4 +1,5 @@
 var publishAot = Argument("publishAot", true);
+var publishReadyToRun = Argument("publishReadyToRun", !publishAot);
 var publishFolder = publishAot ? "publish-aot" : "publish";
 var nativeAotSymbolsDir = System.IO.Path.Combine("artifacts", "nativeaot-symbols");
 
@@ -35,7 +36,7 @@ Func<ProcessArgumentBuilder, ProcessArgumentBuilder> withRuntimeProperties = arg
     .Append("/p:Platform=x64")
     .Append("/p:PublishAot=" + (publishAot ? "true" : "false"))
     .Append("/p:PublishTrimmed=" + (publishAot ? "true" : "false"))
-    .Append("/p:PublishReadyToRun=" + (publishAot ? "false" : "true"));
+    .Append("/p:PublishReadyToRun=" + (publishReadyToRun ? "true" : "false"));
 
 Action<string, string> verifyPublishRuntime = (repository, directory) =>
 {
@@ -48,7 +49,7 @@ Action<string, string> verifyPublishRuntime = (repository, directory) =>
         .Append("-NoProfile").Append("-NonInteractive").Append("-File")
         .AppendQuoted(System.IO.Path.Combine(repository, "scripts", "Test-PackageRuntime.ps1"))
         .Append("-PublishDirectory").AppendQuoted(directory)
-        .Append("-RuntimeKind").Append(publishAot ? "NativeAOT" : "R2R");
+        .Append("-RuntimeKind").Append(publishAot ? "NativeAOT" : publishReadyToRun ? "R2R" : "IL");
     var exitCode = StartProcess("pwsh", new ProcessSettings { Arguments = arguments });
     if (exitCode != 0) throw new InvalidOperationException("Publish runtime validation failed: " + exitCode);
 };

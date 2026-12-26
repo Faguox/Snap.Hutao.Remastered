@@ -23,8 +23,6 @@ public sealed class ServiceRecipientNavigationViewBehavior : global::Microsoft.X
 {
     private IMessenger? messenger;
     private Frame? contentFrame;
-    private PluginService? plugins;
-    private readonly List<object> pluginItems = [];
 
     public void Receive(NavigationNavigateMessage message)
     {
@@ -72,9 +70,6 @@ public sealed class ServiceRecipientNavigationViewBehavior : global::Microsoft.X
             messenger.Register<NavigationNavigateMessage>(this);
             messenger.Register<NavigationGoBackMessage>(this);
             messenger.Register<NavigationPaneToggleMessage>(this);
-            plugins = serviceProvider.GetRequiredService<PluginService>();
-            plugins.AttachRoot(AssociatedObject.XamlRoot);
-            plugins.Changed += RefreshPluginNavigation;
         }
 
         AssociatedObject.ItemInvoked += OnItemInvoked;
@@ -82,11 +77,11 @@ public sealed class ServiceRecipientNavigationViewBehavior : global::Microsoft.X
         AssociatedObject.PaneClosed += OnPaneStateChanged;
 
         contentFrame = AssociatedObject.Content.As<Frame>();
-            contentFrame.Navigated += OnFrameNavigated;
+        contentFrame.Navigated += OnFrameNavigated;
 
-        Navigate(AssociatedObject, typeof(AnnouncementPage), NavigationExtraData.Default, true);
-        RefreshPluginNavigation();
-        plugins?.StartAsync().SafeForget();
+        // The toolbox starts on its game launcher. The legacy announcement/home feed
+        // is cloud-backed and is not part of the local-only navigation.
+        Navigate(AssociatedObject, typeof(LaunchGamePage), NavigationExtraData.Default, true);
     }
 
     protected override void OnAssociatedObjectUnloaded()
@@ -97,10 +92,6 @@ public sealed class ServiceRecipientNavigationViewBehavior : global::Microsoft.X
             contentFrame = null;
         }
 
-        if (plugins is not null) plugins.Changed -= RefreshPluginNavigation;
-        foreach (object item in pluginItems) AssociatedObject.MenuItems.Remove(item);
-        pluginItems.Clear();
-        plugins = null;
         AssociatedObject.ItemInvoked -= OnItemInvoked;
         messenger?.UnregisterAll(this);
         AssociatedObject.PaneOpened -= OnPaneStateChanged;
@@ -111,37 +102,6 @@ public sealed class ServiceRecipientNavigationViewBehavior : global::Microsoft.X
     private void OnFrameNavigated(object sender, NavigationEventArgs e)
     {
         SyncSelectedNavigationViewItem(AssociatedObject, e.Content?.GetType(), (e.Parameter as INavigationExtraData)?.Data as PluginNavigationTarget);
-    }
-
-    private void RefreshPluginNavigation()
-    {
-        if (plugins is null || AssociatedObject is not { } navigationView) return;
-        foreach (object item in pluginItems) navigationView.MenuItems.Remove(item);
-        pluginItems.Clear();
-        IReadOnlyList<PluginNavigationItem> contributions = plugins.Navigation;
-        if (contributions.Count != 0)
-        {
-            NavigationViewItemHeader header = new() { Content = SH.ViewPluginHeader };
-            navigationView.MenuItems.Add(header);
-            pluginItems.Add(header);
-        }
-        foreach (PluginNavigationItem contribution in contributions)
-        {
-            NavigationViewItem item = new()
-            {
-                Content = contribution.Title,
-                Icon = new FontIcon { Glyph = string.IsNullOrEmpty(contribution.IconGlyph) ? "\uE74C" : contribution.IconGlyph },
-            };
-            NavigationViewItemHelper.SetNavigateTo(item, typeof(PluginHostPage));
-            NavigationViewItemHelper.SetExtraData(item, contribution.Target);
-            navigationView.MenuItems.Add(item);
-            pluginItems.Add(item);
-        }
-        if (contentFrame?.Content is PluginHostPage host)
-        {
-            if (!SyncSelectedNavigationViewItem(navigationView, typeof(PluginHostPage), host.Target))
-                Navigate(navigationView, typeof(PluginPage), NavigationExtraData.Default, true);
-        }
     }
 
     private static IEnumerable<NavigationViewItem> EnumerateMenuItems(IList<object> items)

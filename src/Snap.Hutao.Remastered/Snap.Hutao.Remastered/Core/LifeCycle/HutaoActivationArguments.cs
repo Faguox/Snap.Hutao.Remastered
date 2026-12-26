@@ -70,7 +70,9 @@ public sealed partial class HutaoActivationArguments
                             ? GetFirstUnpackagedArgument(arguments)
                             : arguments;
 
-                        if (RuntimeEnvironment.IsUnpackaged && launchArgument.StartsWith("hutao://", StringComparison.OrdinalIgnoreCase)
+                        if (RuntimeEnvironment.IsUnpackaged
+                            && (launchArgument.StartsWith("hutao://", StringComparison.OrdinalIgnoreCase)
+                                || launchArgument.StartsWith("hutao-toolbox-test://", StringComparison.OrdinalIgnoreCase))
                             && Uri.TryCreate(launchArgument, UriKind.Absolute, out Uri? uri))
                         {
                             result.Kind = HutaoActivationKind.Protocol;
@@ -113,7 +115,7 @@ public sealed partial class HutaoActivationArguments
         return result;
     }
 
-    private static bool TryGetProtocolUri(string argument, [NotNullWhen(true)] out Uri? uri)
+    internal static bool TryGetProtocolUri(string argument, [NotNullWhen(true)] out Uri? uri)
     {
         uri = null;
 
@@ -131,7 +133,8 @@ public sealed partial class HutaoActivationArguments
             value = value[(separator + 1)..];
         }
 
-        if (!value.StartsWith("hutao://", StringComparison.OrdinalIgnoreCase))
+        if (!value.StartsWith("hutao://", StringComparison.OrdinalIgnoreCase)
+            && !value.StartsWith("hutao-toolbox-test://", StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }
