@@ -188,7 +188,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
                     ? [currentScheme, .. KnownLaunchSchemes.SelectableValues]
                     : KnownLaunchSchemes.SelectableValues;
                 await TargetSchemeFilteredGameAccountsView.SetAsync(currentScheme).ConfigureAwait(true);
-                await GamePackageViewModel.ReloadAsync().ConfigureAwait(true);
             }
         }
         catch (HutaoException ex)

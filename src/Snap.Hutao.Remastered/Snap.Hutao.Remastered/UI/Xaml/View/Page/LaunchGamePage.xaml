@@ -30,7 +30,6 @@
 
     <mxi:Interaction.Behaviors>
         <shuxb:InvokeCommandOnLoadedBehavior Command="{x:Bind DataContext.LoadCommand, Mode=OneWay}"/>
-        <shuxb:InvokeCommandOnLoadedBehavior Command="{x:Bind DataContext.GamePackageInstallViewModel.LoadCommand, Mode=OneWay}"/>
     </mxi:Interaction.Behaviors>
 
     <Page.Resources>
@@ -203,7 +202,8 @@
                         Header="{shuxm:ResourceString Name=ViewPageLaunchGamePackageOperationInstall}"
                         HeaderIcon="{shuxm:FontIcon Glyph={StaticResource FontIconContentCloudDownload}}"
                         IsClickEnabled="True"
-                        IsEnabled="{shuxm:IsProcessElevated}">
+                        IsEnabled="{shuxm:IsProcessElevated}"
+                        Visibility="Collapsed">
                         <shuxc:Elevation Visibility="{shuxm:CollapsedWhenProcessElevated}"/>
                     </cwc:SettingsCard>
                 </StackPanel>

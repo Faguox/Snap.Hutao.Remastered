@@ -9,12 +9,8 @@ using Snap.Hutao.Remastered.Core.LifeCycle.InterProcess;
 using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Setting;
 using Snap.Hutao.Remastered.Factory.Process;
-using Snap.Hutao.Remastered.Service.Hutao;
-using Snap.Hutao.Remastered.Service.Job;
-using Snap.Hutao.Remastered.Service.Metadata;
 using Snap.Hutao.Remastered.Service.Navigation;
 using Snap.Hutao.Remastered.Service.Notification;
-using Snap.Hutao.Remastered.Service.Update;
 using Snap.Hutao.Remastered.UI.Input.HotKey;
 using Snap.Hutao.Remastered.UI.Shell;
 using Snap.Hutao.Remastered.UI.Windowing;
@@ -24,10 +20,6 @@ using Snap.Hutao.Remastered.ViewModel.Achievement;
 using Snap.Hutao.Remastered.ViewModel.Game;
 using Snap.Hutao.Remastered.ViewModel.Guide;
 using Snap.Hutao.Remastered.Win32;
-#if RELEASE && !IS_ALPHA_BUILD && !IS_CANARY_BUILD
-using Snap.Hutao.Remastered.Web.MirrorChyan;
-using System.Net.Http;
-#endif
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
@@ -265,21 +257,11 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
     {
         XamlApplicationLifetime.ShutdownToken.ThrowIfCancellationRequested();
         StartupDiagnostics.Write("Core initialization started");
-#if RELEASE && !IS_ALPHA_BUILD && !IS_CANARY_BUILD
-        ReportMirrorChyanLaunchAsync().SafeForget();
-#endif
 
         // Start the private pipe before the guide check: it is the cross-integrity activation
         // channel used by Bootstrap, and it must exist as soon as the instance does.
         serviceProvider.GetRequiredService<PrivateNamedPipeServer>().Start();
         StartupDiagnostics.Write("Private activation pipe started");
-
-        // Sentry IpAddress Traits, should always be configured
-        using (IServiceScope scope = serviceProvider.CreateScope())
-        {
-            // Transient, we need the scope to manage its lifetime
-            await scope.ServiceProvider.GetRequiredService<SentryIpAddressEnricher>().ConfigureAsync().ConfigureAwait(false);
-        }
 
         // In guide
         if (UnsafeLocalSetting.Get(SettingKeys.GuideState, GuideState.Language) < GuideState.Completed)
@@ -291,7 +273,6 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
         // Notify icon
         App app = serviceProvider.GetRequiredService<App>();
         await taskContext.SwitchToMainThreadAsync();
-        serviceProvider.GetRequiredService<MsixUpdateProgress>().StartObserving();
         try
         {
             app.DispatcherShutdownMode = DispatcherShutdownMode.OnExplicitShutdown;
@@ -318,28 +299,11 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
 
         await taskContext.SwitchToBackgroundAsync();
 
-        // Phase 1: Critical-path initialization — must complete before window is considered ready
-        await Task.WhenAll(
-        [
-            serviceProvider.GetRequiredService<HotKeyOptions>().InitializeAsync(XamlApplicationLifetime.ShutdownToken).AsTask(),
-            serviceProvider.GetRequiredService<IQuartzService>().StartAsync(XamlApplicationLifetime.ShutdownToken),
-        ]).ConfigureAwait(false);
+        // The local-only toolbox does not start Quartz jobs, metadata synchronization,
+        // Hutao cloud accounts, telemetry, repository catalogues or launch reporting.
+        await serviceProvider.GetRequiredService<HotKeyOptions>().InitializeAsync(XamlApplicationLifetime.ShutdownToken).ConfigureAwait(false);
 
         SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateInfo("Core initialization completed", "Application"));
-
-        // Phase 2: Non-critical background initialization — runs without blocking window readiness
-        InitializeBackgroundServicesAsync().SafeForget();
-
-        async ValueTask InitializeBackgroundServicesAsync()
-        {
-            await Task.WhenAll(
-            [
-                serviceProvider.GetRequiredService<HutaoUserOptions>().InitializeAsync().AsTask(),
-                serviceProvider.GetRequiredService<IMetadataService>().InitializeInternalAsync().AsTask(),
-            ]).ConfigureAwait(false);
-
-            SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateInfo("Background initialization completed", "Application"));
-        }
     }
 
     private async ValueTask HandleProtocolActivationAsync(Uri uri, bool isRedirectTo)
@@ -393,14 +357,6 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
                 }
         }
     }
-
-#if RELEASE && !IS_ALPHA_BUILD && !IS_CANARY_BUILD
-    private async ValueTask ReportMirrorChyanLaunchAsync()
-    {
-        using HttpClient client = serviceProvider.GetRequiredService<IHttpClientFactory>().CreateClient(MirrorChyanClient.ApiClientName);
-        await MirrorChyanClient.ReportLaunchAsync(client, XamlApplicationLifetime.ShutdownToken).ConfigureAwait(false);
-    }
-#endif
 
     private static Dictionary<string, string?> ParseQueryString(string query)
     {
