@@ -46,7 +46,7 @@ public sealed partial class UserService : IUserService
 
     public ValueTask<AdvancedDbCollectionView<BindingUser, EntityUser>> GetUsersAsync(CancellationToken token) => userCollectionService.GetUsersAsync(token);
 
-    public async ValueTask<ValueResult<UserOptionResultKind, string?>> ProcessInputCookieAsync(InputCookie inputCookie)
+    public async ValueTask<ValueResult<UserOptionResultKind, string?>> ProcessInputCookieAsync(InputCookie inputCookie, CancellationToken token = default)
     {
         ContentDialog dialog = await contentDialogFactory
             .CreateForIndeterminateProgressAsync(SH.ServiceUserProcessInputCookieDialogTitle)
@@ -66,7 +66,7 @@ public sealed partial class UserService : IUserService
 
             if (await this.GetUserByMidAsync(mid).ConfigureAwait(false) is not { } user)
             {
-                return await userCollectionService.TryCreateAndAddUserFromInputCookieAsync(inputCookie).ConfigureAwait(false);
+                return await userCollectionService.TryCreateAndAddUserFromInputCookieAsync(inputCookie, token).ConfigureAwait(false);
             }
 
             if (user.IsOversea != isOversea || !cookie.TryGetSToken(out Cookie? sToken)
@@ -104,7 +104,7 @@ public sealed partial class UserService : IUserService
                 credentialsReplaced = true;
 
                 await TaskContext.SwitchToBackgroundAsync();
-                await userInitializationService.ResumeUserAsync(user).ConfigureAwait(false);
+                await userInitializationService.ResumeUserAsync(user, token).ConfigureAwait(false);
                 await TaskContext.SwitchToBackgroundAsync();
                 if (!user.IsInitialized)
                 {
