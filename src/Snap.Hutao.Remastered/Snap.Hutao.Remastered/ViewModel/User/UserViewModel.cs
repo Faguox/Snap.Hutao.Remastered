@@ -291,6 +291,18 @@ public sealed partial class UserViewModel : ObservableObject
 
             Cookie sTokenV2 = Cookie.FromQrLoginResult(qrLoginResult);
             (UserOptionResultKind optionResult, string? uid) = await userService.ProcessInputCookieAsync(InputCookie.CreateForDeviceFpInference(sTokenV2, false)).ConfigureAwait(false);
+
+            // Make the account just authenticated by QR the active account for game launch.
+            if (optionResult is UserOptionResultKind.Added && uid is not null && Users is not null)
+            {
+                User? loggedInUser = Users.Source.FirstOrDefault(user => user.UserInfo?.Uid == uid);
+                if (loggedInUser is not null)
+                {
+                    await taskContext.SwitchToMainThreadAsync();
+                    Users.MoveCurrentTo(loggedInUser);
+                }
+            }
+
             HandleUserOptionResult(optionResult, uid);
         }
     }
