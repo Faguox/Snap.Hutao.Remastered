@@ -272,11 +272,6 @@ public sealed partial class UserViewModel : ObservableObject
     [Command("LoginByQRCodeCommand")]
     private async Task LoginByQRCodeAsync()
     {
-        if (Users is null)
-        {
-            await LoadAsync().ConfigureAwait(false);
-        }
-
         SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Add chinese user", "UserViewModel.Command", [("source", "QR Code")]));
 
         using (IServiceScope scope = serviceProvider.CreateScope())
@@ -290,7 +285,30 @@ public sealed partial class UserViewModel : ObservableObject
             }
 
             Cookie sTokenV2 = Cookie.FromQrLoginResult(qrLoginResult);
-            (UserOptionResultKind optionResult, string? uid) = await userService.ProcessInputCookieAsync(InputCookie.CreateForDeviceFpInference(sTokenV2, false)).ConfigureAwait(false);
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(45));
+
+            UserOptionResultKind optionResult;
+            string? uid;
+            try
+            {
+                // Do not block QR display on loading the existing account list.
+                // Bound profile initialization so a stalled HoYoLAB endpoint cannot leave
+                // the progress dialog open forever.
+                (optionResult, uid) = await userService.ProcessInputCookieAsync(
+                    InputCookie.CreateForDeviceFpInference(sTokenV2, false),
+                    timeout.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+            {
+                await taskContext.SwitchToMainThreadAsync();
+                messenger.Send(InfoBarMessage.Warning("获取米游社用户信息超时。请检查网络代理及 HoYoLAB 连接后重试。"));
+                return;
+            }
+
+            if (Users is null)
+            {
+                await LoadAsync().ConfigureAwait(false);
+            }
 
             // Make the account just authenticated by QR the active account for game launch.
             if ((optionResult is UserOptionResultKind.Added or UserOptionResultKind.CookieUpdated) && uid is not null && Users is not null)
