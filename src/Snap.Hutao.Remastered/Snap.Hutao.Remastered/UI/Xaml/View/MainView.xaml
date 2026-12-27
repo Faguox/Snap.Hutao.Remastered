@@ -55,6 +55,13 @@
                     shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:GachaLogPage"
                     Content="{shuxm:ResourceString Name=ViewGachaLogHeader}"
                     Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/GachaLog.png}"/>
+                <NavigationViewItem
+                    shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:SettingPage"
+                    Content="设置">
+                    <NavigationViewItem.Icon>
+                        <SymbolIcon Symbol="Setting"/>
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
             </NavigationView.MenuItems>
 
             <Frame
