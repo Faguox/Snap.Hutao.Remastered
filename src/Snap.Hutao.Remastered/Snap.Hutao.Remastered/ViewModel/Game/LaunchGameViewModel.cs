@@ -688,6 +688,12 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     {
         if (LaunchOptions.IsGameRunning.Value)
         {
+            if (!LaunchOptions.CanKillGameProcess.Value)
+            {
+                messenger.Send(InfoBarMessage.Warning("当前权限不足，无法结束游戏进程。请以管理员身份运行工具箱后重试。"));
+                return;
+            }
+
             await KillGameProcess().ConfigureAwait(false);
             return;
         }
