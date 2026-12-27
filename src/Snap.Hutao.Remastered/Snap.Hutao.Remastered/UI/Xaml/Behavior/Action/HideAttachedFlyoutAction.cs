@@ -14,7 +14,7 @@ public sealed class HideAttachedFlyoutAction : DependencyObject, IAction
 {
     [WinRT.DynamicWindowsRuntimeCast(typeof(global::Microsoft.UI.Xaml.Controls.FlyoutPresenter))]
     [WinRT.DynamicWindowsRuntimeCast(typeof(global::Microsoft.UI.Xaml.DependencyObject))]
-    public object? Execute(object? sender, object parameter)
+    public object? Execute(object? sender, object? parameter)
     {
         if (sender is not DependencyObject element)
         {
