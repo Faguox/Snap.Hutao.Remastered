@@ -13,7 +13,6 @@
                 <ResourceDictionary Source="ms-appx:///CommunityToolkit.Labs.WinUI.TokenView/TokenItem/TokenItem.xaml"/>
                 <ResourceDictionary Source="ms-appx:///DevWinUI/Themes/Generic.xaml"/>
                 <ResourceDictionary Source="ms-appx:///UI/Xaml/Control/Theme/VisualMaterials.xaml"/>
-                <MaterialNativeResources xmlns="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"/>
                 <ResourceDictionary Source="ms-appx:///UI/Xaml/Control/Elevation.xaml"/>
                 <ItemIconResources xmlns="using:Snap.Hutao.Remastered.UI.Xaml.Control"/>
                 <ResourceDictionary Source="ms-appx:///UI/Xaml/Control/Loading.xaml"/>

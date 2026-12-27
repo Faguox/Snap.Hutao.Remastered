@@ -14,7 +14,7 @@
     xmlns:shuxcth="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
     xmlns:shuxv="using:Snap.Hutao.Remastered.UI.Xaml.View"
-    xmlns:wl="using:WinUI.LiquidGlass"
+
     d:DataContext="{d:DesignInstance Type=shuxv:InfoBarView}"
     mc:Ignorable="d">
 
@@ -44,8 +44,7 @@
                 Message="{x:Bind Message, Mode=OneWay}"
                 Severity="{x:Bind Severity, Mode=OneWay}">
                 <InfoBar.ActionButton>
-                    <wl:LiquidGlassButton
-                        shuxcth:ControlMaterialState.IsManaged="True"
+                    <Button
                         Command="{x:Bind ActionButtonCommand, Mode=OneWay}"
                         Content="{x:Bind ActionButtonContent, Mode=OneWay}"/>
                 </InfoBar.ActionButton>
@@ -81,7 +80,7 @@
             cw:TransitionHelper.Id="Body"
             Background="{ThemeResource SystemControlAcrylicElementBrush}"
             CornerRadius="{ThemeResource ControlCornerRadius}">
-            <wl:LiquidGlassButton shuxcth:ControlMaterialState.IsManaged="True">
+            <Button>
                 <mxi:Interaction.Behaviors>
                     <shuxb:StaticEventTriggerBehavior EventName="Click">
                         <cw:StartTransitionAction
@@ -103,7 +102,7 @@
                         Style="{ThemeResource CriticalValueInfoBadgeStyle}"
                         Value="{x:Bind InfoBars.Count, Mode=OneWay}"/>
                 </Grid>
-            </wl:LiquidGlassButton>
+            </Button>
         </Border>
 
         <Border
@@ -145,7 +144,7 @@
                             Grid.Column="1"
                             Orientation="Horizontal"
                             Spacing="8">
-                            <wl:LiquidGlassButton shuxcth:ControlMaterialState.IsManaged="True" Click="OnClearAllButtonClick">
+                            <Button Click="OnClearAllButtonClick">
                                 <Grid ColumnSpacing="8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="19"/>
@@ -157,8 +156,8 @@
                                         Glyph="&#xE74D;"/>
                                     <TextBlock Grid.Column="1" Text="{shuxm:ResourceString Name=ViewInfoBarPanelClearAllContent}"/>
                                 </Grid>
-                            </wl:LiquidGlassButton>
-                            <wl:LiquidGlassButton shuxcth:ControlMaterialState.IsManaged="True">
+                            </Button>
+                            <Button>
                                 <mxi:Interaction.Behaviors>
                                     <shuxb:StaticEventTriggerBehavior EventName="Click">
                                         <cw:StartTransitionAction
@@ -178,7 +177,7 @@
                                         Glyph="&#xEE49;"/>
                                     <TextBlock Grid.Column="1" Text="{shuxm:ResourceString Name=ViewInfoBarPanelContractContent}"/>
                                 </Grid>
-                            </wl:LiquidGlassButton>
+                            </Button>
                         </StackPanel>
                     </Grid>
                 </Grid>

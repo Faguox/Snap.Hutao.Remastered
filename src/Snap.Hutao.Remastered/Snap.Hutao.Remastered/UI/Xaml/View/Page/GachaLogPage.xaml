@@ -20,7 +20,7 @@
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
     xmlns:shuxvs="using:Snap.Hutao.Remastered.UI.Xaml.View.Specialized"
     xmlns:shvg="using:Snap.Hutao.Remastered.ViewModel.GachaLog"
-    xmlns:wl="using:WinUI.LiquidGlass"
+
     x:Name="RootPage"
     d:DataContext="{d:DesignInstance shvg:GachaLogViewModel}"
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
@@ -184,8 +184,7 @@
             
             <Pivot.LeftHeader>
                 <shuxc:SizeRestrictedContentControl Margin="6,6,0,6">
-                    <wl:LiquidGlassComboBox
-                        shuxcth:ControlMaterialState.IsManaged="True"
+                    <ComboBox
                         shuxcth:ComboBoxPopupLifetime.IsManaged="True"
                         ItemTemplate="{StaticResource GachaArchiveUidTemplate}"
                         ItemsSource="{x:Bind DataContext.Archives, Mode=OneWay}"
@@ -279,8 +278,6 @@
                 <Border Margin="16" cw:Effects.Shadow="{ThemeResource CompatCardShadow}">
                     <Border Style="{ThemeResource AcrylicBorderCardStyle}">
                         <SplitView
-                            shuxcth:MaterialBackground.GlassPaneBrush="{ThemeResource HutaoSurfaceBrush}"
-                            shuxcth:MaterialBackground.NativePaneBrush="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
                             DisplayMode="Inline"
                             IsPaneOpen="True"
                             OpenPaneLength="439">

@@ -5,7 +5,7 @@ using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
-using Snap.Hutao.Remastered.Core.Setting;
+using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Service;
 using Snap.Hutao.Remastered.Service.BackgroundMediaPlayer;
 using Snap.Hutao.Remastered.Service.Notification;
@@ -28,9 +28,7 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window,
     // This dependency uses the window's associated scope, established below.
     private LastWindowCloseBehaviorTraits closeBehaviorTraits = default!;
     private readonly App app;
-    private readonly AppOptions appOptions;
     private readonly IBackgroundMediaPlayerService backgroundMediaPlayerService;
-    private bool materialApplied;
 
     public static MainWindow Instance { get; private set; } = null!;
 
@@ -45,7 +43,6 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window,
     [WinRT.DynamicWindowsRuntimeCast(typeof(global::Microsoft.UI.Windowing.OverlappedPresenter))]
     partial void PostConstruct(IServiceProvider serviceProvider)
     {
-        MainView.Loaded += MainWindow_Loaded;
 
         if (AppWindow.Presenter is OverlappedPresenter presenter)
         {
@@ -54,23 +51,16 @@ public sealed partial class MainWindow : Microsoft.UI.Xaml.Window,
             presenter.PreferredMinimumHeight = minSize.Height;
         }
 
+        StartupDiagnostics.Write("MainWindow controller initialization started");
         IServiceScope scope = serviceProvider.CreateScope();
         this.InitializeController(scope.ServiceProvider);
+        StartupDiagnostics.Write("MainWindow controller initialized");
 
         MainView.InitializeDataContext<MainViewModel>(scope.ServiceProvider);
+        StartupDiagnostics.Write("MainView data context initialized");
 
         closeBehaviorTraits = scope.ServiceProvider.GetRequiredService<LastWindowCloseBehaviorTraits>();
-    }
-
-    private void MainWindow_Loaded(object sender, RoutedEventArgs e)
-    {
-        if (materialApplied)
-        {
-            return;
-        }
-
-        materialApplied = true;
-        Control.Theme.MaterialTheme.Apply(appOptions.ControlMaterial.Value);
+        StartupDiagnostics.Write("MainWindow construction completed");
     }
 
     public SizeInt32 InitSize { get => ScaledSizeInt32.CreateForWindow(1200, 741, this); }
