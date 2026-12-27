@@ -64,7 +64,7 @@ public sealed partial class UserService : IUserService
                 return new(UserOptionResultKind.CookieInvalid, SH.ServiceUserProcessCookieNoMid);
             }
 
-            if (await this.GetUserByMidAsync(mid).ConfigureAwait(false) is not { } user)
+            if (await this.GetUserByMidAsync(mid, token).ConfigureAwait(false) is not { } user)
             {
                 return await userCollectionService.TryCreateAndAddUserFromInputCookieAsync(inputCookie, token).ConfigureAwait(false);
             }
