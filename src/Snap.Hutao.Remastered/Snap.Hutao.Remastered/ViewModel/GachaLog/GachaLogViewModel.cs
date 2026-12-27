@@ -97,9 +97,15 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
 
     protected override async ValueTask<bool> LoadOverrideAsync(CancellationToken token)
     {
+        using CancellationTokenSource metadataTimeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        metadataTimeout.CancelAfter(TimeSpan.FromSeconds(45));
+
         try
         {
-            if (!await metadataService.InitializeAsync().ConfigureAwait(false))
+            // InitializeAsync() waits on the global, non-cancelable startup attempt. A stalled
+            // metadata source would keep StandardView in its hidden state indefinitely.
+            // Use the caller's token so navigation and this page's timeout can stop the attempt.
+            if (!await metadataService.InitializeInternalAsync(metadataTimeout.Token).ConfigureAwait(false))
             {
                 await taskContext.SwitchToMainThreadAsync();
                 IsInitialized = true;
@@ -107,7 +113,7 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
                 return true;
             }
 
-            metadataContext = await metadataService.GetContextAsync<GachaLogServiceMetadataContext>(token).ConfigureAwait(false);
+            metadataContext = await metadataService.GetContextAsync<GachaLogServiceMetadataContext>(metadataTimeout.Token).ConfigureAwait(false);
             using (await EnterCriticalSectionAsync().ConfigureAwait(false))
             {
                 IAdvancedDbCollectionView<GachaArchive> archives = await gachaLogService.GetArchiveCollectionAsync().ConfigureAwait(false);
@@ -136,6 +142,14 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
 
             await UpdateStatisticsAsync(currentArchive).ConfigureAwait(false);
             return IsInitialized;
+        }
+        catch (OperationCanceledException) when (metadataTimeout.IsCancellationRequested && !token.IsCancellationRequested)
+        {
+            // Do not leave StandardView hidden when metadata initialization or category mapping stalls.
+            await taskContext.SwitchToMainThreadAsync();
+            IsInitialized = true;
+            messenger.Send(InfoBarMessage.Warning("祈愿记录初始化超时。请检查网络或元数据源设置后重试。"));
+            return true;
         }
         catch (OperationCanceledException)
         {
