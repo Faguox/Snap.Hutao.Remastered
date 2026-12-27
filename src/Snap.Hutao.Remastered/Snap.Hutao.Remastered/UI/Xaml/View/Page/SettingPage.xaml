@@ -17,11 +17,9 @@
     xmlns:shux="using:Snap.Hutao.Remastered.UI.Xaml"
     xmlns:shuxb="using:Snap.Hutao.Remastered.UI.Xaml.Behavior"
     xmlns:shuxc="using:Snap.Hutao.Remastered.UI.Xaml.Control"
-    xmlns:shuxcth="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"
     xmlns:shuxdc="using:Snap.Hutao.Remastered.UI.Xaml.Data.Converter"
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
     xmlns:shvs="using:Snap.Hutao.Remastered.ViewModel.Setting"
-    xmlns:wl="using:WinUI.LiquidGlass"
     d:DataContext="{d:DesignInstance shvs:SettingViewModel}"
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
     mc:Ignorable="d">
@@ -77,19 +75,16 @@
                                         <HyperlinkButton
                                             HorizontalAlignment="Stretch"
                                             HorizontalContentAlignment="Left"
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             Content="{shuxm:ResourceString Name=ViewPageSettingOfficialSiteNavigate}"
                                             NavigateUri="{StaticResource DocumentLink_Home}"/>
                                         <HyperlinkButton
                                             HorizontalAlignment="Stretch"
                                             HorizontalContentAlignment="Left"
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             Content="{shuxm:ResourceString Name=ViewPageSettingFeedbackNavigate}"
                                             NavigateUri="{StaticResource DocumentLink_BugReport}"/>
                                         <HyperlinkButton
                                             HorizontalAlignment="Stretch"
                                             HorizontalContentAlignment="Left"
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             Content="{shuxm:ResourceString Name=ViewPageSettingSponsorNavigate}"
                                             NavigateUri="{StaticResource DocumentLink_Sponsor}"/>
                                     </cwc:UniformGrid>
@@ -128,14 +123,13 @@
                                     <StackPanel Orientation="Horizontal">
                                         <Button
                                             HorizontalAlignment="Right"
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             Command="{x:Bind DataContext.RestartAsElevatedCommand, Mode=OneWay}"
                                             Content="{shuxm:ResourceString Name=ViewPageSettingElevatedModeRestartAction}"
                                             IsEnabled="{shuxm:IsProcessNotElevated}"/>
                                     </StackPanel>
                                     <cwc:SettingsExpander.Items>
                                         <cwc:SettingsCard Description="{shuxm:ResourceString Name=ViewPageSettingAutoRestartAsAdminDescription}" Header="{shuxm:ResourceString Name=ViewPageSettingAutoRestartAsAdminHeader}">
-                                            <ToggleSwitch shuxcth:ControlMaterialState.IsManaged="True" IsOn="{x:Bind DataContext.AutoRestartAsAdminEnabled, Mode=TwoWay}"/>
+                                            <ToggleSwitch IsOn="{x:Bind DataContext.AutoRestartAsAdminEnabled, Mode=TwoWay}"/>
                                         </cwc:SettingsCard>
                                     </cwc:SettingsExpander.Items>
                                 </cwc:SettingsExpander>
@@ -151,7 +145,7 @@
                                             Header="{shuxm:ResourceString Name=ViewPageSettingAutoStartEnableCardHeader}"
                                             HeaderIcon="{shuxm:FontIcon Glyph=&#xE7EE;}"
                                             IsClickEnabled="False">
-                                            <ToggleSwitch shuxcth:ControlMaterialState.IsManaged="True" IsOn="{x:Bind DataContext.IsStartupEnabled, Mode=TwoWay}"/>
+                                            <ToggleSwitch IsOn="{x:Bind DataContext.IsStartupEnabled, Mode=TwoWay}"/>
                                         </cwc:SettingsCard>
 
                                         <!--  Will keep enable if AutoRestartAsAdmin is enabled, because it will start as admin when startup and avoid UAC prompt and keep consistent with the behavior  -->
@@ -161,7 +155,7 @@
                                             HeaderIcon="{shuxm:FontIcon Glyph=&#xE7EF;}"
                                             IsClickEnabled="False"
                                             IsEnabled="{x:Bind DataContext.IsStartupAsAdminCardEnabled, Mode=OneWay}">
-                                            <ToggleSwitch shuxcth:ControlMaterialState.IsManaged="True" IsOn="{x:Bind DataContext.IsStartupAsAdminEnabled, Mode=TwoWay}"/>
+                                            <ToggleSwitch IsOn="{x:Bind DataContext.IsStartupAsAdminEnabled, Mode=TwoWay}"/>
                                         </cwc:SettingsCard>
                                     </cwc:SettingsExpander.Items>
                                 </cwc:SettingsExpander>
@@ -181,7 +175,6 @@
 
                                 <cwc:SettingsCard Header="{shuxm:ResourceString Name=ViewPageSettingMirrorChyanLinkHeader}" IsClickEnabled="False">
                                     <HyperlinkButton
-                                        shuxcth:ControlMaterialState.IsManaged="True"
                                         Content="{shuxm:ResourceString Name=ViewPageSettingMirrorChyanLinkHeader}"
                                         NavigateUri="https://mirrorchyan.com?source=snap_hutao_app_settings"/>
                                 </cwc:SettingsCard>
@@ -232,19 +225,16 @@
                                                 <HyperlinkButton
                                                     HorizontalAlignment="Stretch"
                                                     HorizontalContentAlignment="Left"
-                                                    shuxcth:ControlMaterialState.IsManaged="True"
                                                     Content="{shuxm:ResourceString Name=ViewPageSettingOfficialSiteNavigate}"
                                                     NavigateUri="{StaticResource DocumentLink_Home}"/>
                                                 <HyperlinkButton
                                                     HorizontalAlignment="Stretch"
                                                     HorizontalContentAlignment="Left"
-                                                    shuxcth:ControlMaterialState.IsManaged="True"
                                                     Content="{shuxm:ResourceString Name=ViewPageSettingFeedbackNavigate}"
                                                     NavigateUri="{StaticResource DocumentLink_BugReport}"/>
                                                 <HyperlinkButton
                                                     HorizontalAlignment="Stretch"
                                                     HorizontalContentAlignment="Left"
-                                                    shuxcth:ControlMaterialState.IsManaged="True"
                                                     Content="{shuxm:ResourceString Name=ViewPageSettingSponsorNavigate}"
                                                     NavigateUri="{StaticResource DocumentLink_Sponsor}"/>
                                             </cwc:UniformGrid>
@@ -280,14 +270,13 @@
                                     <StackPanel Orientation="Horizontal">
                                         <Button
                                             HorizontalAlignment="Right"
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             Command="{x:Bind DataContext.RestartAsElevatedCommand, Mode=OneWay}"
                                             Content="{shuxm:ResourceString Name=ViewPageSettingElevatedModeRestartAction}"
                                             IsEnabled="{shuxm:IsProcessNotElevated}"/>
                                     </StackPanel>
                                     <cwc:SettingsExpander.Items>
                                         <cwc:SettingsCard Description="{shuxm:ResourceString Name=ViewPageSettingAutoRestartAsAdminDescription}" Header="{shuxm:ResourceString Name=ViewPageSettingAutoRestartAsAdminHeader}">
-                                            <ToggleSwitch shuxcth:ControlMaterialState.IsManaged="True" IsOn="{x:Bind DataContext.AutoRestartAsAdminEnabled, Mode=TwoWay}"/>
+                                            <ToggleSwitch IsOn="{x:Bind DataContext.AutoRestartAsAdminEnabled, Mode=TwoWay}"/>
                                         </cwc:SettingsCard>
                                     </cwc:SettingsExpander.Items>
                                 </cwc:SettingsExpander>
@@ -305,7 +294,7 @@
                                             Header="{shuxm:ResourceString Name=ViewPageSettingAutoStartEnableCardHeader}"
                                             HeaderIcon="{shuxm:FontIcon Glyph=&#xE7EE;}"
                                             IsClickEnabled="False">
-                                            <ToggleSwitch shuxcth:ControlMaterialState.IsManaged="True" IsOn="{x:Bind DataContext.IsStartupEnabled, Mode=TwoWay}"/>
+                                            <ToggleSwitch IsOn="{x:Bind DataContext.IsStartupEnabled, Mode=TwoWay}"/>
                                         </cwc:SettingsCard>
 
                                         <!--  Will keep enable if AutoRestartAsAdmin is enabled, because it will start as admin when startup and avoid UAC prompt and keep consistent with the behavior  -->
@@ -315,7 +304,7 @@
                                             HeaderIcon="{shuxm:FontIcon Glyph=&#xE7EF;}"
                                             IsClickEnabled="False"
                                             IsEnabled="{x:Bind DataContext.IsStartupAsAdminCardEnabled, Mode=OneWay}">
-                                            <ToggleSwitch shuxcth:ControlMaterialState.IsManaged="True" IsOn="{x:Bind DataContext.IsStartupAsAdminEnabled, Mode=TwoWay}"/>
+                                            <ToggleSwitch IsOn="{x:Bind DataContext.IsStartupAsAdminEnabled, Mode=TwoWay}"/>
                                         </cwc:SettingsCard>
                                     </cwc:SettingsExpander.Items>
                                 </cwc:SettingsExpander>
@@ -368,8 +357,6 @@
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xF2B7;}">
                                     <shuxc:SizeRestrictedContentControl>
                                         <ComboBox
-                                            shuxcth:ComboBoxPopupLifetime.IsManaged="True"
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             ItemTemplate="{StaticResource NameValueItemTemplate}"
                                             ItemsSource="{x:Bind shux:ItemsSourceHelper.Create(shs:CultureOptions.Cultures, shs:CultureOptions.Cultures.IsDefaultOrEmpty)}"
                                             SelectedItem="{x:Bind DataContext.Appearance.SelectedCulture, Mode=TwoWay}"/>
@@ -381,8 +368,6 @@
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xE8C0;}">
                                     <shuxc:SizeRestrictedContentControl>
                                         <ComboBox
-                                            shuxcth:ComboBoxPopupLifetime.IsManaged="True"
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             ItemTemplate="{StaticResource NameValueItemTemplate}"
                                             ItemsSource="{x:Bind shux:ItemsSourceHelper.Create(DataContext.Appearance.CultureOptions.DayOfWeeks, DataContext.Appearance.CultureOptions.DayOfWeeks.IsDefaultOrEmpty), Mode=OneWay}"
                                             SelectedItem="{x:Bind DataContext.Appearance.SelectedFirstDayOfWeek, Mode=TwoWay}"/>
@@ -394,8 +379,6 @@
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xE7F7;}">
                                     <shuxc:SizeRestrictedContentControl>
                                         <ComboBox
-                                            shuxcth:ComboBoxPopupLifetime.IsManaged="True"
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             IsEnabled="{x:Bind DataContext.Appearance.IsBackdropSelectionEnabled, Mode=OneWay}"
                                             ItemTemplate="{StaticResource NameValueItemTemplate}"
                                             ItemsSource="{x:Bind shux:ItemsSourceHelper.Create(DataContext.Appearance.AppOptions.BackdropTypes, DataContext.Appearance.AppOptions.BackdropTypes.IsDefaultOrEmpty), Mode=OneWay}"
@@ -408,8 +391,6 @@
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xE790;}">
                                     <shuxc:SizeRestrictedContentControl>
                                         <ComboBox
-                                            shuxcth:ComboBoxPopupLifetime.IsManaged="True"
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             ItemTemplate="{StaticResource NameValueItemTemplate}"
                                             ItemsSource="{x:Bind shux:ItemsSourceHelper.Create(DataContext.Appearance.AppOptions.LazyElementThemes.Value, DataContext.Appearance.AppOptions.LazyElementThemes.Value.IsDefaultOrEmpty), Mode=OneWay}"
                                             SelectedItem="{x:Bind DataContext.Appearance.SelectedElementTheme, Mode=TwoWay}"/>
@@ -435,8 +416,6 @@
                                     IsEnabled="{x:Bind shs:AppOptions.NotifyIconCreated, Mode=OneWay}">
                                     <shuxc:SizeRestrictedContentControl>
                                         <ComboBox
-                                            shuxcth:ComboBoxPopupLifetime.IsManaged="True"
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             ItemTemplate="{StaticResource NameValueItemTemplate}"
                                             ItemsSource="{x:Bind shux:ItemsSourceHelper.Create(DataContext.Appearance.AppOptions.LastWindowCloseBehaviors, DataContext.Appearance.AppOptions.LastWindowCloseBehaviors.IsDefaultOrEmpty), Mode=OneWay}"
                                             SelectedItem="{x:Bind DataContext.Appearance.SelectedLastWindowCloseBehavior, Mode=TwoWay}"/>
@@ -447,7 +426,7 @@
                                     Header="{shuxm:ResourceString Name=ViewPageSettingAppearanceNotifyIconBackgroundHintHeader}"
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xE946;}"
                                     IsEnabled="{x:Bind shs:AppOptions.NotifyIconCreated, Mode=OneWay}">
-                                    <ToggleSwitch shuxcth:ControlMaterialState.IsManaged="True" IsOn="{x:Bind DataContext.Appearance.AppOptions.IsNotifyIconBackgroundHintEnabled.Value, Mode=TwoWay}"/>
+                                    <ToggleSwitch IsOn="{x:Bind DataContext.Appearance.AppOptions.IsNotifyIconBackgroundHintEnabled.Value, Mode=TwoWay}"/>
                                 </cwc:SettingsCard>
                             </StackPanel>
                         </Border>
@@ -464,8 +443,6 @@
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xE774;}">
                                     <shuxc:SizeRestrictedContentControl>
                                         <ComboBox
-                                            shuxcth:ComboBoxPopupLifetime.IsManaged="True"
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             ItemTemplate="{StaticResource NameValueItemTemplate}"
                                             ItemsSource="{x:Bind shux:ItemsSourceHelper.Create(DataContext.AppOptions.ServerDomainModes, DataContext.AppOptions.ServerDomainModes.IsDefaultOrEmpty), Mode=OneWay}"
                                             SelectedItem="{x:Bind DataContext.SelectedServerDomainMode, Mode=TwoWay}"/>
@@ -498,23 +475,14 @@
                                     IsExpanded="True">
                                     <cwc:SettingsExpander.Content>
                                         <Button
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             Command="{x:Bind DataContext.Storage.DataFolderView.OpenFolderCommand, Mode=OneWay}"
                                             Content="{shuxm:ResourceString Name=ViewSettingFolderViewOpenFolderAction}"
                                             Style="{ThemeResource SettingButtonStyle}"/>
                                     </cwc:SettingsExpander.Content>
                                     <cwc:SettingsExpander.Items>
-                                        <cwc:SettingsCard
-                                            Command="{x:Bind shvs:SettingStorageViewModel.OpenBackgroundImageFolderCommand}"
-                                            Description="{shuxm:ResourceString Name=ViewPageSettingOpenBackgroundImageFolderDescription}"
-                                            Header="{shuxm:ResourceString Name=ViewPageSettingOpenBackgroundImageFolderHeader}"
-                                            IsClickEnabled="True"/>
-                                        <cwc:SettingsCard
-                                            Command="{x:Bind shvs:SettingStorageViewModel.OpenBackgroundVideoFolderCommand}"
-                                            Description="{shuxm:ResourceString Name=ViewPageSettingOpenBackgroundVideoFolderDescription}"
-                                            Header="{shuxm:ResourceString Name=ViewPageSettingOpenBackgroundVideoFolderHeader}"
-                                            IsClickEnabled="True"/>
-                                        <cwc:SettingsCard Description="{shuxm:ResourceString Name=ViewPageSettingStorageBackgroundVideoHint}" IsClickEnabled="False"/>
+                                        
+                                        
+                                        
                                         <cwc:SettingsCard
                                             ActionIcon="{shuxm:FontIcon Glyph=&#xE76C;}"
                                             ActionIconToolTip="{shuxm:ResourceString Name=ViewPageSettingStorageSetAction}"
@@ -543,7 +511,6 @@
                                     IsExpanded="True">
                                     <cwc:SettingsExpander.Content>
                                         <Button
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             Command="{x:Bind DataContext.Storage.CacheFolderView.OpenFolderCommand, Mode=OneWay}"
                                             Content="{shuxm:ResourceString Name=ViewSettingFolderViewOpenFolderAction}"
                                             Style="{ThemeResource SettingButtonStyle}"/>
@@ -577,7 +544,6 @@
                                     Header="{shuxm:ResourceString Name=ViewPageSettingKeyShortcutVirtualKeyCodeHeader}"
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xEDA7;}">
                                     <HyperlinkButton
-                                        shuxcth:ControlMaterialState.IsManaged="True"
                                         Content="{shuxm:ResourceString Name=ViewPageSettingKeyShortcutVirtualKeyCodeAction}"
                                         NavigateUri="https://learn.microsoft.com/windows/win32/inputdev/virtual-key-codes"
                                         Style="{ThemeResource SettingHyperlinkButtonStyle}"/>
@@ -589,7 +555,6 @@
                                     <ToggleSwitch
                                         MinWidth="120"
                                         VerticalAlignment="Center"
-                                        shuxcth:ControlMaterialState.IsManaged="True"
                                         IsOn="{x:Bind shuih:HotKeyOptions.IsInGameOnly, Mode=TwoWay}"/>
                                 </cwc:SettingsCard>
                                 <InfoBar
@@ -608,7 +573,6 @@
                                         <ToggleSwitch
                                             MinWidth="120"
                                             VerticalAlignment="Center"
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             IsOn="{x:Bind DataContext.HotKey.HotKeyOptions.MouseClickRepeatForeverKeyCombination.IsEnabled, Mode=TwoWay}"/>
                                     </StackPanel>
                                 </cwc:SettingsCard>
@@ -623,7 +587,6 @@
                                         <ToggleSwitch
                                             MinWidth="120"
                                             VerticalAlignment="Center"
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             IsOn="{x:Bind DataContext.HotKey.HotKeyOptions.KeyPressRepeatForeverKeyCombination.IsEnabled, Mode=TwoWay}"/>
                                     </StackPanel>
                                 </cwc:SettingsCard>
@@ -757,7 +720,6 @@
                                                     <FontIcon Glyph="&#xEC8F;" Opacity="0.5"/>
                                                 </cwc:SettingsCard.HeaderIcon>
                                                 <ToggleSwitch
-                                                    shuxcth:ControlMaterialState.IsManaged="True"
                                                     IsOn="{x:Bind IsPresented, Mode=TwoWay}"
                                                     OffContent="{shuxm:ResourceString Name=ViewPageSettingHomeCardOff}"
                                                     OnContent="{shuxm:ResourceString Name=ViewPageSettingHomeCardOn}"/>
@@ -771,8 +733,6 @@
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xEC92;}">
                                     <shuxc:SizeRestrictedContentControl>
                                         <ComboBox
-                                            shuxcth:ComboBoxPopupLifetime.IsManaged="True"
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             ItemTemplate="{StaticResource NameValueItemTemplate}"
                                             ItemsSource="{x:Bind shux:ItemsSourceHelper.Create(DataContext.Home.AppOptions.LazyCalendarServerTimeZoneOffsets.Value, DataContext.Home.AppOptions.LazyCalendarServerTimeZoneOffsets.Value.IsDefaultOrEmpty), Mode=OneWay}"
                                             SelectedItem="{x:Bind DataContext.Home.SelectedCalendarServerTimeZoneOffset, Mode=TwoWay}"/>
@@ -784,8 +744,6 @@
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xE8E4;}">
                                     <shuxc:SizeRestrictedContentControl>
                                         <ComboBox
-                                            shuxcth:ComboBoxPopupLifetime.IsManaged="True"
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             ItemTemplate="{StaticResource NameValueItemTemplate}"
                                             ItemsSource="{x:Bind shux:ItemsSourceHelper.Create(DataContext.Home.AppOptions.LazyRegions.Value, DataContext.Home.AppOptions.LazyRegions.Value.IsDefaultOrEmpty), Mode=OneWay}"
                                             SelectedItem="{x:Bind DataContext.Home.SelectedRegion, Mode=TwoWay}"/>
@@ -799,7 +757,6 @@
                                         <cwc:SettingsCard Description="{shuxm:ResourceString Name=ViewPageSettingHomeAnnouncementActIsEnableDescription}" Header="{shuxm:ResourceString Name=ViewPageSettingHomeAnnouncementActIsEnableHeader}">
                                             <shuxc:SizeRestrictedContentControl>
                                                 <ToggleSwitch
-                                                    shuxcth:ControlMaterialState.IsManaged="True"
                                                     IsOn="{x:Bind DataContext.Home.IsHomeAnnouncementActivityCalendarPresented, Mode=TwoWay}"
                                                     OffContent="{shuxm:ResourceString Name=ViewPageSettingHomeCardOff}"
                                                     OnContent="{shuxm:ResourceString Name=ViewPageSettingHomeCardOn}"/>
@@ -808,7 +765,6 @@
                                         <cwc:SettingsCard Description="{shuxm:ResourceString Name=ViewPageSettingHomeAnnouncementActPreviewDescription}" Header="{shuxm:ResourceString Name=ViewPageSettingHomeAnnouncementActPreviewHeader}">
                                             <shuxc:SizeRestrictedContentControl>
                                                 <ToggleSwitch
-                                                    shuxcth:ControlMaterialState.IsManaged="True"
                                                     IsOn="{x:Bind DataContext.Home.IsHomeAnnouncementActPreviewEnabled, Mode=TwoWay}"
                                                     OffContent="{shuxm:ResourceString Name=ViewPageSettingHomeCardOff}"
                                                     OnContent="{shuxm:ResourceString Name=ViewPageSettingHomeCardOn}"/>
@@ -837,7 +793,7 @@
                                     Description="{shuxm:ResourceString Name=ViewPageSettingLaunchForceUsingTouchScreenDescription}"
                                     Header="{shuxm:ResourceString Name=ViewPageSettingLaunchForceUsingTouchScreenHeader}"
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xEDA4;}">
-                                    <ToggleSwitch shuxcth:ControlMaterialState.IsManaged="True" IsOn="{x:Bind DataContext.Game.ForceUsingTouchScreenWhenIntegratedTouchPresent, Mode=TwoWay}"/>
+                                    <ToggleSwitch IsOn="{x:Bind DataContext.Game.ForceUsingTouchScreenWhenIntegratedTouchPresent, Mode=TwoWay}"/>
                                 </cwc:SettingsCard>
                                 <cwc:SettingsCard
                                     Description="{shuxm:ResourceString Name=ViewPageSettingSpeedLimitDescription}"
@@ -860,13 +816,13 @@
                                     Description="{shuxm:ResourceString Name=ViewCardSignInAutoSignInDescription}"
                                     Header="{shuxm:ResourceString Name=ViewCardSignInAutoSignIn}"
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xEC8F;}">
-                                    <ToggleSwitch shuxcth:ControlMaterialState.IsManaged="True" IsOn="{x:Bind DataContext.Game.AutoSignInEnabled, Mode=TwoWay}"/>
+                                    <ToggleSwitch IsOn="{x:Bind DataContext.Game.AutoSignInEnabled, Mode=TwoWay}"/>
                                 </cwc:SettingsCard>
                                 <cwc:SettingsCard
                                     Description="{shuxm:ResourceString Name=ViewPageSettingLaunchCloseWhenGameStartedDescription}"
                                     Header="{shuxm:ResourceString Name=ViewPageSettingLaunchCloseWhenGameStartedHeader}"
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xE8BB;}">
-                                    <ToggleSwitch shuxcth:ControlMaterialState.IsManaged="True" IsOn="{x:Bind DataContext.Game.CloseWhenGameStarted, Mode=TwoWay}"/>
+                                    <ToggleSwitch IsOn="{x:Bind DataContext.Game.CloseWhenGameStarted, Mode=TwoWay}"/>
                                 </cwc:SettingsCard>
                             </StackPanel>
                         </Border>
@@ -885,7 +841,6 @@
                                     Header="{shuxm:ResourceString Name=ViewPageSettingEmptyOverviewWishVisibleHeader}"
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xE8FD;}">
                                     <ToggleSwitch
-                                        shuxcth:ControlMaterialState.IsManaged="True"
                                         IsOn="{x:Bind DataContext.GachaLog.AppOptions.IsEmptyOverviewVisible.Value, Mode=TwoWay}"
                                         OffContent="{shuxm:ResourceString Name=ViewPageSettingEmptyHistoryVisibleOff}"
                                         OnContent="{shuxm:ResourceString Name=ViewPageSettingEmptyHistoryVisibleOn}"/>
@@ -895,7 +850,6 @@
                                     Header="{shuxm:ResourceString Name=ViewPageSettingEmptyHistoryVisibleHeader}"
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xE81C;}">
                                     <ToggleSwitch
-                                        shuxcth:ControlMaterialState.IsManaged="True"
                                         IsOn="{x:Bind DataContext.GachaLog.AppOptions.IsEmptyHistoryWishVisible.Value, Mode=TwoWay}"
                                         OffContent="{shuxm:ResourceString Name=ViewPageSettingEmptyHistoryVisibleOff}"
                                         OnContent="{shuxm:ResourceString Name=ViewPageSettingEmptyHistoryVisibleOn}"/>
@@ -905,7 +859,6 @@
                                     Header="{shuxm:ResourceString Name=ViewPageSettingUnobtainedWishItemVisibleHeader}"
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xE890;}">
                                     <ToggleSwitch
-                                        shuxcth:ControlMaterialState.IsManaged="True"
                                         IsOn="{x:Bind DataContext.GachaLog.AppOptions.IsUnobtainedWishItemVisible.Value, Mode=TwoWay}"
                                         OffContent="{shuxm:ResourceString Name=ViewPageSettingEmptyHistoryVisibleOff}"
                                         OnContent="{shuxm:ResourceString Name=ViewPageSettingEmptyHistoryVisibleOn}"/>
@@ -916,13 +869,10 @@
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xE8AF;}">
                                     <StackPanel Orientation="Horizontal" Spacing="3">
                                         <HyperlinkButton
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             Content="{shuxm:ResourceString Name=ViewPageSettingUIGFUpgradeLegacyVersionContent}"
                                             NavigateUri="https://upgrader.uigf.org/"/>
                                         <ComboBox
                                             MinWidth="100"
-                                            shuxcth:ComboBoxPopupLifetime.IsManaged="True"
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             ItemsSource="{x:Bind shux:ItemsSourceHelper.Create(DataContext.GachaLog.UIGFVersions, DataContext.GachaLog.UIGFVersions.IsDefaultOrEmpty), Mode=OneWay}"
                                             SelectedIndex="{x:Bind DataContext.GachaLog.SelectedUIGFVersionIndex, Mode=TwoWay}">
                                             <ComboBox.ItemTemplate>
@@ -932,12 +882,10 @@
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
                                         <Button
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             Command="{x:Bind DataContext.GachaLog.ExportUIGFJsonCommand, Mode=OneWay}"
                                             Content="{shuxm:ResourceString Name=ViewPageSettingUIGFExportContent}"
                                             Style="{ThemeResource SettingButtonStyle}"/>
                                         <Button
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             Command="{x:Bind DataContext.GachaLog.ImportUIGFJsonCommand, Mode=OneWay}"
                                             Content="{shuxm:ResourceString Name=ViewPageSettingUIGFImportContent}"
                                             Style="{ThemeResource SettingButtonStyle}"/>
@@ -958,8 +906,6 @@
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xE792;}">
                                     <shuxc:SizeRestrictedContentControl>
                                         <ComboBox
-                                            shuxcth:ComboBoxPopupLifetime.IsManaged="True"
-                                            shuxcth:ControlMaterialState.IsManaged="True"
                                             ItemTemplate="{StaticResource NameValueItemTemplate}"
                                             ItemsSource="{x:Bind shux:ItemsSourceHelper.Create(DataContext.WebView.AppOptions.BridgeShareSaveTypes, DataContext.WebView.AppOptions.BridgeShareSaveTypes.IsDefaultOrEmpty), Mode=OneWay}"
                                             SelectedItem="{x:Bind DataContext.WebView.SelectedShareSaveType, Mode=TwoWay}"/>
