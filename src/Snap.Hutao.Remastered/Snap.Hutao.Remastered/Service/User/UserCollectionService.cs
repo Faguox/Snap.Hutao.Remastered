@@ -99,10 +99,10 @@ public sealed partial class UserCollectionService : IUserCollectionService, IDis
         messenger.Send(new UserRemovedMessage(user));
     }
 
-    public async ValueTask<ValueResult<UserOptionResultKind, string?>> TryCreateAndAddUserFromInputCookieAsync(InputCookie inputCookie)
+    public async ValueTask<ValueResult<UserOptionResultKind, string?>> TryCreateAndAddUserFromInputCookieAsync(InputCookie inputCookie, CancellationToken token = default)
     {
         await taskContext.SwitchToBackgroundAsync();
-        BindingUser? newUser = await userInitializationService.CreateUserFromInputCookieOrDefaultAsync(inputCookie).ConfigureAwait(false);
+        BindingUser? newUser = await userInitializationService.CreateUserFromInputCookieOrDefaultAsync(inputCookie, token).ConfigureAwait(false);
 
         if (newUser is null)
         {
