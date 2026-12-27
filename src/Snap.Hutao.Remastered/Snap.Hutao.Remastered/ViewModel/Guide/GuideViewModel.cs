@@ -17,7 +17,6 @@ using Snap.Hutao.Remastered.Factory.Progress;
 using Snap.Hutao.Remastered.Model;
 using Snap.Hutao.Remastered.Service;
 using Snap.Hutao.Remastered.Service.Notification;
-using Snap.Hutao.Remastered.UI.Xaml.Control.Theme;
 using Snap.Hutao.Remastered.ViewModel.Setting;
 using Snap.Hutao.Remastered.Web.Hoyolab;
 using Snap.Hutao.Remastered.Web.Hutao;
@@ -58,8 +57,6 @@ public sealed partial class GuideViewModel : Abstraction.ViewModel
     partial void PostConstruct(IServiceProvider serviceProvider)
     {
         State = GuideNavigation.Normalize((uint)UnsafeLocalSetting.Get(SettingKeys.GuideState, GuideState.Language));
-        SelectedControlMaterial = AppOptions.ControlMaterials.Single(material => material.Value == AppOptions.ControlMaterial.Value);
-        AppOptions.ControlMaterial.PropertyChanged += OnControlMaterialChanged;
         ApplyGuideState((GuideState)State);
     }
 
@@ -99,7 +96,7 @@ public sealed partial class GuideViewModel : Abstraction.ViewModel
                     DownloadStaticResourceAsync().SafeForget();
                 }
                 break;
-            case GuideState.Material:
+            case GuideState.Completion:
                 (NextOrCompleteButtonText, IsNextOrCompleteButtonEnabled) = (SH.ViewModelGuideActionComplete, true);
                 break;
             case GuideState.Completed:
@@ -128,36 +125,8 @@ public sealed partial class GuideViewModel : Abstraction.ViewModel
 
     public partial StaticResourceOptions StaticResourceOptions { get; }
 
-    public int ControlMaterialState => (int)AppOptions.ControlMaterial.Value;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ControlMaterialState))]
-    public partial NameValue<ControlMaterial>? SelectedControlMaterial { get; set; }
-
-    partial void OnSelectedControlMaterialChanged(NameValue<ControlMaterial>? value)
-    {
-        if (value is not null && AppOptions.ControlMaterial.Value != value.Value)
-        {
-            AppOptions.ControlMaterial.Value = value.Value;
-            MaterialTheme.Apply(value.Value);
-        }
-    }
-
-    private void OnControlMaterialChanged(object? sender, PropertyChangedEventArgs args)
-    {
-        SelectedControlMaterial = AppOptions.ControlMaterials.Single(material => material.Value == AppOptions.ControlMaterial.Value);
-        OnPropertyChanged(nameof(ControlMaterialState));
-    }
-
-    public void SelectControlMaterial(int index)
-    {
-        if ((uint)index < (uint)AppOptions.ControlMaterials.Length)
-            SelectedControlMaterial = AppOptions.ControlMaterials[index];
-    }
-
     public override void Dispose()
     {
-        AppOptions.ControlMaterial.PropertyChanged -= OnControlMaterialChanged;
         CancelDownload();
         base.Dispose();
     }
@@ -496,9 +465,7 @@ public sealed partial class GuideViewModel : Abstraction.ViewModel
         if (skipDownloadRequested) StaticResource.FulfillAll();
         GuideState completedState = (GuideState)GuideNavigation.NormalizePersistedState((uint)nextState);
         UnsafeLocalSetting.Set(SettingKeys.GuideState, completedState);
-        // The toolbox omits the optional control-material gallery: it adds desktop
-        // material controls that are not part of the local-only feature set and its
-        // preview crashes WinUI when selected. Restart straight into the main window.
+        //         // No optional material gallery is shown in the mini toolbox. Restart straight into the main window.
         AppInstance.Restart(string.Empty);
     }
 
@@ -528,7 +495,6 @@ public sealed partial class GuideViewModel : Abstraction.ViewModel
     {
         await taskContext.SwitchToMainThreadAsync();
         guideReady = true;
-        MaterialTheme.Apply(AppOptions.ControlMaterial.Value);
         ApplyGuideState((GuideState)State);
 
         if (!StaticResourceOptions.PreloadResources)

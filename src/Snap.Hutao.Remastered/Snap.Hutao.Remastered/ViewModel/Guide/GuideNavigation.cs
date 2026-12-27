@@ -8,31 +8,31 @@ public static class GuideNavigation
     public static uint Normalize(uint state) => Math.Min(state, (uint)GuideState.Completed);
 
     /// <summary>
-    /// The toolbox skips the optional control-material gallery. Older test builds
-    /// persisted that step as Material without completing the guide; resume those
-    /// profiles at Completed so the next launch opens the main window directly.
+    /// The mini toolbox has no material gallery. Older builds persisted the optional step
+    /// at numeric value 7; resume those profiles at Completed so the next launch opens
+    /// the main window directly.
     /// </summary>
     public static uint NormalizePersistedState(uint state)
     {
         uint normalized = Normalize(state);
-        return normalized == (uint)GuideState.Material ? (uint)GuideState.Completed : normalized;
+        return normalized == (uint)GuideState.Completion ? (uint)GuideState.Completed : normalized;
     }
 
     public static uint NormalizeResourceStep(uint state, bool preloadResources)
     {
         uint normalized = Normalize(state);
         return !preloadResources && normalized is (uint)GuideState.StaticResourceSetting or (uint)GuideState.StaticResourceBegin
-            ? (uint)GuideState.Material
+            ? (uint)GuideState.Completion
             : normalized;
     }
 
     public static bool ShouldPreloadResources(bool hasBundledImages) => !hasBundledImages;
 
-    public static uint VisibleState(uint state) => Math.Min(state, (uint)GuideState.Material);
+    public static uint VisibleState(uint state) => Math.Min(state, (uint)GuideState.Completion);
 
     public static int StepIndex(uint state) => (int)VisibleState(state);
 
-    public static bool IsFinalStep(uint state) => state >= (uint)GuideState.Material;
+    public static bool IsFinalStep(uint state) => state >= (uint)GuideState.Completion;
 
-    public static GuideState StateAfterDownload(bool skipRequested, int remaining) => skipRequested || remaining == 0 ? GuideState.Material : GuideState.StaticResourceSetting;
+    public static GuideState StateAfterDownload(bool skipRequested, int remaining) => skipRequested || remaining == 0 ? GuideState.Completion : GuideState.StaticResourceSetting;
 }

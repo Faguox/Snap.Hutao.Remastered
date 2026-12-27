@@ -405,9 +405,8 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
             return;
         }
 
-        // Builds #10 and #11 could persist the optional Material preview step and then
-        // fail while recreating that gallery. The toolbox does not need that step, so
-        // finish the guide for already-affected profiles and open the main window.
+        // Earlier test builds could persist the now-removed optional appearance step.
+        // Normalize those profiles to Completed and open the toolbox directly.
         uint persistedGuideState = (uint)UnsafeLocalSetting.Get(SettingKeys.GuideState, GuideState.Language);
         uint normalizedGuideState = GuideNavigation.NormalizePersistedState(persistedGuideState);
         if (normalizedGuideState != persistedGuideState)

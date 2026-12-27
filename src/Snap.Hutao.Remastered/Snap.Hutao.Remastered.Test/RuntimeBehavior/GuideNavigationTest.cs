@@ -13,15 +13,15 @@ public sealed class GuideNavigationTest
     }
 
     [TestMethod]
-    public void SuccessfulTransfersContinueToMaterialSelection()
+    public void SuccessfulTransfersContinueToCompletion()
     {
-        Assert.AreEqual(GuideState.Material, GuideNavigation.StateAfterDownload(false, 0));
+        Assert.AreEqual(GuideState.Completion, GuideNavigation.StateAfterDownload(false, 0));
     }
 
     [TestMethod]
     public void AnExplicitSkipCanContinueWithOutstandingTransfers()
     {
-        Assert.AreEqual(GuideState.Material, GuideNavigation.StateAfterDownload(true, 20));
+        Assert.AreEqual(GuideState.Completion, GuideNavigation.StateAfterDownload(true, 20));
     }
 
     [TestMethod]
@@ -29,13 +29,13 @@ public sealed class GuideNavigationTest
     {
         Assert.IsFalse(GuideNavigation.IsFinalStep((uint)GuideState.StaticResourceSetting));
         Assert.IsFalse(GuideNavigation.IsFinalStep((uint)GuideState.StaticResourceBegin));
-        Assert.IsTrue(GuideNavigation.IsFinalStep((uint)GuideState.Material));
+        Assert.IsTrue(GuideNavigation.IsFinalStep((uint)GuideState.Completion));
     }
 
     [TestMethod]
-    public void OptionalMaterialGalleryCompletesForToolboxUsers()
+    public void LegacyOptionalStepCompletesForToolboxUsers()
     {
-        Assert.AreEqual((uint)GuideState.Completed, GuideNavigation.NormalizePersistedState((uint)GuideState.Material));
+        Assert.AreEqual((uint)GuideState.Completed, GuideNavigation.NormalizePersistedState((uint)GuideState.Completion));
         Assert.AreEqual((uint)GuideState.Completed, GuideNavigation.NormalizePersistedState((uint)GuideState.Completed));
         Assert.AreEqual((uint)GuideState.StaticResourceBegin, GuideNavigation.NormalizePersistedState((uint)GuideState.StaticResourceBegin));
         Assert.AreEqual((uint)GuideState.Language, GuideNavigation.NormalizePersistedState((uint)GuideState.Language));

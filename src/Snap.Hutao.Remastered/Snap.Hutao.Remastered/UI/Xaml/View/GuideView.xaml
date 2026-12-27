@@ -7,17 +7,17 @@
     xmlns:cw="using:CommunityToolkit.WinUI"
     xmlns:cwc="using:CommunityToolkit.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:hlsl="using:WinUI.Composition.Hlsl"
+
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:mxi="using:Microsoft.Xaml.Interactivity"
     xmlns:shm="using:Snap.Hutao.Remastered.Model"
     xmlns:shuxb="using:Snap.Hutao.Remastered.UI.Xaml.Behavior"
     xmlns:shuxcc="using:Snap.Hutao.Remastered.UI.Xaml.Control.Card"
     xmlns:shuxce="using:Snap.Hutao.Remastered.UI.Xaml.Control.Effect"
-    xmlns:shuxcth="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"
+
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
     xmlns:shvg="using:Snap.Hutao.Remastered.ViewModel.Guide"
-    xmlns:wl="using:WinUI.LiquidGlass"
+
     d:DataContext="{d:DesignInstance shvg:GuideViewModel}"
     mc:Ignorable="d">
 
@@ -116,7 +116,7 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Grid shuxcth:MaterialBackground.GlassBrush="{ThemeResource HutaoSurfaceBrush}" shuxcth:MaterialBackground.NativeBrush="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition/>
             <RowDefinition Height="auto"/>
@@ -273,10 +273,9 @@
                                 <RowDefinition/>
                             </Grid.RowDefinitions>
 
-                            <wl:LiquidGlassCheckBox
+                            <CheckBox
                                 Grid.Row="0"
                                 Grid.Column="0"
-                                shuxcth:ControlMaterialState.IsManaged="True"
                                 IsChecked="{x:Bind DataContext.IsTermOfServiceAgreed, Mode=TwoWay}">
                                 <TextBlock>
                                     <TextBlock.Inlines>
@@ -286,12 +285,11 @@
                                         </Hyperlink>
                                     </TextBlock.Inlines>
                                 </TextBlock>
-                            </wl:LiquidGlassCheckBox>
+                            </CheckBox>
 
-                            <wl:LiquidGlassCheckBox
+                            <CheckBox
                                 Grid.Row="0"
                                 Grid.Column="1"
-                                shuxcth:ControlMaterialState.IsManaged="True"
                                 IsChecked="{x:Bind DataContext.IsPrivacyPolicyAgreed, Mode=TwoWay}">
                                 <TextBlock>
                                     <TextBlock.Inlines>
@@ -301,12 +299,11 @@
                                         </Hyperlink>
                                     </TextBlock.Inlines>
                                 </TextBlock>
-                            </wl:LiquidGlassCheckBox>
+                            </CheckBox>
 
-                            <wl:LiquidGlassCheckBox
+                            <CheckBox
                                 Grid.Row="1"
                                 Grid.Column="0"
-                                shuxcth:ControlMaterialState.IsManaged="True"
                                 IsChecked="{x:Bind DataContext.IsIssueReportAgreed, Mode=TwoWay}">
                                 <TextBlock>
                                     <TextBlock.Inlines>
@@ -316,12 +313,11 @@
                                         </Hyperlink>
                                     </TextBlock.Inlines>
                                 </TextBlock>
-                            </wl:LiquidGlassCheckBox>
+                            </CheckBox>
 
-                            <wl:LiquidGlassCheckBox
+                            <CheckBox
                                 Grid.Row="1"
                                 Grid.Column="1"
-                                shuxcth:ControlMaterialState.IsManaged="True"
                                 IsChecked="{x:Bind DataContext.IsOpenSourceLicenseAgreed, Mode=TwoWay}">
                                 <TextBlock>
                                     <TextBlock.Inlines>
@@ -331,23 +327,21 @@
                                         </Hyperlink>
                                     </TextBlock.Inlines>
                                 </TextBlock>
-                            </wl:LiquidGlassCheckBox>
+                            </CheckBox>
 
-                            <wl:LiquidGlassCheckBox
+                            <CheckBox
                                 Grid.Row="2"
                                 Grid.Column="0"
                                 Grid.ColumnSpan="2"
-                                shuxcth:ControlMaterialState.IsManaged="True"
                                 IsChecked="{x:Bind DataContext.IsDownStreamAgreed, Mode=TwoWay}">
                                 <TextBlock Text="{shuxm:ResourceString Name=ViewGuideStepAgreementDownStream}" TextWrapping="Wrap"/>
-                            </wl:LiquidGlassCheckBox>
+                            </CheckBox>
                         </Grid>
 
                         <!--  Vertical layout for non-Chinese locales  -->
                         <StackPanel Margin="0,8,0,0" Visibility="{x:Bind DataContext.AgreementUseGrid, Converter={StaticResource BoolToVisibilityRevertConverter}, Mode=OneWay}">
-                            <wl:LiquidGlassCheckBox
+                            <CheckBox
                                 Margin="0,4,0,0"
-                                shuxcth:ControlMaterialState.IsManaged="True"
                                 IsChecked="{x:Bind DataContext.IsTermOfServiceAgreed, Mode=TwoWay}">
                                 <TextBlock>
                                     <TextBlock.Inlines>
@@ -357,11 +351,10 @@
                                         </Hyperlink>
                                     </TextBlock.Inlines>
                                 </TextBlock>
-                            </wl:LiquidGlassCheckBox>
+                            </CheckBox>
 
-                            <wl:LiquidGlassCheckBox
+                            <CheckBox
                                 Margin="0,4,0,0"
-                                shuxcth:ControlMaterialState.IsManaged="True"
                                 IsChecked="{x:Bind DataContext.IsPrivacyPolicyAgreed, Mode=TwoWay}">
                                 <TextBlock>
                                     <TextBlock.Inlines>
@@ -371,11 +364,10 @@
                                         </Hyperlink>
                                     </TextBlock.Inlines>
                                 </TextBlock>
-                            </wl:LiquidGlassCheckBox>
+                            </CheckBox>
 
-                            <wl:LiquidGlassCheckBox
+                            <CheckBox
                                 Margin="0,4,0,0"
-                                shuxcth:ControlMaterialState.IsManaged="True"
                                 IsChecked="{x:Bind DataContext.IsIssueReportAgreed, Mode=TwoWay}">
                                 <TextBlock>
                                     <TextBlock.Inlines>
@@ -385,11 +377,10 @@
                                         </Hyperlink>
                                     </TextBlock.Inlines>
                                 </TextBlock>
-                            </wl:LiquidGlassCheckBox>
+                            </CheckBox>
 
-                            <wl:LiquidGlassCheckBox
+                            <CheckBox
                                 Margin="0,4,0,0"
-                                shuxcth:ControlMaterialState.IsManaged="True"
                                 IsChecked="{x:Bind DataContext.IsOpenSourceLicenseAgreed, Mode=TwoWay}">
                                 <TextBlock>
                                     <TextBlock.Inlines>
@@ -399,18 +390,17 @@
                                         </Hyperlink>
                                     </TextBlock.Inlines>
                                 </TextBlock>
-                            </wl:LiquidGlassCheckBox>
+                            </CheckBox>
 
-                            <wl:LiquidGlassCheckBox
+                            <CheckBox
                                 Margin="0,4,0,0"
-                                shuxcth:ControlMaterialState.IsManaged="True"
                                 IsChecked="{x:Bind DataContext.IsDownStreamAgreed, Mode=TwoWay}">
                                 <TextBlock>
                                     <TextBlock.Inlines>
                                         <Run Text="{shuxm:ResourceString Name=ViewGuideStepAgreementDownStream}"/>
                                     </TextBlock.Inlines>
                                 </TextBlock>
-                            </wl:LiquidGlassCheckBox>
+                            </CheckBox>
                         </StackPanel>
                     </StackPanel>
                 </Grid>
@@ -555,8 +545,7 @@
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         Orientation="Horizontal">
-                        <wl:LiquidGlassButton
-                            shuxcth:ControlMaterialState.IsManaged="True"
+                        <Button
                             Command="{x:Bind DataContext.CreateGameLaunchShortcutCommand, Mode=OneWay}"
                             Content="{shuxm:ResourceString Name=ViewPageLaunchGameCreateGameLaunchShortcut}"
                             Style="{ThemeResource AccentButtonStyle}"/>
@@ -569,8 +558,7 @@
                             VerticalAlignment="Center"
                             Background="{ThemeResource TextFillColorDisabledBrush}"/>
 
-                        <wl:LiquidGlassButton
-                            shuxcth:ControlMaterialState.IsManaged="True"
+                        <Button
                             Command="{x:Bind DataContext.CreateDesktopShortcutCommand, Mode=OneWay}"
                             Content="{shuxm:ResourceString Name=ViewPageSettingCreateDesktopShortcutDescription}"
                             Style="{ThemeResource AccentButtonStyle}"/>
@@ -588,166 +576,23 @@
                 </Grid>
             </cwc:Case>
 
-            <!--  Material  -->
+            <!--  Completion  -->
             <cwc:Case Value="{shuxm:UInt32 Value=7}">
-                <ScrollViewer
-                    HorizontalScrollBarVisibility="Disabled"
-                    HorizontalScrollMode="Disabled"
-                    VerticalScrollBarVisibility="Auto">
+                <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
                     <StackPanel
-                        MaxWidth="820"
                         Margin="32"
                         HorizontalAlignment="Center"
-                        VerticalAlignment="Center"
-                        Spacing="12">
-                        <FontIcon FontSize="44" Glyph="&#xE790;"/>
+                        Spacing="16">
+                        <FontIcon
+                            HorizontalAlignment="Center"
+                            FontSize="44"
+                            Glyph="&#xE73E;"/>
                         <TextBlock
                             HorizontalAlignment="Center"
                             Style="{StaticResource TitleTextBlockStyle}"
-                            Text="{shuxm:ResourceString Name=ViewGuideMaterialTitle}"/>
-                        <TextBlock
-                            HorizontalAlignment="Center"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Text="{shuxm:ResourceString Name=ViewGuideMaterialDescription}"
-                            TextAlignment="Center"
-                            TextWrapping="Wrap"/>
-                        <ComboBox
-                            MinWidth="220"
-                            HorizontalAlignment="Center"
-                            shuxcth:ComboBoxPopupLifetime.IsManaged="True"
-                            Header="{shuxm:ResourceString Name=ViewPageSettingControlMaterialHeader}"
-                            SelectedIndex="{x:Bind DataContext.ControlMaterialState, Mode=OneWay}"
-                            SelectionChanged="OnControlMaterialSelectionChanged">
-                            <ComboBoxItem Content="{shuxm:ResourceString Name=ViewPageSettingControlMaterialDefault}"/>
-                            <ComboBoxItem Content="{shuxm:ResourceString Name=ViewPageSettingControlMaterialLiquidGlass}"/>
-                        </ComboBox>
-
-                        <Grid
-                            Height="300"
-                            Margin="0,12,0,0"
-                            cw:UIElementExtensions.ClipToBounds="True"
-                            Background="#FF17233D"
-                            CornerRadius="20">
-                            <Canvas IsHitTestVisible="False">
-                                <Ellipse
-                                    Canvas.Left="30"
-                                    Canvas.Top="24"
-                                    Width="220"
-                                    Height="220"
-                                    Fill="#FF28C4D8"/>
-                                <Ellipse
-                                    Canvas.Left="520"
-                                    Canvas.Top="68"
-                                    Width="230"
-                                    Height="230"
-                                    Fill="#FFE94B79"/>
-                                <Rectangle
-                                    Canvas.Left="80"
-                                    Canvas.Top="128"
-                                    Width="670"
-                                    Height="54"
-                                    Fill="#FFF4C542"
-                                    RenderTransformOrigin="0.5,0.5">
-                                    <Rectangle.RenderTransform>
-                                        <RotateTransform Angle="-9"/>
-                                    </Rectangle.RenderTransform>
-                                </Rectangle>
-                            </Canvas>
-                            <shuxcth:MaterialSwap Margin="36">
-                                <shuxcth:MaterialSwap.Native>
-                                    <Border
-                                        Padding="24"
-                                        Background="{ThemeResource SystemControlAcrylicElementBrush}"
-                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                        BorderThickness="0"
-                                        CornerRadius="16">
-                                        <StackPanel VerticalAlignment="Center" Spacing="12">
-                                            <FontIcon FontSize="32" Glyph="&#xE8A5;"/>
-                                            <TextBlock
-                                                HorizontalAlignment="Center"
-                                                FontSize="22"
-                                                FontWeight="SemiBold"
-                                                Text="{shuxm:ResourceString Name=ViewPageSettingControlMaterialDefault}"/>
-                                            <StackPanel
-                                                HorizontalAlignment="Center"
-                                                Orientation="Horizontal"
-                                                Spacing="12">
-                                                <wl:LiquidGlassButton
-                                                    x:Name="GuidePreviewButton1"
-                                                    shuxcth:ControlMaterialState.IsManaged="True"
-                                                    Content="Button"/>
-                                                <wl:LiquidGlassToggleSwitch
-                                                    x:Name="GuidePreviewToggleSwitch2"
-                                                    shuxcth:ControlMaterialState.IsManaged="True"
-                                                    Header="Switch"
-                                                    IsOn="True"/>
-                                                <shuxcth:MaterialSwap Width="150">
-                                                    <shuxcth:MaterialSwap.Native>
-                                                        <Slider x:Name="GuidePreviewSlider3" Value="60"/>
-                                                    </shuxcth:MaterialSwap.Native>
-                                                    <shuxcth:MaterialSwap.Glass>
-                                                        <wl:LiquidGlassSlider shuxcth:ControlMaterialState.IsManaged="True" Value="60"/>
-                                                    </shuxcth:MaterialSwap.Glass>
-                                                </shuxcth:MaterialSwap>
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </Border>
-                                </shuxcth:MaterialSwap.Native>
-                                <shuxcth:MaterialSwap.Glass>
-                                    <wl:LiquidGlassCard
-                                        Padding="24"
-                                        shuxcth:ControlMaterialState.IsManaged="True"
-                                        CornerRadius="42">
-                                        <wl:LiquidGlassCard.GlassBrush>
-                                            <hlsl:LiquidGlassBrush
-                                                BlurRadius="0"
-                                                BorderThickness="0"
-                                                CornerRadius="42"
-                                                GlassThickness="10"
-                                                InnerShadowStrength="0.1"
-                                                MagnificationStrength="45"
-                                                MaterialOpacity="1"
-                                                RefractionStrength="50"
-                                                RefractiveIndex="3"
-                                                Saturation="1"
-                                                SpecularSaturation="1"/>
-                                        </wl:LiquidGlassCard.GlassBrush>
-                                        <StackPanel VerticalAlignment="Center" Spacing="12">
-                                            <FontIcon FontSize="32" Glyph="&#xE790;"/>
-                                            <TextBlock
-                                                HorizontalAlignment="Center"
-                                                FontSize="22"
-                                                FontWeight="SemiBold"
-                                                Text="{shuxm:ResourceString Name=ViewPageSettingControlMaterialLiquidGlass}"/>
-                                            <StackPanel
-                                                HorizontalAlignment="Center"
-                                                Orientation="Horizontal"
-                                                Spacing="12">
-                                                <wl:LiquidGlassButton
-                                                    x:Name="GuidePreviewButton4"
-                                                    shuxcth:ControlMaterialState.IsManaged="True"
-                                                    Content="Button"/>
-                                                <wl:LiquidGlassToggleSwitch
-                                                    x:Name="GuidePreviewToggleSwitch5"
-                                                    shuxcth:ControlMaterialState.IsManaged="True"
-                                                    Header="Switch"
-                                                    IsOn="True"/>
-                                                <shuxcth:MaterialSwap Width="150">
-                                                    <shuxcth:MaterialSwap.Native>
-                                                        <Slider x:Name="GuidePreviewSlider6" Value="60"/>
-                                                    </shuxcth:MaterialSwap.Native>
-                                                    <shuxcth:MaterialSwap.Glass>
-                                                        <wl:LiquidGlassSlider shuxcth:ControlMaterialState.IsManaged="True" Value="60"/>
-                                                    </shuxcth:MaterialSwap.Glass>
-                                                </shuxcth:MaterialSwap>
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </wl:LiquidGlassCard>
-                                </shuxcth:MaterialSwap.Glass>
-                            </shuxcth:MaterialSwap>
-                        </Grid>
+                            Text="{x:Bind DataContext.NextOrCompleteButtonText, Mode=OneWay}"/>
                     </StackPanel>
-                </ScrollViewer>
+                </Grid>
             </cwc:Case>
 
             <!--  StaticResourceSetting  -->
@@ -879,9 +724,8 @@
                             HorizontalTextAlignment="Center"
                             Style="{StaticResource CaptionTextBlockStyle}"
                             Text="{shuxm:ResourceString Name=ViewGuideStepStaticResourceDownloadIncompleteHint}"/>
-                        <wl:LiquidGlassButton
+                        <Button
                             Visibility="{x:Bind DataContext.IsDownloading, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}"
-                            shuxcth:ControlMaterialState.IsManaged="True"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center"
                             Command="{x:Bind DataContext.SkipDownloadCommand, Mode=OneWay}"
@@ -907,10 +751,9 @@
                     <cwc:SegmentedItem Icon="{shuxm:FontIcon Glyph=&#xE713;}"/>
                     <cwc:SegmentedItem Icon="{shuxm:FontIcon Glyph=&#xE8BA;}"/>
                     <cwc:SegmentedItem Icon="{shuxm:FontIcon Glyph=&#xE8B9;}"/>
-                    <cwc:SegmentedItem Icon="{shuxm:FontIcon Glyph=&#xE790;}"/>
+                    <cwc:SegmentedItem Icon="{shuxm:FontIcon Glyph=&#xE73E;}"/>
                 </cwc:Segmented>
-                <wl:LiquidGlassButton
-                    shuxcth:ControlMaterialState.IsManaged="True"
+                <Button
                     Command="{x:Bind DataContext.NextOrCompleteCommand, Mode=OneWay}"
                     Content="{x:Bind DataContext.NextOrCompleteButtonText, Mode=OneWay}"
                     IsEnabled="{x:Bind DataContext.IsNextOrCompleteButtonEnabled, Mode=OneWay}"

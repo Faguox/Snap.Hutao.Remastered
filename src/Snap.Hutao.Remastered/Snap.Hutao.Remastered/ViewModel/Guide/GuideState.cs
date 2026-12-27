@@ -44,9 +44,9 @@ public enum GuideState : uint
     StaticResourceBegin,
 
     /// <summary>
-    /// 选择控件材质
+    /// 完成前的最后一步
     /// </summary>
-    Material,
+    Completion,
 
     /// <summary>
     /// 完成
