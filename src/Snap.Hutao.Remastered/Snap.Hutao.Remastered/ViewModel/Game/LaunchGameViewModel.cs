@@ -683,6 +683,18 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
         await GameLifeCycle.TryKillGameProcessAsync(taskContext).ConfigureAwait(false);
     }
 
+    [Command("LaunchOrKillGameProcessCommand")]
+    private async Task LaunchOrKillGameProcessAsync()
+    {
+        if (LaunchOptions.IsGameRunning.Value)
+        {
+            await KillGameProcess().ConfigureAwait(false);
+            return;
+        }
+
+        await LaunchAsync().ConfigureAwait(false);
+    }
+
     [Command("LaunchAdvancedCommand")]
     private async Task LaunchAdvancedAsync()
     {
