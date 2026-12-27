@@ -267,9 +267,16 @@ public sealed partial class UserViewModel : ObservableObject
         }
     }
 
+    public Task LoginByQRCodeFromLaunchPageAsync() => LoginByQRCodeAsync();
+
     [Command("LoginByQRCodeCommand")]
     private async Task LoginByQRCodeAsync()
     {
+        if (Users is null)
+        {
+            await LoadAsync().ConfigureAwait(false);
+        }
+
         SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Add chinese user", "UserViewModel.Command", [("source", "QR Code")]));
 
         using (IServiceScope scope = serviceProvider.CreateScope())
