@@ -139,6 +139,15 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
         }
         catch (OperationCanceledException)
         {
+            // Navigation cancellation should leave initialization pending for the next visit.
+        }
+        catch (Exception ex)
+        {
+            // A metadata/database/network failure must not leave StandardView hidden forever.
+            await taskContext.SwitchToMainThreadAsync();
+            IsInitialized = true;
+            messenger.Send(InfoBarMessage.Error(ex));
+            return true;
         }
 
         AppOptions.IsEmptyOverviewVisible.PropertyChanged += OnIsEmptyOverviewVisibleChanged;
