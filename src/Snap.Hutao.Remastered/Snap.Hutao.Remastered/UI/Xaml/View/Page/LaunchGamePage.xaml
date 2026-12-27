@@ -498,6 +498,12 @@
                                             IsOn="{x:Bind DataContext.LaunchOptions.UsingHoyolabAccount.Value, Mode=TwoWay}"/>
                                     </cwc:SettingsCard>
                                     <cwc:SettingsCard
+                                        Command="{x:Bind DataContext.LoginByHoyolabCommand, Mode=OneWay}"
+                                        Description="使用米游社扫码登录，并将账号安全保存到本地账号列表。"
+                                        Header="登录米游社账号"
+                                        HeaderIcon="{shuxm:FontIcon Glyph=&#xE8A7;}"
+                                        IsClickEnabled="True"/>
+                                    <cwc:SettingsCard
                                         ActionIconToolTip="{shuxm:ResourceString Name=ViewPageLaunchGameSwitchAccountDetectAction}"
                                         Command="{x:Bind DataContext.DetectGameAccountCommand, Mode=OneWay}"
                                         Description="{shuxm:ResourceString Name=ViewPageLaunchGameSwitchAccountDescription}"
