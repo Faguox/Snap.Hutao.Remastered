@@ -101,7 +101,10 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
         {
             if (!await metadataService.InitializeAsync().ConfigureAwait(false))
             {
-                return false;
+                await taskContext.SwitchToMainThreadAsync();
+                IsInitialized = true;
+                messenger.Send(InfoBarMessage.Warning("祈愿记录所需的游戏数据初始化失败。请检查网络后重新进入此页面。"));
+                return true;
             }
 
             metadataContext = await metadataService.GetContextAsync<GachaLogServiceMetadataContext>(token).ConfigureAwait(false);
@@ -396,6 +399,7 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
         catch (HutaoException ex)
         {
             messenger.Send(InfoBarMessage.Error(ex));
+            IsInitialized = true;
         }
     }
 }
