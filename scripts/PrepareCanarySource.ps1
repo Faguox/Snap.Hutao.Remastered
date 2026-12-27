@@ -12,8 +12,21 @@ git config user.email 'github-actions[bot]@users.noreply.github.com'
 git fetch origin '+refs/heads/*:refs/remotes/origin/*'
 if ($LASTEXITCODE -ne 0) { throw "git fetch failed with exit code $LASTEXITCODE" }
 
-git checkout origin/dev
-if ($LASTEXITCODE -ne 0) { throw "git checkout origin/dev failed with exit code $LASTEXITCODE" }
+# The upstream repository uses dev, while the standalone toolbox fork may only
+# retain main. Prefer dev when present and fall back to main for this fork.
+$baseBranch = if (git show-ref --verify --quiet refs/remotes/origin/dev; $LASTEXITCODE -eq 0) {
+    'dev'
+}
+elseif (git show-ref --verify --quiet refs/remotes/origin/main; $LASTEXITCODE -eq 0) {
+    'main'
+}
+else {
+    throw 'Neither origin/dev nor origin/main exists; cannot prepare Canary source.'
+}
+
+Write-Host "Using origin/$baseBranch as the Canary base"
+git checkout "origin/$baseBranch"
+if ($LASTEXITCODE -ne 0) { throw "git checkout origin/$baseBranch failed with exit code $LASTEXITCODE" }
 
 # A push can start before its PR exists. Merge the exact triggering commit even
 # when the open-PR list does not contain its branch yet.
