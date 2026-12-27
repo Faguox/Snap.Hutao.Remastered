@@ -16,7 +16,7 @@ public sealed partial class ShowAttachedFlyoutAction : DependencyObject, IAction
     [WinRT.DynamicWindowsRuntimeCast(typeof(global::Microsoft.UI.Xaml.Controls.Primitives.ButtonBase))]
     [WinRT.DynamicWindowsRuntimeCast(typeof(global::Microsoft.UI.Xaml.DependencyObject))]
     [WinRT.DynamicWindowsRuntimeCast(typeof(global::Microsoft.UI.Xaml.FrameworkElement))]
-    public object? Execute(object? sender, object parameter)
+    public object? Execute(object? sender, object? parameter)
     {
         if (sender is FrameworkElement element)
         {
