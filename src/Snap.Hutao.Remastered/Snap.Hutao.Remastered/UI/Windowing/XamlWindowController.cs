@@ -1,7 +1,6 @@
 // Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
-using ABI.Microsoft.UI.Windowing;
 using Microsoft.UI;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Windowing;
@@ -12,6 +11,7 @@ using Snap.Hutao.Remastered.Core;
 using Snap.Hutao.Remastered.Core.LifeCycle;
 using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Property;
+using Snap.Hutao.Remastered.Core.Setting;
 using Snap.Hutao.Remastered.Factory.ContentDialog;
 using Snap.Hutao.Remastered.Service;
 using Snap.Hutao.Remastered.UI.Content;
@@ -22,8 +22,8 @@ using Snap.Hutao.Remastered.Win32.UI.Shell;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
-using System.Text;
+using Windows.Foundation;
+using Windows.Graphics;
 using Windows.UI;
 using WinRT;
 using WinRT.Interop;
@@ -90,7 +90,7 @@ public sealed class XamlWindowController
         }
 
         // window.AppWindow.EnablePlacementPersistence(guid, window is MainWindow, default, PlacementPersistenceBehaviorFlags.Default, windowName);
-        EnablePlacementRestoration(window);
+        RestoreWindowPlacement(window);
 
         window.Content.As<FrameworkElement>().Loading += OnWindowContentLoading;
 
@@ -168,15 +168,60 @@ public sealed class XamlWindowController
         }
     }
 
-    private static void EnablePlacementRestoration(Window window)
+    private static string GetWindowPlacementKey(Window window)
     {
-        IObjectReference objRefAppWindowExperimental = Unsafe.As<IWinRTObject>(window.AppWindow).NativeObject.As<IUnknownVftbl>(IAppWindowExperimentalMethods.IID);
-        IAppWindowExperimentalMethods.set_PlacementRestorationBehavior(objRefAppWindowExperimental, PlacementRestorationBehavior.All);
+        return $"{SettingKeys.WindowPlacementPrefix}{TypeNameHelper.GetTypeDisplayName(window)}";
+    }
 
-        string windowName = TypeNameHelper.GetTypeDisplayName(window);
-        byte[] data = CryptographicOperations.HashData(HashAlgorithmName.MD5, Encoding.UTF8.GetBytes(windowName));
-        Guid guid = MemoryMarshal.AsRef<Guid>(data);
-        IAppWindowExperimentalMethods.set_PersistedStateId(objRefAppWindowExperimental, guid);
+    private static void RestoreWindowPlacement(Window window)
+    {
+        string key = GetWindowPlacementKey(window);
+        Rect saved = LocalSetting.Get(key, new Rect(0, 0, 0, 0));
+        if (saved.Width <= 0 || saved.Height <= 0)
+        {
+            return;
+        }
+
+        RectInt32 savedBounds = new((int)Math.Round(saved.X), (int)Math.Round(saved.Y), (int)Math.Round(saved.Width), (int)Math.Round(saved.Height));
+        RectInt32 workArea = DisplayArea.GetFromRect(savedBounds, DisplayAreaFallback.Primary).WorkArea;
+        int width = Math.Clamp(savedBounds.Width, 320, workArea.Width);
+        int height = Math.Clamp(savedBounds.Height, 240, workArea.Height);
+        int x = Math.Clamp(savedBounds.X, workArea.X, workArea.X + workArea.Width - width);
+        int y = Math.Clamp(savedBounds.Y, workArea.Y, workArea.Y + workArea.Height - height);
+
+        window.AppWindow.Move(new PointInt32(x, y));
+        window.AppWindow.Resize(new SizeInt32(width, height));
+
+        if (LocalSetting.Get($"{key}::Maximized", false) && window.AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.Maximize();
+        }
+    }
+
+    private static void SaveWindowPlacement(Window window)
+    {
+        string key = GetWindowPlacementKey(window);
+        if (window.AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            if (presenter.State is OverlappedPresenterState.Minimized)
+            {
+                return;
+            }
+
+            bool isMaximized = presenter.State is OverlappedPresenterState.Maximized;
+            LocalSetting.Set($"{key}::Maximized", isMaximized);
+            if (isMaximized)
+            {
+                return;
+            }
+        }
+
+        PointInt32 position = window.AppWindow.Position;
+        SizeInt32 size = window.AppWindow.Size;
+        if (size.Width > 0 && size.Height > 0)
+        {
+            LocalSetting.Set(key, new Rect(position.X, position.Y, size.Width, size.Height));
+        }
     }
 
     private void OnWindowContentLoading(FrameworkElement element, object e)
@@ -252,6 +297,8 @@ public sealed class XamlWindowController
             xamlWindow.TitleBarCaptionAccess.ActualThemeChanged -= UpdateTitleButtonColor;
             xamlWindow.TitleBarCaptionAccess.SizeChanged -= OnWindowSizeChanged;
         }
+
+        SaveWindowPlacement(window);
 
         // Dispose components
         subclass.Dispose();
