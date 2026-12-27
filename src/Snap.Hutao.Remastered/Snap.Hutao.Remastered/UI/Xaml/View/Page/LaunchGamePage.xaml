@@ -35,10 +35,10 @@
 
     <Page.Resources>
         <ResourceDictionary>
-            <cwconv:BoolToObjectConverter x:Key="GameProcessButtonTextConverter" FalseValue="启动游戏" TrueValue="结束游戏"/>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="ms-appx:///UI/Xaml/Control/Button/FillButtonStyle.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+            <cwconv:BoolToObjectConverter x:Key="GameProcessButtonTextConverter" FalseValue="启动游戏" TrueValue="结束游戏"/>
 
             <DataTemplate x:Key="GameAccountListTemplate" x:DataType="shme:GameAccount">
                 <Grid>
