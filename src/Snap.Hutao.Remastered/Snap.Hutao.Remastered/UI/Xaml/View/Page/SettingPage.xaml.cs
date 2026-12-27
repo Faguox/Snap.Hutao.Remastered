@@ -3,7 +3,6 @@
 
 using Microsoft.UI.Xaml;
 using Snap.Hutao.Remastered.UI.Xaml.Control;
-using Snap.Hutao.Remastered.UI.Xaml.View.Window;
 using Snap.Hutao.Remastered.ViewModel.Setting;
 using System.Runtime.CompilerServices;
 
@@ -22,8 +21,6 @@ public sealed partial class SettingPage : ScopedPage
         this.DataContext<SettingViewModel>()?.AttachXamlElement(RootScrollViewer, GachaLogBorder);
     }
 
-    private void OpenGlassControls(object sender, RoutedEventArgs args) => LiquidGlassSettingsWindows.OpenControls();
-    private void OpenGlassEffects(object sender, RoutedEventArgs args) => LiquidGlassSettingsWindows.OpenEffects();
 
     public new SettingViewModel DataContext { get => Unsafe.As<SettingViewModel>(base.DataContext); set => base.DataContext = value; }
 }
