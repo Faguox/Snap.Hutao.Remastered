@@ -15,7 +15,7 @@ public interface IUserCollectionService
 
     ValueTask RemoveUserAsync(BindingUser user);
 
-    ValueTask<ValueResult<UserOptionResultKind, string?>> TryCreateAndAddUserFromInputCookieAsync(InputCookie inputCookie);
+    ValueTask<ValueResult<UserOptionResultKind, string?>> TryCreateAndAddUserFromInputCookieAsync(InputCookie inputCookie, CancellationToken token = default);
 
     ValueTask<bool> RetryResumeUninitializedUsersAsync(CancellationToken token = default);
 }
