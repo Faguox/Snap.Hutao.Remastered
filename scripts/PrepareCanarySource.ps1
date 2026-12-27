@@ -14,11 +14,16 @@ if ($LASTEXITCODE -ne 0) { throw "git fetch failed with exit code $LASTEXITCODE"
 
 # The upstream repository uses dev, while the standalone toolbox fork may only
 # retain main. Prefer dev when present and fall back to main for this fork.
-$baseBranch = if (git show-ref --verify --quiet refs/remotes/origin/dev; $LASTEXITCODE -eq 0) {
-    'dev'
+git show-ref --verify --quiet refs/remotes/origin/dev
+$hasDev = $LASTEXITCODE -eq 0
+git show-ref --verify --quiet refs/remotes/origin/main
+$hasMain = $LASTEXITCODE -eq 0
+
+if ($hasDev) {
+    $baseBranch = 'dev'
 }
-elseif (git show-ref --verify --quiet refs/remotes/origin/main; $LASTEXITCODE -eq 0) {
-    'main'
+elseif ($hasMain) {
+    $baseBranch = 'main'
 }
 else {
     throw 'Neither origin/dev nor origin/main exists; cannot prepare Canary source.'
