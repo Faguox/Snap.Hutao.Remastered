@@ -47,6 +47,7 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     private readonly IServiceProvider serviceProvider;
     private readonly IGameService gameService;
     private readonly IUserService userService;
+    private readonly UserViewModel userViewModel;
     private readonly ITaskContext taskContext;
     private readonly IMessenger messenger;
     private readonly HutaoUserOptions hutaoUserOptions;
@@ -564,6 +565,13 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
         {
             messenger.Send(InfoBarMessage.Error(ex));
         }
+    }
+
+    [Command("LoginByHoyolabCommand")]
+    private Task LoginByHoyolabAsync()
+    {
+        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Login by HoYoLAB QR code", "LaunchGameViewModel.Command"));
+        return userViewModel.LoginByQRCodeFromLaunchPageAsync();
     }
 
     [Command("DetectGameAccountCommand")]
