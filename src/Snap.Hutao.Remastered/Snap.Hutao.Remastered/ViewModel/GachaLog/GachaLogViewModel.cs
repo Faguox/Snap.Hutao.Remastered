@@ -109,18 +109,28 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
             {
                 IAdvancedDbCollectionView<GachaArchive> archives = await gachaLogService.GetArchiveCollectionAsync().ConfigureAwait(false);
                 await taskContext.SwitchToMainThreadAsync();
-                Archives = archives;
-                Archives.MoveCurrentTo(Archives.Source.SelectedOrFirstOrDefault());
+
+                // Selecting the initial archive may not raise CurrentChanged when the selected
+                // item is already current. Suppress the event and initialize statistics explicitly.
+                suppressCurrentItemChangedHandling = true;
+                try
+                {
+                    Archives = archives;
+                    Archives.MoveCurrentTo(Archives.Source.SelectedOrFirstOrDefault());
+                }
+                finally
+                {
+                    suppressCurrentItemChangedHandling = false;
+                }
             }
 
-            // When `Archives.CurrentItem` is not null, the `Initialization` actually completed in
-            // `UpdateStatisticsAsync`, so we return false to make the view hide until the actual
-            // initialization is complete. But we return true when no archives are available,
-            // so that the empty view can show up.
-            if (Archives.CurrentItem is null)
+            if (Archives.CurrentItem is not { } currentArchive)
             {
                 return true;
             }
+
+            await UpdateStatisticsAsync(currentArchive).ConfigureAwait(false);
+            return IsInitialized;
         }
         catch (OperationCanceledException)
         {
