@@ -129,6 +129,8 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
 
             if (Archives.CurrentItem is not { } currentArchive)
             {
+                // No local archive is a valid empty state, not an unfinished page load.
+                IsInitialized = true;
                 return true;
             }
 
@@ -396,8 +398,9 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
             Statistics = statistics;
             IsInitialized = true;
         }
-        catch (HutaoException ex)
+        catch (Exception ex)
         {
+            await taskContext.SwitchToMainThreadAsync();
             messenger.Send(InfoBarMessage.Error(ex));
             IsInitialized = true;
         }
