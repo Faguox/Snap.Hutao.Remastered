@@ -18,6 +18,7 @@ using Snap.Hutao.Remastered.Model;
 using Snap.Hutao.Remastered.Service;
 using Snap.Hutao.Remastered.Service.Notification;
 using Snap.Hutao.Remastered.ViewModel.Setting;
+using Snap.Hutao.Remastered.Web.Hoyolab;
 using System.Data.Common;
 using System.IO;
 using System.Runtime.InteropServices;
