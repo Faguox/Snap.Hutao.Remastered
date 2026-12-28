@@ -46,6 +46,8 @@ public sealed partial class User : ObservableObject, IEntityAccess<EntityUser>,
     public OptimisticVersionToken CredentialVersion { get => credentialVersion.Capture(); }
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DisplayName))]
+    [NotifyPropertyChangedFor(nameof(DisplayDetail))]
     public partial UserInfo? UserInfo { get; set; }
 
 #pragma warning disable SA1500
@@ -58,10 +60,38 @@ public sealed partial class User : ObservableObject, IEntityAccess<EntityUser>,
             AdvancedCollectionViewCurrentChanged.Detach(field, OnCurrentUserGameRoleChanged);
             SetProperty(ref field, value);
             AdvancedCollectionViewCurrentChanged.Attach(field, OnCurrentUserGameRoleChanged);
+            OnPropertyChanged(nameof(DisplayDetail));
         }
     } = default!;
 #pragma warning restore SA1513
 #pragma warning restore SA1500
+
+    public string DisplayName
+    {
+        get => UserInfo?.Nickname is { Length: > 0 } nickname
+            ? nickname
+            : Entity.Aid is { Length: > 0 } aid
+                ? $"账号 {aid}"
+                : (IsOversea ? "HoYoLAB 账号" : "米游社账号");
+    }
+
+    public string DisplayDetail
+    {
+        get
+        {
+            if (UserGameRoles?.CurrentItem is { } role)
+            {
+                return $"{role.Nickname} · UID {role.GameUid} · {role.Description}";
+            }
+
+            if (UserInfo?.Uid is { Length: > 0 } bbsUid)
+            {
+                return $"通行证 UID: {bbsUid}";
+            }
+
+            return IsOversea ? "HoYoLAB" : "米游社";
+        }
+    }
 
     public string? Fingerprint { get => Entity.Fingerprint; }
 
@@ -126,6 +156,8 @@ public sealed partial class User : ObservableObject, IEntityAccess<EntityUser>,
 
     private void OnCurrentUserGameRoleChanged(object? sender, object? e)
     {
+        OnPropertyChanged(nameof(DisplayDetail));
+
         if (UserGameRoles.CurrentItem is { } item && PreferredUid != item.GameUid)
         {
             PreferredUid = item.GameUid;

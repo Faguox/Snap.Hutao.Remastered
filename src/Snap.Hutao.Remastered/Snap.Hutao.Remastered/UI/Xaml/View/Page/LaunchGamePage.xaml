@@ -24,6 +24,8 @@
     xmlns:shuxdcs="using:Snap.Hutao.Remastered.UI.Xaml.Data.Converter.Specialized"
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
     xmlns:shvg="using:Snap.Hutao.Remastered.ViewModel.Game"
+    xmlns:shvu="using:Snap.Hutao.Remastered.ViewModel.User"
+    xmlns:shwhtb="using:Snap.Hutao.Remastered.Web.Hoyolab.Takumi.Binding"
 
     d:DataContext="{d:DesignInstance shvg:LaunchGameViewModel}"
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
@@ -39,6 +41,56 @@
                 <ResourceDictionary Source="ms-appx:///UI/Xaml/Control/Button/FillButtonStyle.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <cwconv:BoolToObjectConverter x:Key="GameProcessButtonTextConverter" FalseValue="启动游戏" TrueValue="结束游戏"/>
+
+            <DataTemplate x:Key="HoyolabUserListTemplate" x:DataType="shvu:User">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition/>
+                        <ColumnDefinition Width="auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel
+                        Grid.Column="0"
+                        Margin="0,12"
+                        VerticalAlignment="Center"
+                        Spacing="2">
+                        <TextBlock Style="{StaticResource BaseTextBlockStyle}" Text="{x:Bind DisplayName, Mode=OneWay}"/>
+                        <TextBlock
+                            Opacity="0.7"
+                            Style="{ThemeResource CaptionTextBlockStyle}"
+                            Text="{x:Bind DisplayDetail, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <!--  ReSharper disable once Xaml.BindingWithContextNotResolved  -->
+                    <Button
+                        Grid.Column="1"
+                        MinWidth="35.2"
+                        Margin="8,8,0,8"
+                        VerticalAlignment="Stretch"
+                        CommandParameter="{x:Bind Mode=OneWay}"
+                        Content="&#xE74D;"
+                        FontFamily="{StaticResource SymbolThemeFontFamily}"
+                        Loaded="OnTemplateCommandLoaded"
+                        Tag="RemoveHoyolabUserCommand"
+                        ToolTipService.ToolTip="移除此米游社账号"
+                        Unloaded="OnTemplateCommandUnloaded"/>
+                </Grid>
+            </DataTemplate>
+
+            <DataTemplate x:Key="HoyolabUserGameRoleTemplate" x:DataType="shwhtb:UserGameRole">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock VerticalAlignment="Center" Text="{x:Bind Nickname, Mode=OneWay}"/>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Opacity="0.7"
+                        Style="{ThemeResource CaptionTextBlockStyle}"
+                        Text="{x:Bind GameUid, Mode=OneWay}"/>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Opacity="0.7"
+                        Style="{ThemeResource CaptionTextBlockStyle}"
+                        Text="{x:Bind Description, Mode=OneWay}"/>
+                </StackPanel>
+            </DataTemplate>
 
             <DataTemplate x:Key="GameAccountListTemplate" x:DataType="shme:GameAccount">
                 <Grid>
@@ -498,6 +550,81 @@
                                         Header="登录米游社账号"
                                         HeaderIcon="{shuxm:FontIcon Glyph=&#xE8A7;}"
                                         IsClickEnabled="True"/>
+                                    <Border Padding="16" Style="{StaticResource BorderCardStyle}">
+                                        <StackPanel Spacing="12">
+                                            <Grid ColumnSpacing="12">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <FontIcon
+                                                    Grid.Column="0"
+                                                    VerticalAlignment="Center"
+                                                    FontSize="20"
+                                                    Glyph="&#xE77B;"/>
+                                                <StackPanel Grid.Column="1" Spacing="2">
+                                                    <TextBlock Style="{StaticResource BaseTextBlockStyle}" Text="{x:Bind DataContext.CurrentHoyolabAccountName, Mode=OneWay}"/>
+                                                    <TextBlock
+                                                        Opacity="0.75"
+                                                        Style="{ThemeResource CaptionTextBlockStyle}"
+                                                        Text="{x:Bind DataContext.CurrentHoyolabAccountDetail, Mode=OneWay}"
+                                                        TextWrapping="Wrap"/>
+                                                    <TextBlock
+                                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                                        Style="{ThemeResource CaptionTextBlockStyle}"
+                                                        Text="{x:Bind DataContext.CurrentHoyolabAccountStatus, Mode=OneWay}"
+                                                        TextWrapping="Wrap"
+                                                        Visibility="{x:Bind DataContext.HasCurrentHoyolabAccount, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}"/>
+                                                </StackPanel>
+                                                <Button
+                                                    Grid.Column="2"
+                                                    Width="36"
+                                                    Height="36"
+                                                    Padding="0"
+                                                    VerticalAlignment="Center"
+                                                    Command="{x:Bind DataContext.RefreshHoyolabUsersCommand, Mode=OneWay}"
+                                                    ToolTipService.ToolTip="刷新已保存账号列表">
+                                                    <FontIcon FontSize="14" Glyph="&#xE72C;"/>
+                                                </Button>
+                                            </Grid>
+                                            <Grid ColumnSpacing="12" Visibility="{x:Bind DataContext.HasCurrentHoyolabGameRoles, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock
+                                                    Grid.Column="0"
+                                                    VerticalAlignment="Center"
+                                                    Opacity="0.8"
+                                                    Text="启动游戏角色"/>
+                                                <shuxc:SizeRestrictedContentControl Grid.Column="1" HorizontalAlignment="Left">
+                                                    <ComboBox
+                                                        MinWidth="240"
+                                                        shuxcth:ComboBoxPopupLifetime.IsManaged="True"
+                                                        ItemTemplate="{StaticResource HoyolabUserGameRoleTemplate}"
+                                                        ItemsSource="{x:Bind DataContext.UserViewModel.Users.CurrentItem.UserGameRoles, Mode=OneWay}"
+                                                        SelectedItem="{x:Bind DataContext.UserViewModel.Users.CurrentItem.UserGameRoles.CurrentItem, Mode=TwoWay}"/>
+                                                </shuxc:SizeRestrictedContentControl>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource BorderCardStyle}" Visibility="{x:Bind DataContext.HasHoyolabUsers, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                                        <ListView
+                                            Padding="{StaticResource ListViewInSplitPanePadding}"
+                                            ItemTemplate="{StaticResource HoyolabUserListTemplate}"
+                                            ItemsSource="{x:Bind DataContext.UserViewModel.Users, Mode=OneWay}"
+                                            SelectedItem="{x:Bind DataContext.UserViewModel.Users.CurrentItem, Mode=TwoWay}"
+                                            SelectionMode="Single">
+                                            <ListView.Header>
+                                                <TextBlock
+                                                    Margin="12,8,12,4"
+                                                    Opacity="0.75"
+                                                    Style="{ThemeResource CaptionTextBlockStyle}"
+                                                    Text="已登录账号列表（点击选择作为启动登录账号）"/>
+                                            </ListView.Header>
+                                        </ListView>
+                                    </Border>
                                     <cwc:SettingsCard
                                         ActionIconToolTip="{shuxm:ResourceString Name=ViewPageLaunchGameSwitchAccountDetectAction}"
                                         Command="{x:Bind DataContext.DetectGameAccountCommand, Mode=OneWay}"

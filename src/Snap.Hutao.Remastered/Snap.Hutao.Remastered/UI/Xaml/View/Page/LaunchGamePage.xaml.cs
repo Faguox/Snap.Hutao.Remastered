@@ -27,6 +27,7 @@ public sealed partial class LaunchGamePage : ScopedPage
             {
                 nameof(viewModel.ModifyGameAccountCommand) => viewModel.ModifyGameAccountCommand,
                 nameof(viewModel.RemoveGameAccountCommand) => viewModel.RemoveGameAccountCommand,
+                nameof(viewModel.RemoveHoyolabUserCommand) => viewModel.RemoveHoyolabUserCommand,
                 nameof(viewModel.RemoveGamePathEntryCommand) => viewModel.RemoveGamePathEntryCommand,
                 nameof(viewModel.RemoveAspectRatioCommand) => viewModel.RemoveAspectRatioCommand,
                 nameof(viewModel.PickDelayedProgramPathCommand) => viewModel.PickDelayedProgramPathCommand,

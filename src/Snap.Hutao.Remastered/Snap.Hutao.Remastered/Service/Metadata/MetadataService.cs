@@ -161,12 +161,30 @@ public sealed partial class MetadataService : IMetadataService, IDisposable
 
     private static IEnumerable<MetadataSourceKind> EnumerateCandidates(MetadataSourceKind preference)
     {
+        if (preference is MetadataSourceKind.Embedded)
+        {
+            yield return MetadataSourceKind.Embedded;
+            yield break;
+        }
+
         if (preference is MetadataSourceKind.Proto or MetadataSourceKind.Auto)
         {
             yield return MetadataSourceKind.Proto;
         }
 
         yield return MetadataSourceKind.Git;
+        yield return MetadataSourceKind.Embedded;
+    }
+
+    private static TimeSpan GetCandidateTimeout(MetadataSourceKind kind)
+    {
+        return kind switch
+        {
+            MetadataSourceKind.Proto => TimeSpan.FromSeconds(8),
+            MetadataSourceKind.Git => TimeSpan.FromSeconds(12),
+            MetadataSourceKind.Embedded => TimeSpan.FromSeconds(10),
+            _ => TimeSpan.FromSeconds(15),
+        };
     }
 
     private IMetadataProvider GetProvider(MetadataSourceKind kind)
@@ -236,7 +254,7 @@ public sealed partial class MetadataService : IMetadataService, IDisposable
                 long candidateStart = Stopwatch.GetTimestamp();
                 logger.LogInformation("Metadata provider {Kind} initialize starting", kind);
                 using CancellationTokenSource candidateTimeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-                candidateTimeout.CancelAfter(TimeSpan.FromSeconds(40));
+                candidateTimeout.CancelAfter(GetCandidateTimeout(kind));
                 bool providerInitialized;
                 try
                 {

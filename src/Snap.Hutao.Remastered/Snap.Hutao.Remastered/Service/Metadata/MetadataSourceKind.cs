@@ -23,4 +23,9 @@ public enum MetadataSourceKind
     /// Only the git JSON tree.
     /// </summary>
     Git = 2,
+
+    /// <summary>
+    /// Built-in offline wish metadata snapshot bundled with the application.
+    /// </summary>
+    Embedded = 3,
 }

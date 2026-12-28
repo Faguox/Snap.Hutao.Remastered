@@ -4,6 +4,7 @@
 // Licensed under the MIT license.
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using Snap.Hutao.Remastered.Core.Database;
 using Snap.Hutao.Remastered.Core.ExceptionService;
 using Snap.Hutao.Remastered.Core.IO;
 using Snap.Hutao.Remastered.Core.Logging;
@@ -19,6 +20,7 @@ using Snap.Hutao.Remastered.Service.Game;
 using Snap.Hutao.Remastered.Service.Game.AdvancedStart;
 using Snap.Hutao.Remastered.Service.Game.AdvancedStart.Model;
 using Snap.Hutao.Remastered.Service.Game.FileSystem;
+using Snap.Hutao.Remastered.Service.Game.Launching.Invoker;
 using Snap.Hutao.Remastered.Service.Game.Locator;
 using Snap.Hutao.Remastered.Service.Game.Package;
 using Snap.Hutao.Remastered.Service.Game.PathAbstraction;
@@ -29,6 +31,7 @@ using Snap.Hutao.Remastered.Service.Navigation;
 using Snap.Hutao.Remastered.Service.Notification;
 using Snap.Hutao.Remastered.Service.User;
 using Snap.Hutao.Remastered.UI.Input.LowLevel;
+using Snap.Hutao.Remastered.UI.Xaml.Data;
 using Snap.Hutao.Remastered.UI.Xaml.View.Dialog;
 using Snap.Hutao.Remastered.UI.Xaml.View.Window;
 using Snap.Hutao.Remastered.ViewModel.User;
@@ -36,12 +39,18 @@ using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.IO;
+using BindingUser = Snap.Hutao.Remastered.ViewModel.User.User;
+using EntityUser = Snap.Hutao.Remastered.Model.Entity.User;
 
 namespace Snap.Hutao.Remastered.ViewModel.Game;
 
 [BindableCustomPropertyProvider]
 [Service(ServiceLifetime.Singleton)]
-public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewModelSupportLaunchExecution, INavigationRecipient
+public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
+    IViewModelSupportLaunchExecution,
+    INavigationRecipient,
+    IRecipient<UserAndUidChangedMessage>,
+    IRecipient<UserRemovedMessage>
 {
     private readonly IGameLocatorFactory gameLocatorFactory;
     private readonly IServiceProvider serviceProvider;
@@ -57,6 +66,9 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     private readonly ILaunchGamePresetService launchGamePresetService;
     private readonly IAdvancedStartProgramLauncher advancedStartProgramLauncher;
 
+    private bool isHoyolabAccountSubscribed;
+    private AdvancedDbCollectionView<BindingUser, EntityUser>? observedHoyolabUsers;
+
     [GeneratedConstructor]
     public partial LaunchGameViewModel(IServiceProvider serviceProvider);
 
@@ -71,6 +83,26 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     public partial LaunchOptions LaunchOptions { get; }
 
     public partial LaunchGameShared Shared { get; }
+
+    public UserViewModel UserViewModel { get => userViewModel; }
+
+    [ObservableProperty]
+    public partial bool HasHoyolabUsers { get; private set; }
+
+    [ObservableProperty]
+    public partial bool HasCurrentHoyolabAccount { get; private set; }
+
+    [ObservableProperty]
+    public partial bool HasCurrentHoyolabGameRoles { get; private set; }
+
+    [ObservableProperty]
+    public partial string CurrentHoyolabAccountName { get; private set; } = "尚未登录米游社账号";
+
+    [ObservableProperty]
+    public partial string CurrentHoyolabAccountDetail { get; private set; } = "点击上方「登录米游社账号」扫码登录后，即可在此查看当前账号并选择启动登录账号。";
+
+    [ObservableProperty]
+    public partial string CurrentHoyolabAccountStatus { get; private set; } = string.Empty;
 
     public ImmutableArray<LaunchScheme> KnownSchemes
     {
@@ -228,9 +260,133 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
 
         await HandleGamePathEntryChangeAsync().ConfigureAwait(false);
         await LoadPresetConfigsAsync().ConfigureAwait(false);
+        await EnsureHoyolabAccountSubscriptionsAsync().ConfigureAwait(false);
+        LoadHoyolabUsersAsync().SafeForget();
         Shared.ResumeLaunchExecutionAsync(this).SafeForget();
 
         return true;
+    }
+
+    public void Receive(UserAndUidChangedMessage message)
+    {
+        ScheduleHoyolabAccountSummaryRefresh();
+    }
+
+    public void Receive(UserRemovedMessage message)
+    {
+        ScheduleHoyolabAccountSummaryRefresh();
+    }
+
+    private async Task EnsureHoyolabAccountSubscriptionsAsync()
+    {
+        await taskContext.SwitchToMainThreadAsync();
+        if (!isHoyolabAccountSubscribed)
+        {
+            userViewModel.PropertyChanged += OnUserViewModelPropertyChanged;
+            LaunchOptions.UsingHoyolabAccount.PropertyChanged += OnUsingHoyolabAccountChanged;
+            isHoyolabAccountSubscribed = true;
+        }
+
+        AttachObservedHoyolabUsers(userViewModel.Users);
+        UpdateHoyolabAccountSummaryOnMainThread();
+    }
+
+    private async Task LoadHoyolabUsersAsync()
+    {
+        try
+        {
+            await userViewModel.EnsureLoadedAsync().ConfigureAwait(false);
+            await taskContext.SwitchToMainThreadAsync();
+            AttachObservedHoyolabUsers(userViewModel.Users);
+            UpdateHoyolabAccountSummaryOnMainThread();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            messenger.Send(InfoBarMessage.Error(ex));
+        }
+    }
+
+    private void OnUserViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(UserViewModel.Users))
+        {
+            ScheduleHoyolabAccountSummaryRefresh();
+        }
+    }
+
+    private void OnUsingHoyolabAccountChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(IObservableProperty<bool>.Value))
+        {
+            ScheduleHoyolabAccountSummaryRefresh();
+        }
+    }
+
+    private void OnObservedHoyolabUsersCurrentChanged(object? sender, object? e)
+    {
+        ScheduleHoyolabAccountSummaryRefresh();
+    }
+
+    private void AttachObservedHoyolabUsers(AdvancedDbCollectionView<BindingUser, EntityUser>? users)
+    {
+        if (ReferenceEquals(observedHoyolabUsers, users))
+        {
+            return;
+        }
+
+        AdvancedCollectionViewCurrentChanged.Detach(observedHoyolabUsers, OnObservedHoyolabUsersCurrentChanged);
+        observedHoyolabUsers = users;
+        AdvancedCollectionViewCurrentChanged.Attach(observedHoyolabUsers, OnObservedHoyolabUsersCurrentChanged);
+    }
+
+    private void ScheduleHoyolabAccountSummaryRefresh()
+    {
+        taskContext.BeginInvokeOnMainThread(() =>
+        {
+            AttachObservedHoyolabUsers(userViewModel.Users);
+            UpdateHoyolabAccountSummaryOnMainThread();
+        });
+    }
+
+    private void UpdateHoyolabAccountSummaryOnMainThread()
+    {
+        AdvancedDbCollectionView<BindingUser, EntityUser>? users = userViewModel.Users;
+        int userCount = users?.Count ?? 0;
+        BindingUser? currentUser = users?.CurrentItem;
+
+        HasHoyolabUsers = userCount > 0;
+        HasCurrentHoyolabAccount = currentUser is not null;
+        HasCurrentHoyolabGameRoles = currentUser?.UserGameRoles is { Count: > 0 };
+
+        if (currentUser is null)
+        {
+            CurrentHoyolabAccountName = "尚未登录米游社账号";
+            CurrentHoyolabAccountDetail = "点击上方「登录米游社账号」扫码登录后，即可在此查看当前账号并选择启动登录账号。";
+            CurrentHoyolabAccountStatus = LaunchOptions.UsingHoyolabAccount.Value
+                ? "已开启米游社用户登录，但当前没有已登录的账号。"
+                : string.Empty;
+            return;
+        }
+
+        string regionTag = currentUser.IsOversea ? "HoYoLAB" : "米游社";
+        CurrentHoyolabAccountName = $"{currentUser.DisplayName}（{regionTag}）";
+
+        string bbsUid = currentUser.UserInfo?.Uid ?? currentUser.Entity.Aid ?? "-";
+        if (currentUser.UserGameRoles?.CurrentItem is { } role)
+        {
+            CurrentHoyolabAccountDetail = $"通行证 UID: {bbsUid} · 当前角色: {role.Nickname}（UID {role.GameUid} · {role.Description}）";
+        }
+        else
+        {
+            CurrentHoyolabAccountDetail = $"通行证 UID: {bbsUid} · 共保存 {userCount} 个账号";
+        }
+
+        CurrentHoyolabAccountStatus = LaunchOptions.UsingHoyolabAccount.Value
+            ? "启动游戏时将使用此账号自动登录"
+            : "已选中账号；开启上方「使用 米游社 / HoYoLAB 用户登录」后将使用此账号启动";
     }
 
     private async Task LoadPresetConfigsAsync()
@@ -568,10 +724,32 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     }
 
     [Command("LoginByHoyolabCommand")]
-    private Task LoginByHoyolabAsync()
+    private async Task LoginByHoyolabAsync()
     {
         SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Login by HoYoLAB QR code", "LaunchGameViewModel.Command"));
-        return userViewModel.LoginByQRCodeFromLaunchPageAsync();
+        await userViewModel.LoginByQRCodeFromLaunchPageAsync().ConfigureAwait(false);
+        ScheduleHoyolabAccountSummaryRefresh();
+    }
+
+    [Command("RefreshHoyolabUsersCommand")]
+    private async Task RefreshHoyolabUsersAsync()
+    {
+        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Refresh HoYoLAB users", "LaunchGameViewModel.Command"));
+        await userViewModel.RefreshUsersFromLaunchPageAsync().ConfigureAwait(false);
+        ScheduleHoyolabAccountSummaryRefresh();
+    }
+
+    [Command("RemoveHoyolabUserCommand")]
+    private async Task RemoveHoyolabUserAsync(BindingUser? user)
+    {
+        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Remove HoYoLAB user", "LaunchGameViewModel.Command"));
+        if (user is null)
+        {
+            return;
+        }
+
+        await userViewModel.RemoveUserFromLaunchPageAsync(user).ConfigureAwait(false);
+        ScheduleHoyolabAccountSummaryRefresh();
     }
 
     [Command("DetectGameAccountCommand")]
@@ -672,6 +850,9 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
         }
     }
 
+    private int isLaunchingGameProcess;
+    private int isKillingGameProcess;
+
     [Command("KillGameProcessCommand")]
     private async Task KillGameProcess()
     {
@@ -680,12 +861,15 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
             return;
         }
 
-        await GameLifeCycle.TryKillGameProcessAsync(taskContext).ConfigureAwait(false);
+        await GameLifeCycle.TryKillGameProcessAsync(taskContext, allowElevationFallback: true).ConfigureAwait(false);
     }
 
     [Command("LaunchOrKillGameProcessCommand")]
-    private async Task LaunchOrKillGameProcessAsync()
+    private void LaunchOrKillGameProcess()
     {
+        // Keep the unified button enabled while the game process runs: awaiting LaunchAsync
+        // inside an AsyncRelayCommand would hold CanExecute() == false until the game exits,
+        // graying out the "结束游戏" button for the entire session.
         if (LaunchOptions.IsGameRunning.Value)
         {
             if (!LaunchOptions.CanKillGameProcess.Value)
@@ -694,11 +878,45 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
                 return;
             }
 
-            await KillGameProcess().ConfigureAwait(false);
+            if (Interlocked.CompareExchange(ref isKillingGameProcess, 1, 0) is not 0)
+            {
+                return;
+            }
+
+            KillGameProcessFromUnifiedButtonAsync().SafeForget();
             return;
         }
 
-        await LaunchAsync().ConfigureAwait(false);
+        if (AbstractLaunchExecutionInvoker.Invoking() || Interlocked.CompareExchange(ref isLaunchingGameProcess, 1, 0) is not 0)
+        {
+            return;
+        }
+
+        LaunchFromUnifiedButtonAsync().SafeForget();
+    }
+
+    private async Task LaunchFromUnifiedButtonAsync()
+    {
+        try
+        {
+            await LaunchAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            Volatile.Write(ref isLaunchingGameProcess, 0);
+        }
+    }
+
+    private async Task KillGameProcessFromUnifiedButtonAsync()
+    {
+        try
+        {
+            await KillGameProcess().ConfigureAwait(false);
+        }
+        finally
+        {
+            Volatile.Write(ref isKillingGameProcess, 0);
+        }
     }
 
     [Command("LaunchAdvancedCommand")]

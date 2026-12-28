@@ -112,12 +112,18 @@ public static class GameLifeCycle
         return new(result, runningProcess);
     }
 
-    public static async ValueTask<bool> TryKillGameProcessAsync(ITaskContext taskContext)
+    public static ValueTask<bool> TryKillGameProcessAsync(ITaskContext taskContext)
+    {
+        return TryKillGameProcessAsync(taskContext, allowElevationFallback: false);
+    }
+
+    public static async ValueTask<bool> TryKillGameProcessAsync(ITaskContext taskContext, bool allowElevationFallback)
     {
         await taskContext.SwitchToBackgroundAsync();
         List<DiagnosticsProcess> processes = GetGameProcesses();
         Dictionary<int, Exception> failures = [];
         HashSet<int> remainingIds = [];
+        bool elevationCancelled = false;
         try
         {
             foreach (DiagnosticsProcess process in processes)
@@ -146,6 +152,26 @@ public static class GameLifeCycle
             {
                 DisposeProcesses(remaining);
             }
+
+            if (allowElevationFallback
+                && remainingIds.Count > 0
+                && failures.Any(entry => remainingIds.Contains(entry.Key) && entry.Value is Win32Exception { NativeErrorCode: (int)WIN32_ERROR.ERROR_ACCESS_DENIED }))
+            {
+                elevationCancelled = await TryKillGameProcessesElevatedAsync(remainingIds).ConfigureAwait(false);
+                if (!elevationCancelled)
+                {
+                    remainingIds.Clear();
+                    List<DiagnosticsProcess> afterElevatedKill = GetGameProcesses();
+                    try
+                    {
+                        remainingIds.UnionWith(afterElevatedKill.Select(process => process.Id));
+                    }
+                    finally
+                    {
+                        DisposeProcesses(afterElevatedKill);
+                    }
+                }
+            }
         }
         finally
         {
@@ -156,7 +182,7 @@ public static class GameLifeCycle
         bool isRunning = remainingIds.Count > 0;
         Interlocked.Exchange(ref refreshRequested, new(TaskCreationOptions.RunContinuationsAsynchronously)).TrySetResult();
         UpdateGameRunningState(isRunning);
-        if (isRunning)
+        if (isRunning && !elevationCancelled)
         {
             Exception? failure = failures.FirstOrDefault(entry => remainingIds.Contains(entry.Key)).Value;
             string message = failure switch
@@ -169,6 +195,66 @@ public static class GameLifeCycle
         }
 
         return !isRunning;
+    }
+
+    private static async ValueTask<bool> TryKillGameProcessesElevatedAsync(HashSet<int> processIds)
+    {
+        if (processIds.Count == 0)
+        {
+            return false;
+        }
+
+        string arguments = $"/F {string.Join(' ', processIds.Select(static pid => $"/PID {pid}"))}";
+        System.Diagnostics.ProcessStartInfo startInfo = new()
+        {
+            FileName = System.IO.Path.Combine(Environment.SystemDirectory, "taskkill.exe"),
+            Arguments = arguments,
+            UseShellExecute = true,
+            Verb = "runas",
+            WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
+            CreateNoWindow = true,
+        };
+
+        try
+        {
+            using System.Diagnostics.Process? killer = System.Diagnostics.Process.Start(startInfo);
+            if (killer is not null)
+            {
+                using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
+                try
+                {
+                    await killer.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    // Proceed to re-check game processes after timeout.
+                }
+            }
+
+            for (int attempt = 0; attempt < 20; attempt++)
+            {
+                List<DiagnosticsProcess> remaining = GetGameProcesses();
+                int count = remaining.Count;
+                DisposeProcesses(remaining);
+                if (count == 0)
+                {
+                    break;
+                }
+
+                await Task.Delay(150).ConfigureAwait(false);
+            }
+
+            return false;
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == (int)WIN32_ERROR.ERROR_CANCELLED)
+        {
+            return true;
+        }
+        catch (Exception ex)
+        {
+            SentrySdk.CaptureException(ex);
+            return false;
+        }
     }
 
     private static List<DiagnosticsProcess> GetGameProcesses()

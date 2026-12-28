@@ -269,6 +269,21 @@ public sealed partial class UserViewModel : ObservableObject
         }
     }
 
+    public Task EnsureLoadedAsync()
+    {
+        return Users is null ? LoadAsync() : Task.CompletedTask;
+    }
+
+    public Task RefreshUsersFromLaunchPageAsync()
+    {
+        return LoadAsync();
+    }
+
+    public Task RemoveUserFromLaunchPageAsync(User? user)
+    {
+        return RemoveUserAsync(user);
+    }
+
     public Task LoginByQRCodeFromLaunchPageAsync() => LoginByQRCodeAsync();
 
     [Command("LoginByQRCodeCommand")]
@@ -388,6 +403,12 @@ public sealed partial class UserViewModel : ObservableObject
             }
 
             await userService.RemoveUserAsync(user).ConfigureAwait(false);
+            await taskContext.SwitchToMainThreadAsync();
+            if (Users is not null && Users.CurrentItem is null && Users.Count > 0)
+            {
+                Users.MoveCurrentToFirst();
+            }
+
             messenger.Send(InfoBarMessage.Success(SH.FormatViewModelUserRemoved(user.UserInfo?.Nickname)));
         }
         catch (HutaoException ex)
