@@ -15,11 +15,15 @@
 - 祈愿记录本地统计、缓存刷新和 UIGF JSON 导入/导出。
 - 新增本地 `.xlsx` 导出：角色活动、武器活动、集录、常驻、新手五张工作表；字段为时间、名称、类型、星级、累计、保底、备注。祈愿类型 400 合并到角色活动页并标注 `wish2`。
 
-## 当前禁用
+## 当前禁用与物理移除
 
-- Sentry 初始化与日志 Provider：保留兼容接口但不启动遥测。
-- 自动更新检查、下载和安装：更新服务改为空操作；项目的 AppInstaller 更新文件生成原本就关闭。
-- Island 注入、叠加层、HDR 启动处理、Starward 时长统计和 BetterGI 自动化入口。
+- Sentry 初始化与日志 Provider：保留兼容接口但不启动遥测；改为本地脱敏文件日志（输出到测试数据目录 `Logs/`）。
+- 自动更新检查、下载和安装：更新服务改为空操作，并移除设置页中的无效检查更新入口。
+- 已实质性物理删除代码、资源与包依赖：
+  - AI / AccountInsights / Charts 全套模块与 `Microsoft.Agents.AI.*` 包；
+  - Plugin SDK 宿主、插件页面与项目引用；
+  - Quartz 后台任务调度器与 `Quartz` 包；
+  - 禁用 Island 注入组件与 12.2 MB `Resource/TeachingTip` 资源。
 - SToken 与手动 authkey 输入 Provider；只保留游戏 WebView 缓存来源。
 - Beyond/UGC 祈愿模式。
 - Hutao Cloud 祈愿上传、取回、删除及云端统计：服务接口保留兼容形态，但方法会抛出禁用异常，不发起远端请求。
