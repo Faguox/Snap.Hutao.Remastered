@@ -8,7 +8,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml.Controls;
 using Snap.Hutao.Remastered.Core;
-using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Setting;
 using Snap.Hutao.Remastered.Core.Shell;
@@ -18,8 +17,6 @@ using Snap.Hutao.Remastered.Service;
 using Snap.Hutao.Remastered.Model;
 using Snap.Hutao.Remastered.Service.Navigation;
 using Snap.Hutao.Remastered.Service.Notification;
-using Snap.Hutao.Remastered.Service.Update;
-using Snap.Hutao.Remastered.UI.Xaml.View.Window;
 using Snap.Hutao.Remastered.Web;
 using Snap.Hutao.Remastered.Win32;
 using Snap.Hutao.Remastered.Win32.Foundation;
@@ -36,17 +33,7 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
 
     private readonly IContentDialogFactory contentDialogFactory;
     private readonly IServiceProvider serviceProvider;
-
-    private readonly AccountInsightsWindows accountInsightsWindows;
-
-    [Command("OpenAccountInsightsCommand")]
-    private Task OpenAccountInsights()
-    {
-        return accountInsightsWindows.OpenAsync();
-    }
-
     private readonly IShellLinkInterop shellLinkInterop;
-    private readonly IUpdateService updateService;
     private readonly ITaskContext taskContext;
     private readonly IMessenger messenger;
     private readonly IToastNotificationService toastNotificationService;
@@ -97,9 +84,6 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
         AppOptions.IsStartupAsAdminEnabled.PropertyChanged -= OnStartupOptionChanged;
         base.Dispose();
     }
-
-    [ObservableProperty]
-    public partial string? UpdateInfo { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsStartupSettingsEnabled))]
@@ -242,8 +226,6 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
         Storage.CacheFolderView = new(taskContext, HutaoRuntime.LocalCacheDirectory);
         Storage.DataFolderView = new(taskContext, HutaoRuntime.DataDirectory);
 
-        UpdateInfo = updateService.UpdateInfo;
-
         // Read the actual task, not a value left behind by a failed registration
         // or by an external disable/delete in Task Scheduler.
         await taskContext.SwitchToBackgroundAsync();
@@ -283,28 +265,6 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
         LocalSetting.Set(SettingKeys.AutoRestartAsAdmin, AutoRestartAsAdminEnabled);
 
         return true;
-    }
-
-    [Command("CheckUpdateCommand")]
-    private async Task CheckUpdateAsync()
-    {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Check update", "SettingViewModel.Command"));
-
-        using SentrySpanScope span = SentrySpanScope.StartCommand(nameof(SettingViewModel));
-
-        await taskContext.SwitchToBackgroundAsync();
-
-        CheckUpdateResult result = await updateService.CheckUpdateAsync().ConfigureAwait(false);
-        await taskContext.InvokeOnMainThreadAsync(() => UpdateInfo = result.Kind switch
-        {
-            CheckUpdateResultKind.UpdateAvailable => SH.FormatViewModelSettingUpdateAvailable(result.PackageInformation?.Version.ToString()),
-            CheckUpdateResultKind.AlreadyUpdated => SH.ViewModelSettingAlreadyUpdated,
-            CheckUpdateResultKind.VersionApiInvalidResponse or CheckUpdateResultKind.VersionApiInvalidSha256 => SH.ViewModelSettingCheckUpdateFailed,
-            CheckUpdateResultKind.AppInstallerUnavailable => SH.ServiceUpdateAppInstallerUnavailable,
-            _ => default!,
-        }).ConfigureAwait(false);
-
-        await updateService.TriggerUpdateAsync(result).ConfigureAwait(false);
     }
 
     [Command("RestartAsElevatedCommand")]

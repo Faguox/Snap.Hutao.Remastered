@@ -108,13 +108,6 @@
                                 <!--  应用行为 - 宽屏  -->
                                 <TextBlock Style="{StaticResource SettingsCardHeaderTextBlockStyle}" Text="{shuxm:ResourceString Name=ViewPageSettingAppBehaviorHeader}"/>
 
-                                <cwc:SettingsCard
-                                    Command="{x:Bind DataContext.CheckUpdateCommand, Mode=OneWay}"
-                                    Description="{x:Bind DataContext.UpdateInfo, Mode=OneWay}"
-                                    Header="{shuxm:ResourceString Name=ViewPageSettingCheckUpdateHeader}"
-                                    HeaderIcon="{shuxm:FontIcon Glyph=&#xE895;}"
-                                    IsClickEnabled="True"/>
-
                                 <!--  Administor  -->
                                 <cwc:SettingsExpander HeaderIcon="{shuxm:FontIcon Glyph=&#xE7EF;}" IsExpanded="True">
                                     <cwc:SettingsExpander.Header>
@@ -172,12 +165,6 @@
                                     Header="{shuxm:ResourceString Name=ViewPageLaunchGameCreateGameLaunchShortcut}"
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xE72D;}"
                                     IsClickEnabled="True"/>
-
-                                <cwc:SettingsCard Header="{shuxm:ResourceString Name=ViewPageSettingMirrorChyanLinkHeader}" IsClickEnabled="False">
-                                    <HyperlinkButton
-                                        Content="{shuxm:ResourceString Name=ViewPageSettingMirrorChyanLinkHeader}"
-                                        NavigateUri="https://mirrorchyan.com?source=snap_hutao_app_settings"/>
-                                </cwc:SettingsCard>
                             </StackPanel>
                         </ScrollViewer>
                     </Grid>
@@ -254,13 +241,6 @@
 
                                 <!--  应用行为 - 窄屏  -->
                                 <TextBlock Style="{StaticResource SettingsCardHeaderTextBlockStyle}" Text="{shuxm:ResourceString Name=ViewPageSettingAppBehaviorHeader}"/>
-
-                                <cwc:SettingsCard
-                                    Command="{x:Bind DataContext.CheckUpdateCommand, Mode=OneWay}"
-                                    Description="{x:Bind DataContext.UpdateInfo, Mode=OneWay}"
-                                    Header="{shuxm:ResourceString Name=ViewPageSettingCheckUpdateHeader}"
-                                    HeaderIcon="{shuxm:FontIcon Glyph=&#xE895;}"
-                                    IsClickEnabled="True"/>
 
                                 <!--  Administor  -->
                                 <cwc:SettingsExpander HeaderIcon="{shuxm:FontIcon Glyph=&#xE7EF;}" IsExpanded="True">
@@ -448,13 +428,6 @@
                                             SelectedItem="{x:Bind DataContext.SelectedServerDomainMode, Mode=TwoWay}"/>
                                     </shuxc:SizeRestrictedContentControl>
                                 </cwc:SettingsCard>
-                                <!--  Account history charts and API analysis  -->
-                                <cwc:SettingsCard
-                                    Command="{x:Bind DataContext.OpenAccountInsightsCommand, Mode=OneWay}"
-                                    Description="{shuxm:ResourceString Name=ViewDialogAccountInsightsDescription}"
-                                    Header="{shuxm:ResourceString Name=ViewDialogAccountInsightsOpen}"
-                                    HeaderIcon="{shuxm:FontIcon Glyph=&#xE9D9;}"
-                                    IsClickEnabled="True"/>
                             </StackPanel>
                         </Border>
                     </Border>

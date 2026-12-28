@@ -10,7 +10,6 @@ using Snap.Hutao.Remastered.Service.Metadata.ContextAbstraction;
 using Snap.Hutao.Remastered.Service.Notification;
 using Snap.Hutao.Remastered.Service.User;
 using Snap.Hutao.Remastered.UI.Xaml.Data;
-using Snap.Hutao.Remastered.UI.Xaml.View.Window;
 using Snap.Hutao.Remastered.ViewModel.User;
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
@@ -30,14 +29,6 @@ public sealed partial class HardChallengeViewModel : Abstraction.ViewModel, IRec
     private readonly IMessenger messenger;
 
     private HardChallengeMetadataContext? metadataContext;
-
-    private readonly AccountInsightsWindows accountInsightsWindows;
-
-    [Command("OpenAccountInsightsCommand")]
-    private Task OpenAccountInsights()
-    {
-        return accountInsightsWindows.OpenAsync();
-    }
 
     [GeneratedConstructor]
     public partial HardChallengeViewModel(IServiceProvider serviceProvider);

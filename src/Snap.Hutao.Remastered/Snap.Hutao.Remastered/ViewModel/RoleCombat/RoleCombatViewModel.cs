@@ -11,7 +11,6 @@ using Snap.Hutao.Remastered.Service.Notification;
 using Snap.Hutao.Remastered.Service.RoleCombat;
 using Snap.Hutao.Remastered.Service.User;
 using Snap.Hutao.Remastered.UI.Xaml.Data;
-using Snap.Hutao.Remastered.UI.Xaml.View.Window;
 using Snap.Hutao.Remastered.ViewModel.Complex;
 using Snap.Hutao.Remastered.ViewModel.User;
 using Snap.Hutao.Remastered.Web.Hutao.Response;
@@ -33,14 +32,6 @@ public sealed partial class RoleCombatViewModel : Abstraction.ViewModel, IRecipi
     private readonly IMessenger messenger;
 
     private RoleCombatMetadataContext? metadataContext;
-
-    private readonly AccountInsightsWindows accountInsightsWindows;
-
-    [Command("OpenAccountInsightsCommand")]
-    private Task OpenAccountInsights()
-    {
-        return accountInsightsWindows.OpenAsync();
-    }
 
     [GeneratedConstructor]
     public partial RoleCombatViewModel(IServiceProvider serviceProvider);

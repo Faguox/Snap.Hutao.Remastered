@@ -6,7 +6,7 @@ namespace Snap.Hutao.Remastered.UI.Xaml.Control.Button
 {
     public partial class GotoTop : DevWinUI.GotoTop
     {
-        public override void CreateGotoAction(DependencyObject target)
+        public override void CreateGotoAction(DependencyObject? target)
         {
             if (target is GridView gridView)
             {
@@ -26,7 +26,10 @@ namespace Snap.Hutao.Remastered.UI.Xaml.Control.Button
                 return;
             }
 
-            base.CreateGotoAction(target);
+            if (target is not null)
+            {
+                base.CreateGotoAction(target);
+            }
         }
     }
 }

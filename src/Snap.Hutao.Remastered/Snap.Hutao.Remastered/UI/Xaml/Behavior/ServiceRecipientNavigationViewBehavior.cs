@@ -4,11 +4,12 @@
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using Snap.Hutao.Remastered.Core;
+using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Setting;
 using Snap.Hutao.Remastered.Service.Navigation;
 using Snap.Hutao.Remastered.Service.Navigation.Message;
-using Snap.Hutao.Remastered.Service.Plugin;
+using Snap.Hutao.Remastered.Service.Notification;
 using Snap.Hutao.Remastered.UI.Content;
 using Snap.Hutao.Remastered.UI.Xaml.Control;
 using Snap.Hutao.Remastered.UI.Xaml.View.Page;
@@ -32,7 +33,7 @@ public sealed class ServiceRecipientNavigationViewBehavior : global::Microsoft.X
             return;
         }
 
-        message.Result = Navigate(navigationView, message.PageType, message.Data, message.SyncNavigationViewItem);
+        message.Result = Navigate(navigationView, message.PageType, message.Data, message.SyncNavigationViewItem, messenger);
     }
 
     public void Receive(NavigationGoBackMessage message)
@@ -46,7 +47,7 @@ public sealed class ServiceRecipientNavigationViewBehavior : global::Microsoft.X
         if (frame.CanGoBack)
         {
             frame.GoBack();
-            message.Result = SyncSelectedNavigationViewItem(navigationView, frame.Content?.GetType(), (frame.Content as PluginHostPage)?.Target);
+            message.Result = SyncSelectedNavigationViewItem(navigationView, frame.Content?.GetType());
         }
     }
 
@@ -62,9 +63,14 @@ public sealed class ServiceRecipientNavigationViewBehavior : global::Microsoft.X
 
     protected override void OnAssociatedObjectLoaded()
     {
-        AssociatedObject.IsPaneOpen = LocalSetting.Get(SettingKeys.IsNavPaneOpen, true);
+        if (AssociatedObject is not { } navigationView)
+        {
+            return;
+        }
 
-        if (AssociatedObject.XamlRoot.XamlContext()?.ServiceProvider is { } serviceProvider)
+        navigationView.IsPaneOpen = LocalSetting.Get(SettingKeys.IsNavPaneOpen, true);
+
+        if (navigationView.XamlRoot.XamlContext()?.ServiceProvider is { } serviceProvider)
         {
             messenger = serviceProvider.GetRequiredService<IMessenger>();
             messenger.Register<NavigationNavigateMessage>(this);
@@ -72,16 +78,16 @@ public sealed class ServiceRecipientNavigationViewBehavior : global::Microsoft.X
             messenger.Register<NavigationPaneToggleMessage>(this);
         }
 
-        AssociatedObject.ItemInvoked += OnItemInvoked;
-        AssociatedObject.PaneOpened += OnPaneStateChanged;
-        AssociatedObject.PaneClosed += OnPaneStateChanged;
+        navigationView.ItemInvoked += OnItemInvoked;
+        navigationView.PaneOpened += OnPaneStateChanged;
+        navigationView.PaneClosed += OnPaneStateChanged;
 
-        contentFrame = AssociatedObject.Content.As<Frame>();
+        contentFrame = navigationView.Content.As<Frame>();
         contentFrame.Navigated += OnFrameNavigated;
 
         // The toolbox starts on its game launcher. The legacy announcement/home feed
         // is cloud-backed and is not part of the local-only navigation.
-        Navigate(AssociatedObject, typeof(LaunchGamePage), NavigationExtraData.Default, true);
+        Navigate(navigationView, typeof(LaunchGamePage), NavigationExtraData.Default, true, messenger);
     }
 
     protected override void OnAssociatedObjectUnloaded()
@@ -92,16 +98,23 @@ public sealed class ServiceRecipientNavigationViewBehavior : global::Microsoft.X
             contentFrame = null;
         }
 
-        AssociatedObject.ItemInvoked -= OnItemInvoked;
+        if (AssociatedObject is { } navigationView)
+        {
+            navigationView.ItemInvoked -= OnItemInvoked;
+            navigationView.PaneOpened -= OnPaneStateChanged;
+            navigationView.PaneClosed -= OnPaneStateChanged;
+        }
+
         messenger?.UnregisterAll(this);
-        AssociatedObject.PaneOpened -= OnPaneStateChanged;
-        AssociatedObject.PaneClosed -= OnPaneStateChanged;
         base.OnAssociatedObjectUnloaded();
     }
 
     private void OnFrameNavigated(object sender, NavigationEventArgs e)
     {
-        SyncSelectedNavigationViewItem(AssociatedObject, e.Content?.GetType(), (e.Parameter as INavigationExtraData)?.Data as PluginNavigationTarget);
+        if (AssociatedObject is { } navigationView)
+        {
+            SyncSelectedNavigationViewItem(navigationView, e.Content?.GetType());
+        }
     }
 
     private static IEnumerable<NavigationViewItem> EnumerateMenuItems(IList<object> items)
@@ -127,7 +140,7 @@ public sealed class ServiceRecipientNavigationViewBehavior : global::Microsoft.X
     }
 
     [WinRT.DynamicWindowsRuntimeCast(typeof(global::Microsoft.UI.Xaml.Controls.NavigationViewItem))]
-    private static void OnItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+    private void OnItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
     {
         if (args.InvokedItemContainer is not NavigationViewItem item)
         {
@@ -142,11 +155,11 @@ public sealed class ServiceRecipientNavigationViewBehavior : global::Microsoft.X
         if (targetType is not null)
         {
             INavigationCompletionSource data = new NavigationExtraData(NavigationViewItemHelper.GetExtraData(item));
-            Navigate(sender, targetType, data, syncNavigationViewItem: false); // Because we are already invoking the item
+            Navigate(sender, targetType, data, syncNavigationViewItem: false, messenger); // Because we are already invoking the item
         }
     }
 
-    private static NavigationResult Navigate(NavigationView navigationView, Type pageType, INavigationCompletionSource data, bool syncNavigationViewItem = false)
+    private static NavigationResult Navigate(NavigationView navigationView, Type pageType, INavigationCompletionSource data, bool syncNavigationViewItem = false, IMessenger? messenger = null)
     {
         if (navigationView.Content.As<Frame>() is not { } frame)
         {
@@ -156,19 +169,20 @@ public sealed class ServiceRecipientNavigationViewBehavior : global::Microsoft.X
         Page? currentPage = frame.Content?.As<Page>();
         Type? currentPageType = currentPage?.GetType();
 
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateNavigation(
-            currentPageType is null ? "Empty" : TypeNameHelper.GetTypeDisplayName(currentPageType, fullName: false),
-            TypeNameHelper.GetTypeDisplayName(pageType, fullName: false),
-            "Navigation"));
+        string fromName = currentPageType is null ? "Empty" : TypeNameHelper.GetTypeDisplayName(currentPageType, fullName: false);
+        string toName = TypeNameHelper.GetTypeDisplayName(pageType, fullName: false);
+        StartupDiagnostics.Write($"[Navigation] {fromName} -> {toName}");
 
-        if (currentPageType == pageType && pageType != typeof(PluginHostPage) && pageType != typeof(PluginSettingPage))
+        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateNavigation(fromName, toName, "Navigation"));
+
+        if (currentPageType == pageType)
         {
             CancellationToken token = currentPage is ScopedPage scopedPage ? scopedPage.CancellationToken : CancellationToken.None;
             NavigationExtraDataSupport.NotifyRecipientAsync(frame.Content, data, token).SafeForget();
             return NavigationResult.AlreadyNavigatedTo;
         }
 
-        _ = syncNavigationViewItem && SyncSelectedNavigationViewItem(navigationView, pageType, (data as INavigationExtraData)?.Data as PluginNavigationTarget);
+        _ = syncNavigationViewItem && SyncSelectedNavigationViewItem(navigationView, pageType);
 
         bool navigated = false;
         try
@@ -179,28 +193,33 @@ public sealed class ServiceRecipientNavigationViewBehavior : global::Microsoft.X
         }
         catch (Exception ex)
         {
-            SentrySdk.CaptureException(ex);
+            StartupDiagnostics.WriteException($"[Navigation] Failed to navigate to {toName}", ex);
+            messenger?.Send(InfoBarMessage.Error(ex));
+        }
+
+        if (!navigated)
+        {
+            StartupDiagnostics.Write($"[Navigation] Frame.Navigate returned false for {toName}");
         }
 
         return navigated ? NavigationResult.Succeed : NavigationResult.Failed;
     }
 
-    private static bool SyncSelectedNavigationViewItem(NavigationView navigationView, Type? pageType, PluginNavigationTarget? pluginTarget = null)
+    private static bool SyncSelectedNavigationViewItem(NavigationView navigationView, Type? pageType)
     {
         if (pageType is null)
         {
             return false;
         }
 
-        if (pageType == typeof(SettingPage))
+        if (pageType == typeof(SettingPage) && navigationView.IsSettingsVisible && navigationView.SettingsItem is not null)
         {
             navigationView.SelectedItem = navigationView.SettingsItem;
             return true;
         }
 
         NavigationViewItem? target = EnumerateMenuItems(navigationView.MenuItems)
-            .FirstOrDefault(menuItem => NavigationViewItemHelper.GetNavigateTo(menuItem) == pageType &&
-                (pageType != typeof(PluginHostPage) || Equals(NavigationViewItemHelper.GetExtraData(menuItem), pluginTarget)));
+            .FirstOrDefault(menuItem => NavigationViewItemHelper.GetNavigateTo(menuItem) == pageType);
 
         if (target is null)
         {

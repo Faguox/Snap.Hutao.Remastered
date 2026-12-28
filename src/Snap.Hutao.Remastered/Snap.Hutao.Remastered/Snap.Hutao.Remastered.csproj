@@ -54,18 +54,6 @@
     <AppxPackageSigningTimestampDigestAlgorithm>SHA256</AppxPackageSigningTimestampDigestAlgorithm>
   </PropertyGroup>
 
-  <ItemGroup>
-    <Compile Remove="App.PluginXaml.MetadataProvider.cs" />
-    <UpToDateCheckInput Include="App.PluginXaml.MetadataProvider.cs" />
-  </ItemGroup>
-
-  <!-- App's generated metadata methods do not exist in the intermediate XamlPreCompile assembly. -->
-  <Target Name="IncludePluginXamlMetadataProvider" AfterTargets="MarkupCompilePass2">
-    <ItemGroup>
-      <Compile Include="App.PluginXaml.MetadataProvider.cs" />
-    </ItemGroup>
-  </Target>
-
   <!-- Direct main-assembly Authoring migration. CsWinRT 2.x rejects the whole public
        surface on an invalid declaration; do not turn off its diagnostics. Keep the
        normal app build available until the public API has been migrated. -->
@@ -74,11 +62,6 @@
     <CsWinRTEnableLogging>true</CsWinRTEnableLogging>
     <CsWinRTAotWarningLevel>3</CsWinRTAotWarningLevel>
   </PropertyGroup>
-
-  <ItemGroup Condition="'$(CsWinRTComponent)' == 'true'">
-    <CsWinRTInputs Include="$(MSBuildThisFileDirectory)..\..\Snap.Hutao.Plugin.SDK\artifacts\metadata\Snap.Hutao.Plugin.Contracts.winmd" />
-    <CsWinRTInputs Include="$(MSBuildThisFileDirectory)..\..\Snap.Hutao.Plugin.SDK\artifacts\metadata\Snap.Hutao.Plugin.Services.winmd" />
-  </ItemGroup>
 
   <!-- Report future Native AOT blockers without trimming, disabling features, or changing runtime behavior. -->
   <PropertyGroup Condition="'$(AotAnalysis)' == 'true'">
@@ -284,15 +267,11 @@
     <Content Include="Resource\Navigation\HardChallenge.png" />
     <Content Include="Resource\Navigation\LaunchGame.png" />
     <Content Include="Resource\Navigation\Passport.png" />
-    <Content Include="Resource\Navigation\Plugin.png" />
     <Content Include="Resource\Navigation\RoleCombat.png" />
     <Content Include="Resource\Navigation\SpiralAbyss.png" />
     <Content Include="Resource\Navigation\WikiAvatar.png" />
     <Content Include="Resource\Navigation\WikiMonster.png" />
     <Content Include="Resource\Navigation\WikiWeapon.png" />
-    <Content Include="Resource\TeachingTip\LaunchGameIslandHideQuestBanner.png" />
-    <Content Include="Resource\TeachingTip\LaunchGameIslandRedirectCatherine.gif" />
-    <Content Include="Resource\TeachingTip\LaunchGameIslandRedirectCombineEntry.gif" />
     <Content Include="Resource\ThirdParty\Apple.png" />
     <Content Include="Resource\ThirdParty\Facebook.png" />
     <Content Include="Resource\ThirdParty\Google.png" />
@@ -303,11 +282,8 @@
     <Content Include="Resource\WelcomeView_Background.png" />
   </ItemGroup>
 
-  <!-- Plugin contracts and package validation are shared with developer tools; hosting is implemented in Service/Plugin. -->
   <ItemGroup>
     <ProjectReference Include="..\Snap.Hutao.Database.Model\Snap.Hutao.Database.Model.csproj" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" ExcludeAssets="all" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishSelfContained;PublishAot;PublishTrimmed;PublishReadyToRun;CsWinRTComponent;GenerateEfModel;GenerateEfQueries;OutDir;OutputPath;IntermediateOutputPath" />
-    <ProjectReference Include="..\..\Snap.Hutao.Plugin.SDK\libraries\Snap.Hutao.Plugin.Projection\Snap.Hutao.Plugin.Projection.csproj" GlobalPropertiesToRemove="CsWinRTComponent" />
-    <ProjectReference Include="..\..\Snap.Hutao.Plugin.SDK\libraries\Snap.Hutao.Plugin.Packaging\Snap.Hutao.Plugin.Packaging.csproj" GlobalPropertiesToRemove="CsWinRTComponent" />
   </ItemGroup>
 
   <!-- Packages -->
@@ -330,9 +306,6 @@
     <PackageReference Include="Google.Protobuf" />
     <PackageReference Include="protobuf-net.Core" />
     <PackageReference Include="JetBrains.Annotations" />
-    <PackageReference Include="Microsoft.Agents.AI.Anthropic" />
-    <PackageReference Include="Microsoft.Agents.AI.Harness" />
-    <PackageReference Include="Microsoft.Agents.AI.OpenAI" />
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -358,8 +331,6 @@
     </PackageReference>
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <PackageReference Include="QRCoder" />
-    <PackageReference Include="Quartz" />
-    <PackageReference Include="Quartz.Extensions.DependencyInjection" />
     <PackageReference Include="Sentry.Extensions.Logging" />
     <PackageReference Include="Snap.HPatch" Publish="true">
       <PrivateAssets>all</PrivateAssets>

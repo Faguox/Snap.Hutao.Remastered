@@ -3,9 +3,8 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Windows.Globalization;
-using Quartz;
+using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Service;
-using Snap.Hutao.Remastered.Service.AI;
 using Snap.Hutao.Remastered.Service.Notification;
 using Snap.Hutao.Remastered.Web.Response;
 using System.Globalization;
@@ -27,18 +26,15 @@ public static class DependencyInjection
                     .SetMinimumLevel(LogLevel.Trace)
                     .AddFilter(DbLoggerCategory.Database.Command.Name, level => level >= LogLevel.Information)
                     .AddFilter(DbLoggerCategory.Query.Name, level => level >= LogLevel.Information)
+                    .AddProvider(new LocalFileLoggerProvider())
                     .AddDebug();
             })
             .AddMemoryCache()
-
-            // Quartz
-            .AddQuartz()
 
             // Hutao extensions
             .AddJsonOptions()
             .AddDatabase()
             .AddServices()
-            .AddAccountInsightsAgent()
             .AddResponseValidation()
             .AddConfiguredHttpClients()
 

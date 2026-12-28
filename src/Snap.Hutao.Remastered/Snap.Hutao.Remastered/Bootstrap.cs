@@ -7,7 +7,6 @@ using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Core.LifeCycle;
 using Snap.Hutao.Remastered.Core.LifeCycle.InterProcess;
 using Snap.Hutao.Remastered.Core.LifeCycle.Startup;
-using Snap.Hutao.Remastered.Service.Job;
 using RuntimeEnvironment = Snap.Hutao.Remastered.Core.RuntimeEnvironment;
 using System.Runtime.CompilerServices;
 using WinRT;
@@ -155,12 +154,8 @@ public static partial class Bootstrap
             }
             finally
             {
-                StartupDiagnostics.Write("Application.Start returned or threw; shutting down Quartz");
-                // Also cover natural dispatcher shutdown and restart paths
-                // which do not pass through App.Exit. Cancel before disposing
-                // the root container, then join Quartz's bounded shutdown.
+                StartupDiagnostics.Write("Application.Start returned or threw; finalizing shutdown");
                 XamlApplicationLifetime.Exiting = true;
-                serviceProvider.GetRequiredService<IQuartzService>().ShutdownAsync().GetAwaiter().GetResult();
                 XamlApplicationLifetime.Exited = true;
             }
         }
