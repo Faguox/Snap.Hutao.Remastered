@@ -28,7 +28,7 @@
        PrivateAssets=all as Publish=false. Both Cake packagers consume PublishDir. -->
   <Target Name="VerifyRequiredPublishRuntimeFiles" AfterTargets="Publish">
     <ItemGroup>
-      <_RequiredHutaoRuntimeFile Include="Snap.Hutao.Remastered.Native.dll;Snap.HPatch.dll;YaeAchievementLib.dll;Snap.Hutao.Remastered.Deployment.exe" />
+      <_RequiredHutaoRuntimeFile Include="Snap.Hutao.Remastered.Native.dll;Snap.HPatch.dll;Snap.Hutao.Remastered.Deployment.exe" />
     </ItemGroup>
     <Error Condition="!Exists('$(PublishDir)%(_RequiredHutaoRuntimeFile.Identity)')"
            Text="Required runtime file is missing from publish output: $(PublishDir)%(_RequiredHutaoRuntimeFile.Identity). Check Publish metadata on its PackageReference before packaging." />

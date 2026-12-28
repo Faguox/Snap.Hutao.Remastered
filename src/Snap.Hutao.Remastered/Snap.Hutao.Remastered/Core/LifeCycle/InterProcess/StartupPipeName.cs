@@ -1,8 +1,6 @@
 // Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
-using System.Linq;
-
 namespace Snap.Hutao.Remastered.Core.LifeCycle.InterProcess;
 
 internal static class StartupPipeName
@@ -18,10 +16,23 @@ internal static class StartupPipeName
     public static bool IsForUser(string name, string userSid)
     {
         string userPipe = ForUser(userSid, string.Empty);
-        return name.Equals(userPipe, StringComparison.Ordinal)
+        return name.Equals(userPipe, global::System.StringComparison.Ordinal)
             || (name.Length == userPipe.Length + 1 + ProfileHashLength
-                && name.StartsWith(userPipe, StringComparison.Ordinal)
+                && name.StartsWith(userPipe, global::System.StringComparison.Ordinal)
                 && name[userPipe.Length] == '.'
-                && name.Skip(userPipe.Length + 1).All(char.IsAsciiHexDigit));
+                && IsAllAsciiHexDigits(name.AsSpan(userPipe.Length + 1)));
+    }
+
+    private static bool IsAllAsciiHexDigits(global::System.ReadOnlySpan<char> span)
+    {
+        foreach (char ch in span)
+        {
+            if (!char.IsAsciiHexDigit(ch))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
