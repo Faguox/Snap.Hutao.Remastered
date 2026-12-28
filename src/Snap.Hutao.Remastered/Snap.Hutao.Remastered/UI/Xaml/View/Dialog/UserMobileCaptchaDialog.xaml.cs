@@ -1,7 +1,6 @@
 // Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
-using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Snap.Hutao.Remastered.Core.DependencyInjection.Abstraction;
@@ -15,26 +14,50 @@ using Windows.System;
 
 namespace Snap.Hutao.Remastered.UI.Xaml.View.Dialog;
 
-[INotifyPropertyChanged]
-public sealed partial class UserMobileCaptchaDialog : ContentDialog, IPassportMobileCaptchaProvider
+public sealed partial class UserMobileCaptchaDialog : ContentDialog, INotifyPropertyChanged, IPassportMobileCaptchaProvider
 {
     private readonly IContentDialogFactory contentDialogFactory;
     private readonly IServiceProvider serviceProvider;
     private readonly IGeetestService geetestService;
     private readonly ITaskContext taskContext;
 
+    private string? mobile;
+    private string? captcha;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     [GeneratedConstructor(InitializeComponent = true)]
     public partial UserMobileCaptchaDialog(IServiceProvider serviceProvider);
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSendCaptchaEnabled))]
-    public partial string? Mobile { get; set; }
+    public string? Mobile
+    {
+        get => mobile;
+        set
+        {
+            if (!string.Equals(mobile, value, StringComparison.Ordinal))
+            {
+                mobile = value;
+                OnPropertyChanged(nameof(Mobile));
+                OnPropertyChanged(nameof(IsSendCaptchaEnabled));
+            }
+        }
+    }
 
     public bool IsSendCaptchaEnabled => Mobile is { } mobile && MobilePhoneRegex.IsMatch(mobile);
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsLoginEnabled))]
-    public partial string? Captcha { get; set; }
+    public string? Captcha
+    {
+        get => captcha;
+        set
+        {
+            if (!string.Equals(captcha, value, StringComparison.Ordinal))
+            {
+                captcha = value;
+                OnPropertyChanged(nameof(Captcha));
+                OnPropertyChanged(nameof(IsLoginEnabled));
+            }
+        }
+    }
 
     public bool IsLoginEnabled => Captcha?.Length == 6 && !string.IsNullOrEmpty(ActionType);
 
@@ -117,5 +140,10 @@ public sealed partial class UserMobileCaptchaDialog : ContentDialog, IPassportMo
         {
             e.Handled = true;
         }
+    }
+
+    private void OnPropertyChanged(string propertyName)
+    {
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 }

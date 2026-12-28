@@ -26,6 +26,7 @@ public sealed partial class GitRepositoryService : IGitRepositoryService
     private readonly IServiceProvider serviceProvider;
     private readonly ITaskContext taskContext;
     private readonly RepositoryCatalogService repositoryCatalogService;
+    private readonly ILogger<GitRepositoryService> logger;
 
     [GeneratedConstructor]
     public partial GitRepositoryService(IServiceProvider serviceProvider);
@@ -84,27 +85,33 @@ public sealed partial class GitRepositoryService : IGitRepositoryService
                     // alone does not prevent an inline continuation on that UI thread.
                     await taskContext.SwitchToBackgroundAsync();
                     token.ThrowIfCancellationRequested();
+                    long repoStart = Stopwatch.GetTimestamp();
+                    logger.LogInformation("Git repository {Name} sync starting from {Host}", name, info.HttpsUrl.Host);
                     try
                     {
                         try
                         {
                             ValueResult<bool, ValueDirectory> result = EnsureRepository(activity, directory, info, false, token);
                             succeeded = true;
+                            logger.LogInformation("Git repository {Name} sync succeeded from {Host} in {ElapsedMs:F0} ms", name, info.HttpsUrl.Host, Stopwatch.GetElapsedTime(repoStart).TotalMilliseconds);
                             return result;
                         }
                         catch (Exception first)
                         {
                             token.ThrowIfCancellationRequested();
+                            logger.LogWarning(first, "Git repository {Name} sync failed from {Host} in {ElapsedMs:F0} ms", name, info.HttpsUrl.Host, Stopwatch.GetElapsedTime(repoStart).TotalMilliseconds);
                             exceptions.Add(first);
                             // A failed fetch is not evidence that cached data is corrupt.
                             if (IsUsableRepository(directory)) continue;
                             ValueResult<bool, ValueDirectory> result = EnsureRepository(activity, directory, info, true, token);
                             succeeded = true;
+                            logger.LogInformation("Git repository {Name} clean clone succeeded from {Host} in {ElapsedMs:F0} ms", name, info.HttpsUrl.Host, Stopwatch.GetElapsedTime(repoStart).TotalMilliseconds);
                             return result;
                         }
                     }
                     catch (Exception second)
                     {
+                        logger.LogWarning(second, "Git repository {Name} retry failed from {Host}", name, info.HttpsUrl.Host);
                         exceptions.Add(second);
                     }
                 }

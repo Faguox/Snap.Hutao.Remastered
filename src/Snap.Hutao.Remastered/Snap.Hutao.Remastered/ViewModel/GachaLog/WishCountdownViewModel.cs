@@ -24,15 +24,28 @@ public sealed partial class WishCountdownViewModel : Abstraction.ViewModelSlim
 
     protected override async Task LoadAsync()
     {
-        if (!await metadataService.InitializeAsync().ConfigureAwait(false))
-        {
-            return;
-        }
+        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(XamlApplicationLifetime.ShutdownToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(45));
 
-        GachaLogWishCountdownServiceMetadataContext context = await metadataService.GetContextAsync<GachaLogWishCountdownServiceMetadataContext>().ConfigureAwait(false);
-        WishCountdownBundle countdowns = await gachaLogWishCountdownService.GetWishCountdownBundleAsync(context).ConfigureAwait(false);
-        await taskContext.SwitchToMainThreadAsync();
-        WishCountdowns = countdowns;
-        IsInitialized = true;
+        try
+        {
+            if (!await metadataService.InitializeInternalAsync(timeout.Token).AsTask().WaitAsync(timeout.Token).ConfigureAwait(false))
+            {
+                await taskContext.SwitchToMainThreadAsync();
+                IsInitialized = true;
+                return;
+            }
+
+            GachaLogWishCountdownServiceMetadataContext context = await metadataService.GetContextAsync<GachaLogWishCountdownServiceMetadataContext>(timeout.Token).ConfigureAwait(false);
+            WishCountdownBundle countdowns = await gachaLogWishCountdownService.GetWishCountdownBundleAsync(context).ConfigureAwait(false);
+            await taskContext.SwitchToMainThreadAsync();
+            WishCountdowns = countdowns;
+            IsInitialized = true;
+        }
+        catch (OperationCanceledException)
+        {
+            await taskContext.SwitchToMainThreadAsync();
+            IsInitialized = true;
+        }
     }
 }

@@ -28,7 +28,7 @@ public sealed partial class AutoSignInService : IAutoSignInService
 
     public bool IsEnabled
     {
-        get => LocalSetting.Get(SettingKeys.AutoSignInEnabled, true);
+        get => LocalSetting.Get(SettingKeys.AutoSignInEnabled, false);
         set => LocalSetting.Set(SettingKeys.AutoSignInEnabled, value);
     }
 
@@ -58,6 +58,10 @@ public sealed partial class AutoSignInService : IAutoSignInService
         try
         {
             await TrySignInAsync(userAndUid, fallbackToWebView2, token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            throw;
         }
         catch (OperationCanceledException)
         {

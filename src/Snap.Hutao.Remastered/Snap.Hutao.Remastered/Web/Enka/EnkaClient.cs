@@ -99,6 +99,10 @@ public sealed partial class EnkaClient
                 return new() { Message = message, };
             }
         }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception)
         {
             return null;

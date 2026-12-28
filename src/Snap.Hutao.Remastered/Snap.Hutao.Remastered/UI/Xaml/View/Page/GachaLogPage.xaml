@@ -140,7 +140,13 @@
         </DataTemplate>
     </Page.Resources>
 
-    <shuxc:StandardView HideCondition="{x:Bind DataContext.IsInitialized, Converter={StaticResource BoolNegationConverter}, Mode=OneWay}" ShowCondition="{x:Bind DataContext.Statistics, Converter={StaticResource EmptyObjectToBoolConverter}, Mode=OneWay}">
+    <Grid>
+        <shuxc:Loading
+            Margin="16"
+            CornerRadius="{ThemeResource ControlCornerRadius}"
+            IsLoading="{x:Bind DataContext.IsInitialized, Converter={StaticResource BoolNegationConverter}, Mode=OneWay}"
+            Style="{ThemeResource DefaultLoadingViewStyle}"/>
+        <shuxc:StandardView HideCondition="{x:Bind DataContext.IsInitialized, Converter={StaticResource BoolNegationConverter}, Mode=OneWay}" ShowCondition="{x:Bind DataContext.Statistics, Converter={StaticResource EmptyObjectToBoolConverter}, Mode=OneWay}">
         <shuxc:StandardView.EmptyContent>
             <Border
                 HorizontalAlignment="Center"
@@ -215,10 +221,6 @@
                             </MenuFlyout>
                         </AppBarButton.Flyout>
                     </AppBarButton>
-                    <AppBarSeparator/>
-                    
-                    <AppBarSeparator/>
-                    
                     <AppBarSeparator/>
                     <CommandBar.SecondaryCommands>
                         
@@ -494,4 +496,5 @@
             
         </Pivot>
     </shuxc:StandardView>
+    </Grid>
 </shuxc:ScopedPage>

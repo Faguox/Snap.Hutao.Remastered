@@ -12,6 +12,7 @@ using Snap.Hutao.Remastered.Web.Hoyolab.Bbs.User;
 using Snap.Hutao.Remastered.Web.Hoyolab.Passport;
 using Snap.Hutao.Remastered.Web.Hoyolab.Takumi.Binding;
 using Snap.Hutao.Remastered.Web.Response;
+using System.Diagnostics;
 
 namespace Snap.Hutao.Remastered.Service.User;
 
@@ -23,6 +24,7 @@ public sealed partial class UserInitializationService : IUserInitializationServi
     private readonly IServiceProvider serviceProvider;
     private readonly ITaskContext taskContext;
     private readonly IAutoSignInService autoSignInService;
+    private readonly ILogger<UserInitializationService> logger;
 
     [GeneratedConstructor]
     public partial UserInitializationService(IServiceProvider serviceProvider);
@@ -262,36 +264,61 @@ public sealed partial class UserInitializationService : IUserInitializationServi
             return InitializationResult.Failed;
         }
 
+        long totalStart = Stopwatch.GetTimestamp();
+        logger.LogInformation("User initialization started (IsOversea={IsOversea})", user.IsOversea);
+
         using (IServiceScope scope = serviceProvider.CreateScope())
         {
             IServiceProvider serviceProvider = scope.ServiceProvider;
 
+            long stageStart = Stopwatch.GetTimestamp();
+            logger.LogInformation("User init stage [RefreshCredentials] starting");
             if (!await TryRefreshCredentialsAsync(serviceProvider, user, credentialVersion, token).ConfigureAwait(false))
             {
+                logger.LogWarning("User init stage [RefreshCredentials] failed in {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds);
                 return SupersededOrFailed(credentialVersion);
             }
 
-            if (!await TrySetUserUserInfoAsync(serviceProvider, user, credentialVersion, token).ConfigureAwait(false)
-                || !await TrySetUserUserGameRolesAsync(serviceProvider, user, credentialVersion, token).ConfigureAwait(false))
+            logger.LogInformation("User init stage [RefreshCredentials] succeeded in {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds);
+
+            stageStart = Stopwatch.GetTimestamp();
+            logger.LogInformation("User init stage [GetUserFullInfo] starting");
+            if (!await TrySetUserUserInfoAsync(serviceProvider, user, credentialVersion, token).ConfigureAwait(false))
             {
+                logger.LogWarning("User init stage [GetUserFullInfo] failed in {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds);
                 return SupersededOrFailed(credentialVersion);
             }
+
+            logger.LogInformation("User init stage [GetUserFullInfo] succeeded in {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds);
+
+            stageStart = Stopwatch.GetTimestamp();
+            logger.LogInformation("User init stage [GetUserGameRoles] starting");
+            if (!await TrySetUserUserGameRolesAsync(serviceProvider, user, credentialVersion, token).ConfigureAwait(false))
+            {
+                logger.LogWarning("User init stage [GetUserGameRoles] failed in {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds);
+                return SupersededOrFailed(credentialVersion);
+            }
+
+            logger.LogInformation("User init stage [GetUserGameRoles] succeeded in {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(stageStart).TotalMilliseconds);
         }
 
-        await userFingerprintService.TryInitializeAsync(user, token).ConfigureAwait(false);
-        await profilePictureService.TryInitializeAsync(user, token).ConfigureAwait(false);
-
-        // Snapshot the UI-bound view before any sign-in await can leave its thread.
-        await taskContext.SwitchToMainThreadAsync();
-        token.ThrowIfCancellationRequested();
-        UserGameRole[] gameRoles = [.. user.UserGameRoles];
-        await taskContext.SwitchToBackgroundAsync();
-        foreach (UserGameRole gameRole in gameRoles)
+        // Device fingerprint is helpful for subsequent API calls, but a stalled fingerprint
+        // endpoint must not block QR login completion indefinitely.
+        long fpStart = Stopwatch.GetTimestamp();
+        try
         {
-            UserAndUid userAndUid = UserAndUid.From(user.Entity, gameRole.GameUid);
-            await autoSignInService.InitializeAsync(userAndUid, token).ConfigureAwait(false);
+            using CancellationTokenSource fpTimeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+            fpTimeout.CancelAfter(TimeSpan.FromSeconds(8));
+            logger.LogInformation("User init stage [DeviceFingerprint] starting");
+            await userFingerprintService.TryInitializeAsync(user, fpTimeout.Token).ConfigureAwait(false);
+            logger.LogInformation("User init stage [DeviceFingerprint] finished in {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(fpStart).TotalMilliseconds);
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            logger.LogWarning("User init stage [DeviceFingerprint] timed out after {ElapsedMs:F0} ms; continuing", Stopwatch.GetElapsedTime(fpStart).TotalMilliseconds);
         }
 
+        // Snapshot game roles on the UI thread before publishing initialized state.
         await taskContext.SwitchToMainThreadAsync();
         token.ThrowIfCancellationRequested();
         if (!credentialVersion.IsCurrent)
@@ -301,9 +328,66 @@ public sealed partial class UserInitializationService : IUserInitializationServi
             return InitializationResult.Superseded;
         }
 
+        UserGameRole[] gameRoles = [.. user.UserGameRoles];
         user.IsCookieInvalid = false;
         user.IsInitialized = true;
+
+        logger.LogInformation(
+            "User initialization succeeded in {ElapsedMs:F0} ms (Roles={RoleCount}); scheduling background post-init tasks",
+            Stopwatch.GetElapsedTime(totalStart).TotalMilliseconds,
+            gameRoles.Length);
+
+        // Profile pictures (Enka + Metadata) and optional auto sign-in must never block
+        // the login progress dialog. Run them asynchronously after the account is ready.
+        RunPostInitializationAsync(user, gameRoles).SafeForget();
         return InitializationResult.Succeeded;
+    }
+
+    private async Task RunPostInitializationAsync(ViewModel.User.User user, UserGameRole[] gameRoles)
+    {
+        await taskContext.SwitchToBackgroundAsync();
+
+        try
+        {
+            using CancellationTokenSource pictureTimeout = CancellationTokenSource.CreateLinkedTokenSource(XamlApplicationLifetime.ShutdownToken);
+            pictureTimeout.CancelAfter(TimeSpan.FromSeconds(20));
+            await profilePictureService.TryInitializeAsync(user, pictureTimeout.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            logger.LogInformation("Background profile picture initialization cancelled or timed out");
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Background profile picture initialization failed");
+        }
+
+        if (!autoSignInService.IsEnabled)
+        {
+            return;
+        }
+
+        foreach (UserGameRole gameRole in gameRoles)
+        {
+            if (XamlApplicationLifetime.ShutdownToken.IsCancellationRequested)
+            {
+                break;
+            }
+
+            try
+            {
+                UserAndUid userAndUid = UserAndUid.From(user.Entity, gameRole.GameUid);
+                await autoSignInService.InitializeAsync(userAndUid, XamlApplicationLifetime.ShutdownToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Background auto sign-in failed");
+            }
+        }
     }
 
     private static InitializationResult SupersededOrFailed(OptimisticVersionToken credentialVersion)

@@ -8,6 +8,7 @@ using Snap.Hutao.Remastered.Service.Metadata.Provider;
 using Snap.Hutao.Remastered.Service.Network;
 using Snap.Hutao.Remastered.Service.Notification;
 using System.Collections.Immutable;
+using System.Diagnostics;
 using BackgroundActivityTask = Snap.Hutao.Remastered.Service.BackgroundActivity.BackgroundActivity;
 
 namespace Snap.Hutao.Remastered.Service.Metadata;
@@ -65,33 +66,28 @@ public sealed partial class MetadataService : IMetadataService, IDisposable
         get => active ?? throw HutaoException.InvalidOperation(SH.ServiceMetadataNotInitialized);
     }
 
-    public async ValueTask<bool> InitializeAsync()
+    public ValueTask<bool> InitializeAsync()
     {
-        while (true)
-        {
-            Task completion;
-            lock (gate)
-            {
-                if (IsInitialized)
-                {
-                    return true;
-                }
-
-                completion = initialized.Task;
-                _ = GetOrStartAttempt(CancellationToken.None);
-            }
-
-            // A switch wakes waiters on the previous completion. Follow the new source.
-            await completion.WaitAsync(XamlApplicationLifetime.ShutdownToken).ConfigureAwait(false);
-        }
+        return InitializeInternalAsync(XamlApplicationLifetime.ShutdownToken);
     }
 
-    public ValueTask<bool> InitializeInternalAsync(CancellationToken token = default)
+    public async ValueTask<bool> InitializeInternalAsync(CancellationToken token = default)
     {
+        Task<bool> currentAttempt;
         lock (gate)
         {
-            return new(GetOrStartAttempt(token));
+            if (IsInitialized)
+            {
+                return true;
+            }
+
+            // Start the shared attempt with the application's lifetime token rather than a
+            // single caller's token so one page navigation cannot poison another waiter, while
+            // every caller still enforces its own CancellationToken via WaitAsync below.
+            currentAttempt = GetOrStartAttempt(XamlApplicationLifetime.ShutdownToken);
         }
+
+        return await currentAttempt.WaitAsync(token).ConfigureAwait(false);
     }
 
     public async ValueTask<bool> SwitchAsync(MetadataSourceKind kind, CancellationToken token = default)
@@ -220,6 +216,8 @@ public sealed partial class MetadataService : IMetadataService, IDisposable
         BackgroundActivityTask activity = backgroundActivityOptions.MetadataInitialization;
         bool fellBack = false;
         bool retry = false;
+        long totalStart = Stopwatch.GetTimestamp();
+        logger.LogInformation("Metadata initialization attempt started (Preference={Preference})", preference);
         try
         {
             activity.Update(taskContext, SH.ServiceBackgroundActivityMetadataInitializationDescription, false, false, true, true);
@@ -229,12 +227,40 @@ public sealed partial class MetadataService : IMetadataService, IDisposable
                 {
                     if (!ReferenceEquals(initialized, completion))
                     {
+                        logger.LogInformation("Metadata initialization superseded before trying {Kind}", kind);
                         return false;
                     }
                 }
 
                 IMetadataProvider provider = GetProvider(kind);
-                bool providerInitialized = await provider.InitializeAsync(token).ConfigureAwait(false);
+                long candidateStart = Stopwatch.GetTimestamp();
+                logger.LogInformation("Metadata provider {Kind} initialize starting", kind);
+                using CancellationTokenSource candidateTimeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+                candidateTimeout.CancelAfter(TimeSpan.FromSeconds(40));
+                bool providerInitialized;
+                try
+                {
+                    providerInitialized = await provider
+                        .InitializeAsync(candidateTimeout.Token)
+                        .AsTask()
+                        .WaitAsync(candidateTimeout.Token)
+                        .ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (candidateTimeout.IsCancellationRequested && !token.IsCancellationRequested)
+                {
+                    logger.LogWarning(
+                        "Metadata provider {Kind} timed out after {ElapsedMs:F0} ms; falling back to next candidate",
+                        kind,
+                        Stopwatch.GetElapsedTime(candidateStart).TotalMilliseconds);
+                    providerInitialized = false;
+                }
+                double candidateElapsedMs = Stopwatch.GetElapsedTime(candidateStart).TotalMilliseconds;
+                logger.LogInformation(
+                    "Metadata provider {Kind} initialize finished: Success={Success}, ElapsedMs={ElapsedMs:F0}",
+                    kind,
+                    providerInitialized,
+                    candidateElapsedMs);
+
                 if (providerInitialized)
                 {
                     // Commit active and the completion source under one lock: a SwitchAsync that ran
@@ -252,6 +278,11 @@ public sealed partial class MetadataService : IMetadataService, IDisposable
                     }
 
                     activity.Update(taskContext, SH.ServiceBackgroundActivityMetadataInitializationCompleted, true, false, false, false);
+                    logger.LogInformation(
+                        "Metadata initialization succeeded via {Kind} in {ElapsedMs:F0} ms (FellBack={FellBack})",
+                        kind,
+                        Stopwatch.GetElapsedTime(totalStart).TotalMilliseconds,
+                        fellBack);
 
                     // Only an explicit Proto preference is worth telling the user about; Auto falls
                     // back silently.
@@ -267,18 +298,26 @@ public sealed partial class MetadataService : IMetadataService, IDisposable
             }
 
             retry = true;
+            logger.LogWarning(
+                "Metadata initialization failed for all candidates (Preference={Preference}, ElapsedMs={ElapsedMs:F0})",
+                preference,
+                Stopwatch.GetElapsedTime(totalStart).TotalMilliseconds);
             ReportInitializationFailure(completion, activity);
             return false;
         }
         catch (OperationCanceledException)
         {
+            logger.LogWarning(
+                "Metadata initialization cancelled after {ElapsedMs:F0} ms (TokenCancelled={Cancelled})",
+                Stopwatch.GetElapsedTime(totalStart).TotalMilliseconds,
+                token.IsCancellationRequested);
             throw;
         }
         catch (Exception exception)
         {
             // The self-start path discards this task, so every non-cancellation failure must be
             // observed here.
-            logger.LogWarning(exception, "Metadata initialization attempt failed");
+            logger.LogWarning(exception, "Metadata initialization attempt failed after {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(totalStart).TotalMilliseconds);
             retry = true;
             ReportInitializationFailure(completion, activity);
             return false;

@@ -22,7 +22,7 @@ public sealed partial class UserCollectionService : IUserCollectionService, IDis
     private readonly ITaskContext taskContext;
     private readonly IMessenger messenger;
 
-    private readonly AsyncLock collectionLocker = new();
+    private readonly SemaphoreSlim collectionGate = new(1, 1);
     private readonly SemaphoreSlim retryGate = new(1, 1);
 
     private AdvancedDbCollectionView<BindingUser, EntityUser>? users;
@@ -39,7 +39,8 @@ public sealed partial class UserCollectionService : IUserCollectionService, IDis
         // Force run in background thread, otherwise will cause re-entrance
         await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
         token.ThrowIfCancellationRequested();
-        using (await collectionLocker.LockAsync().ConfigureAwait(false))
+        await collectionGate.WaitAsync(token).ConfigureAwait(false);
+        try
         {
             token.ThrowIfCancellationRequested();
             if (users is null)
@@ -82,6 +83,10 @@ public sealed partial class UserCollectionService : IUserCollectionService, IDis
 
             return users;
         }
+        finally
+        {
+            collectionGate.Release();
+        }
     }
 
     public async ValueTask RemoveUserAsync(BindingUser user)
@@ -114,7 +119,7 @@ public sealed partial class UserCollectionService : IUserCollectionService, IDis
             return new(UserOptionResultKind.GameRoleNotFound, SH.ServiceUserUserInfoContainsNoGameRole);
         }
 
-        await GetUsersAsync().ConfigureAwait(false);
+        await GetUsersAsync(token).ConfigureAwait(false);
         ArgumentNullException.ThrowIfNull(users);
 
         // Sync cache

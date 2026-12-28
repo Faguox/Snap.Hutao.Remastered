@@ -27,6 +27,7 @@ using Snap.Hutao.Remastered.Web.Hoyolab;
 using Snap.Hutao.Remastered.Web.Hoyolab.Passport;
 using Snap.Hutao.Remastered.Web.Request.Builder;
 using Snap.Hutao.Remastered.Web.Response;
+using System.Diagnostics;
 using System.Net.Http;
 using System.Text;
 using EntityUser = Snap.Hutao.Remastered.Model.Entity.User;
@@ -46,6 +47,7 @@ public sealed partial class UserViewModel : ObservableObject
     private readonly IUserService userService;
     private readonly INetworkRetryCoordinator networkRetryCoordinator;
     private readonly IMessenger messenger;
+    private readonly ILogger<UserViewModel> logger;
 
     private IDisposable? usersRetryRegistration;
 
@@ -274,6 +276,9 @@ public sealed partial class UserViewModel : ObservableObject
     {
         SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Add chinese user", "UserViewModel.Command", [("source", "QR Code")]));
 
+        long flowStart = Stopwatch.GetTimestamp();
+        logger.LogInformation("QR login flow started");
+
         using (IServiceScope scope = serviceProvider.CreateScope())
         {
             using UserQRCodeDialog dialog = await windowedContentDialogFactory.CreateInstanceAsync<UserQRCodeDialog>(scope.ServiceProvider).ConfigureAwait(false);
@@ -281,8 +286,11 @@ public sealed partial class UserViewModel : ObservableObject
 
             if (!isOk)
             {
+                logger.LogInformation("QR login flow cancelled before confirmation after {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(flowStart).TotalMilliseconds);
                 return;
             }
+
+            logger.LogInformation("QR login confirmed in {ElapsedMs:F0} ms; processing SToken", Stopwatch.GetElapsedTime(flowStart).TotalMilliseconds);
 
             Cookie sTokenV2 = Cookie.FromQrLoginResult(qrLoginResult);
             using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(45));
@@ -300,8 +308,16 @@ public sealed partial class UserViewModel : ObservableObject
             }
             catch (OperationCanceledException) when (timeout.IsCancellationRequested)
             {
+                logger.LogWarning("QR login timed out after {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(flowStart).TotalMilliseconds);
                 await taskContext.SwitchToMainThreadAsync();
                 messenger.Send(InfoBarMessage.Warning("获取米游社用户信息超时。请检查网络代理及 HoYoLAB 连接后重试。"));
+                return;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "QR login failed unexpectedly after {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(flowStart).TotalMilliseconds);
+                await taskContext.SwitchToMainThreadAsync();
+                messenger.Send(InfoBarMessage.Error(ex));
                 return;
             }
 
@@ -321,6 +337,10 @@ public sealed partial class UserViewModel : ObservableObject
                 }
             }
 
+            logger.LogInformation(
+                "QR login flow completed in {ElapsedMs:F0} ms with result {Result}",
+                Stopwatch.GetElapsedTime(flowStart).TotalMilliseconds,
+                optionResult);
             HandleUserOptionResult(optionResult, uid);
         }
     }
