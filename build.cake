@@ -330,6 +330,8 @@ Task("Build MSIX")
     .IsDependentOn("Inner Sign")
     .Does(() =>
 {
+    System.IO.Directory.CreateDirectory(outputPath);
+
     var arguments = "arguments";
     if (GitHubActions.IsRunningOnGitHubActions)
     {
