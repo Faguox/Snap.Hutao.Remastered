@@ -3,8 +3,6 @@
 
 using Snap.Hutao.Remastered.Model.Entity;
 using Snap.Hutao.Remastered.Service.Cultivation;
-using Snap.Hutao.Remastered.Service.Yae;
-using Snap.Hutao.Remastered.ViewModel.Game;
 
 namespace Snap.Hutao.Remastered.Service.Inventory;
 
@@ -20,10 +18,6 @@ public sealed class RefreshOptions
 
     public required ICultivationMetadataContext? MetadataContext { get; init; }
 
-    public required IYaeService? YaeService { get; init; }
-
-    public required IViewModelSupportLaunchExecution? ViewModelSupportLaunchExecution { get; init; }
-
     public static RefreshOptions CreateForWebCalculator(CultivateProject project, ICultivationMetadataContext context)
     {
         return new()
@@ -31,20 +25,6 @@ public sealed class RefreshOptions
             Kind = RefreshOptionKind.WebCalculator,
             Project = project,
             MetadataContext = context,
-            YaeService = default,
-            ViewModelSupportLaunchExecution = default,
-        };
-    }
-
-    public static RefreshOptions CreateForEmbeddedYae(CultivateProject project, IYaeService yaeService, IViewModelSupportLaunchExecution viewModel)
-    {
-        return new()
-        {
-            Kind = RefreshOptionKind.EmbeddedYae,
-            Project = project,
-            MetadataContext = default,
-            YaeService = yaeService,
-            ViewModelSupportLaunchExecution = viewModel,
         };
     }
 }

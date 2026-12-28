@@ -18,11 +18,6 @@ using Snap.Hutao.Remastered.Model;
 using Snap.Hutao.Remastered.Service;
 using Snap.Hutao.Remastered.Service.Notification;
 using Snap.Hutao.Remastered.ViewModel.Setting;
-using Snap.Hutao.Remastered.Web.Hoyolab;
-using Snap.Hutao.Remastered.Web.Hutao;
-using Snap.Hutao.Remastered.Web.Hutao.Response;
-using Snap.Hutao.Remastered.Web.Response;
-using System.Collections.ObjectModel;
 using System.Data.Common;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -36,11 +31,9 @@ public sealed partial class GuideViewModel : Abstraction.ViewModel
     private readonly IFileSystemPickerInteraction fileSystemPickerInteraction;
     private readonly IContentDialogFactory contentDialogFactory;
     private readonly IProgressFactory progressFactory;
-    private readonly IServiceProvider serviceProvider;
     private readonly ITaskContext taskContext;
     private readonly IMessenger messenger;
     private readonly IShellLinkInterop shellLinkInterop;
-    private bool guideReady;
 
     [GeneratedConstructor]
     public partial GuideViewModel(IServiceProvider serviceProvider);
@@ -56,13 +49,13 @@ public sealed partial class GuideViewModel : Abstraction.ViewModel
 
     partial void PostConstruct(IServiceProvider serviceProvider)
     {
-        State = GuideNavigation.Normalize((uint)UnsafeLocalSetting.Get(SettingKeys.GuideState, GuideState.Language));
+        State = GuideNavigation.NormalizeResourceStep((uint)UnsafeLocalSetting.Get(SettingKeys.GuideState, GuideState.Language), false);
         ApplyGuideState((GuideState)State);
     }
 
     partial void OnStateChanged(uint value)
     {
-        uint normalized = GuideNavigation.NormalizeResourceStep(value, StaticResourceOptions.PreloadResources);
+        uint normalized = GuideNavigation.NormalizeResourceStep(value, false);
         if (value != normalized)
         {
             State = normalized;
@@ -89,16 +82,7 @@ public sealed partial class GuideViewModel : Abstraction.ViewModel
                 IsDownStreamAgreed = false;
                 (NextOrCompleteButtonText, IsNextOrCompleteButtonEnabled) = (SH.ViewModelGuideActionNext, false);
                 break;
-            case GuideState.StaticResourceBegin:
-                (NextOrCompleteButtonText, IsNextOrCompleteButtonEnabled) = (SH.ViewModelGuideActionStaticResourceBegin, false);
-                if (guideReady && !IsDownloading)
-                {
-                    DownloadStaticResourceAsync().SafeForget();
-                }
-                break;
             case GuideState.Completion:
-                (NextOrCompleteButtonText, IsNextOrCompleteButtonEnabled) = (SH.ViewModelGuideActionComplete, true);
-                break;
             case GuideState.Completed:
                 (NextOrCompleteButtonText, IsNextOrCompleteButtonEnabled) = (SH.ViewModelGuideActionComplete, true);
                 break;
@@ -122,14 +106,6 @@ public sealed partial class GuideViewModel : Abstraction.ViewModel
     public partial RuntimeOptions RuntimeOptions { get; }
 
     public partial AppOptions AppOptions { get; }
-
-    public partial StaticResourceOptions StaticResourceOptions { get; }
-
-    public override void Dispose()
-    {
-        CancelDownload();
-        base.Dispose();
-    }
 
     // TODO: Replace with IObservableProperty
     public NameCultureInfoValue? SelectedCulture
@@ -227,15 +203,6 @@ public sealed partial class GuideViewModel : Abstraction.ViewModel
 
     public bool AgreementUseGrid => CultureOptions.LocaleName.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
 
-    [ObservableProperty]
-    public partial ObservableCollection<DownloadSummary>? DownloadSummaries { get; set; }
-
-    [ObservableProperty]
-    public partial bool IsDownloading { get; set; }
-
-    private CancellationTokenSource? downloadCts;
-    private bool skipDownloadRequested;
-
     private void OnAgreementStateChanged()
     {
         GuideState current = (GuideState)State;
@@ -261,12 +228,13 @@ public sealed partial class GuideViewModel : Abstraction.ViewModel
 
         if (GuideNavigation.IsFinalStep(State))
         {
+            StaticResource.FulfillAll();
             UnsafeLocalSetting.Set(SettingKeys.GuideState, GuideState.Completed);
             AppInstance.Restart(string.Empty);
             return;
         }
 
-        ++State;
+        State = GuideNavigation.NormalizeResourceStep(State + 1, false);
     }
 
     [Command("CreateGameLaunchShortcutCommand")]
@@ -404,115 +372,10 @@ public sealed partial class GuideViewModel : Abstraction.ViewModel
         }
     }
 
-    [Command("SkipDownloadCommand")]
-    private void SkipDownload()
-    {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Skip static resource download", "GuideViewModel.Command"));
-        skipDownloadRequested = true;
-        CancelDownload();
-    }
-
-    [SuppressMessage("", "SH003")]
-    private async Task DownloadStaticResourceAsync()
-    {
-        DownloadSummaries = StaticResourceOptions.PreloadResources ? GetUnfulfilledCategoryCollection(serviceProvider) : [];
-        skipDownloadRequested = false;
-        IsDownloading = true;
-
-        CancellationTokenSource? downloadCtsLocal = null;
-        try
-        {
-            downloadCtsLocal = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken, XamlApplicationLifetime.ShutdownToken);
-            downloadCts = downloadCtsLocal;
-            CancellationToken token = downloadCtsLocal.Token;
-
-            // Pass a collection copy, so that we can remove element in loop
-            await Parallel.ForEachAsync((DownloadSummary[])[.. DownloadSummaries], async (summary, ct) =>
-            {
-                if (await summary.DownloadAndExtractAsync(token).ConfigureAwait(true))
-                {
-                    taskContext.InvokeOnMainThread(() => DownloadSummaries.Remove(summary));
-                }
-            }).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException)
-        {
-            // User skipped, proceed to completion with whatever was downloaded
-        }
-        finally
-        {
-            await taskContext.SwitchToMainThreadAsync();
-            IsDownloading = false;
-
-            // Release the field before disposing: a concurrent Dispose()/SkipDownload() must
-            // either observe a live source or no source. CancelDownload() tolerates the brief
-            // window where a reader still observes the source while it is being disposed.
-            downloadCts = null;
-            downloadCtsLocal?.Dispose();
-        }
-
-        if (XamlApplicationLifetime.Exiting || IsViewUnloaded.Value) return;
-        GuideState nextState = GuideNavigation.StateAfterDownload(skipDownloadRequested, DownloadSummaries.Count);
-        if (nextState is GuideState.StaticResourceSetting)
-        {
-            State = (uint)GuideState.StaticResourceSetting;
-            messenger.Send(InfoBarMessage.Warning(SH.ViewModelGuideResourceDownloadIncomplete));
-            return;
-        }
-
-        // A failed transfer must not mark every archive as downloaded. An
-        // explicit skip is the user's decision to continue without those files.
-        if (skipDownloadRequested) StaticResource.FulfillAll();
-        GuideState completedState = (GuideState)GuideNavigation.NormalizePersistedState((uint)nextState);
-        UnsafeLocalSetting.Set(SettingKeys.GuideState, completedState);
-        //         // No optional material gallery is shown in the mini toolbox. Restart straight into the main window.
-        AppInstance.Restart(string.Empty);
-    }
-
-    private void CancelDownload()
-    {
-        try
-        {
-            downloadCts?.Cancel();
-        }
-        catch (ObjectDisposedException ex)
-        {
-            // The transfer completed and released its source before this cancellation arrived.
-            // Cancel and Dispose are not guaranteed to be safe concurrently.
-            System.Diagnostics.Trace.WriteLine($"Static resource cancellation arrived after completion: {ex.Message}");
-        }
-    }
-
-    private static ObservableCollection<DownloadSummary> GetUnfulfilledCategoryCollection(IServiceProvider serviceProvider)
-    {
-        return StaticResource
-            .GetUnfulfilledCategorySet()
-            .Select(category => new DownloadSummary(serviceProvider, category))
-            .ToObservableCollection();
-    }
-
     protected override async ValueTask<bool> LoadOverrideAsync(CancellationToken token)
     {
         await taskContext.SwitchToMainThreadAsync();
-        guideReady = true;
         ApplyGuideState((GuideState)State);
-
-        if (!StaticResourceOptions.PreloadResources)
-        {
-            return true;
-        }
-
-        using (IServiceScope scope = serviceProvider.CreateScope())
-        {
-            HutaoInfrastructureClient hutaoInfrastructureClient = scope.ServiceProvider.GetRequiredService<HutaoInfrastructureClient>();
-            HutaoResponse<StaticResourceSizeInformation> response = await hutaoInfrastructureClient.GetStaticSizeAsync(token).ConfigureAwait(false);
-            if (ResponseValidator.TryValidate(response, scope.ServiceProvider, out StaticResourceSizeInformation? sizeInformation))
-            {
-                await taskContext.SwitchToMainThreadAsync();
-                StaticResourceOptions.SizeInformation = sizeInformation;
-            }
-
-            return true;
-        }
+        return true;
     }
 }

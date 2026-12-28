@@ -69,6 +69,5 @@
     <PackageVersion Include="WinUI.Composition.Hlsl" Version="1.4.0" />
     <PackageVersion Include="WinUI.LiquidGlass" Version="1.4.0" />
     <PackageVersion Include="WinUIEssential.WinUI3" Version="1.9.7" />
-    <PackageVersion Include="Yae.Lib" Version="5.6.1" />
   </ItemGroup>
 </Project>

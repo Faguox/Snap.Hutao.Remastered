@@ -89,18 +89,18 @@ public sealed class ImageResourceBundleTest
     }
 
     [TestMethod]
-    public void OnlyBuildWithoutSnapshotPreloadsArchives()
+    public void ToolboxNeverPreloadsRemoteStaticArchives()
     {
-        Assert.IsTrue(GuideNavigation.ShouldPreloadResources(false));
+        Assert.IsFalse(GuideNavigation.ShouldPreloadResources(false));
         Assert.IsFalse(GuideNavigation.ShouldPreloadResources(true));
     }
 
     [TestMethod]
     public void ResourceStepsAreSkippedWithoutChangingOtherGuideSteps()
     {
-        Assert.AreEqual((uint)GuideState.Material, GuideNavigation.NormalizeResourceStep((uint)GuideState.StaticResourceSetting, false));
-        Assert.AreEqual((uint)GuideState.Material, GuideNavigation.NormalizeResourceStep((uint)GuideState.StaticResourceBegin, false));
-        Assert.AreEqual((uint)GuideState.StaticResourceSetting, GuideNavigation.NormalizeResourceStep((uint)GuideState.StaticResourceSetting, true));
+        Assert.AreEqual((uint)GuideState.Completion, GuideNavigation.NormalizeResourceStep((uint)GuideState.StaticResourceSetting, false));
+        Assert.AreEqual((uint)GuideState.Completion, GuideNavigation.NormalizeResourceStep((uint)GuideState.StaticResourceBegin, false));
+        Assert.AreEqual((uint)GuideState.Completion, GuideNavigation.NormalizeResourceStep((uint)GuideState.StaticResourceSetting, true));
         Assert.AreEqual((uint)GuideState.Document, GuideNavigation.NormalizeResourceStep((uint)GuideState.Document, false));
         Assert.AreEqual((uint)GuideState.Completed, GuideNavigation.NormalizeResourceStep((uint)GuideState.Completed, false));
     }

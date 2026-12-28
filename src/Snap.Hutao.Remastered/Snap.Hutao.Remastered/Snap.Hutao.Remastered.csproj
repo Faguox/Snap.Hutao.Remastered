@@ -181,7 +181,6 @@
     <Content Include="Resource\GuideLocalization\crowdin-symbol-cWhite-64.png" />
     <Content Include="Resource\GuideLocalization\DGP-v3-white-64.png" />
     <Content Include="Resource\GuideLocalization\Gemini-64.png" />
-    <Content Include="Resource\GuideStaticResourceQualityComparison.png" />
     <Content Include="Resource\HutaoIconSourceTransparentBackgroundGradient1.png" />
     <Content Include="Resource\Icon\Icon_Common_Cook.png" />
     <Content Include="Resource\Icon\Icon_Good_Cook.png" />
@@ -253,25 +252,8 @@
     <Content Include="Resource\ItemIcon\UI_QUALITY_PURPLE.png" />
     <Content Include="Resource\ItemIcon\UI_QUALITY_RED.png" />
     <Content Include="Resource\ItemIcon\UI_QUALITY_WHITE.png" />
-    <Content Include="Resource\Navigation\Achievement.png" />
-    <Content Include="Resource\Navigation\Announcement.png" />
-    <Content Include="Resource\Navigation\AvatarProperty.png" />
-    <Content Include="Resource\Navigation\Backpack.png" />
-    <Content Include="Resource\Navigation\CheckIn.png" />
-    <Content Include="Resource\Navigation\Cultivation.png" />
-    <Content Include="Resource\Navigation\DailyNote.png" />
-    <Content Include="Resource\Navigation\Database.png" />
-    <Content Include="Resource\Navigation\Documentation.png" />
-    <Content Include="Resource\Navigation\Feedback.png" />
     <Content Include="Resource\Navigation\GachaLog.png" />
-    <Content Include="Resource\Navigation\HardChallenge.png" />
     <Content Include="Resource\Navigation\LaunchGame.png" />
-    <Content Include="Resource\Navigation\Passport.png" />
-    <Content Include="Resource\Navigation\RoleCombat.png" />
-    <Content Include="Resource\Navigation\SpiralAbyss.png" />
-    <Content Include="Resource\Navigation\WikiAvatar.png" />
-    <Content Include="Resource\Navigation\WikiMonster.png" />
-    <Content Include="Resource\Navigation\WikiWeapon.png" />
     <Content Include="Resource\ThirdParty\Apple.png" />
     <Content Include="Resource\ThirdParty\Facebook.png" />
     <Content Include="Resource\ThirdParty\Google.png" />
@@ -363,10 +345,6 @@
     <PackageReference Include="WinUI.Composition.Hlsl" />
     <PackageReference Include="WinUI.LiquidGlass" />
     <PackageReference Include="WinUIEssential.WinUI3" />
-    <PackageReference Include="Yae.Lib" Publish="true">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
   </ItemGroup>
 
   <!-- Defining the "Msix" ProjectCapability here allows the Single-project MSIX Packaging
@@ -384,8 +362,8 @@
        reference resolution because MSBuild may have evaluated the globs earlier. -->
   <Target Name="RefreshDatabaseArtifacts" AfterTargets="ResolveReferences" BeforeTargets="PrepareResourceNames;MarkupCompilePass1;CoreCompile" DependsOnTargets="ResolveProjectReferences" Condition="'$(DesignTimeBuild)' != 'true'">
     <ItemGroup>
-      <Compile Remove="Model/Entity/Database/Compiled/**/*.cs;Core/Database/Schema/DatabaseMigrations.g.cs" />
-      <Compile Include="Model/Entity/Database/Compiled/**/*.cs;Core/Database/Schema/DatabaseMigrations.g.cs" />
+      <Compile Remove="Model\Entity\Database\Compiled\**\*.cs;Model/Entity/Database/Compiled/**/*.cs;Core\Database\Schema\DatabaseMigrations.g.cs;Core/Database/Schema/DatabaseMigrations.g.cs" />
+      <Compile Include="Model\Entity\Database\Compiled\**\*.cs;Core\Database\Schema\DatabaseMigrations.g.cs" />
       <_DatabaseSchemaSql Include="Core/Database/Schema/*.sql" />
       <EmbeddedResource Include="@(_DatabaseSchemaSql)" LogicalName="Hutao.Database.Schema.%(_DatabaseSchemaSql.Filename)%(_DatabaseSchemaSql.Extension)" />
     </ItemGroup>

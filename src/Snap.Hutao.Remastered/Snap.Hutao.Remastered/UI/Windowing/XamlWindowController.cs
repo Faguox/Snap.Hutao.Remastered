@@ -25,7 +25,6 @@ using Windows.Foundation;
 using Windows.Graphics;
 using Windows.UI;
 using WinRT;
-using WinRT.Interop;
 using AppWindowTitleBar = Microsoft.UI.Windowing.AppWindowTitleBar;
 
 namespace Snap.Hutao.Remastered.UI.Windowing;

@@ -65,7 +65,7 @@
                                 <TextBlock
                                     x:Name="KeyboardAcceleratorTextBlock"
                                     Grid.Column="2"
-                                    MinWidth="{x:Bind TemplateSettings.KeyboardAcceleratorTextMinWidth, Mode=OneWay}"
+                                    MinWidth="{x:Bind TemplateSettings.KeyboardAcceleratorTextMinWidth, Mode=OneTime}"
                                     Margin="24,4,0,0"
                                     HorizontalAlignment="Right"
                                     VerticalAlignment="{TemplateBinding VerticalContentAlignment}"

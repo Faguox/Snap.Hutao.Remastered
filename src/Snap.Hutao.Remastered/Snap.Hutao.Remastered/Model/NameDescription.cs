@@ -2,7 +2,6 @@
 // Licensed under the MIT license.
 
 using CommunityToolkit.Mvvm.ComponentModel;
-using ProtoBuf;
 
 namespace Snap.Hutao.Remastered.Model;
 

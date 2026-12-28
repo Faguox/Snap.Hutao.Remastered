@@ -27,7 +27,6 @@
                 <VerticalCardResources xmlns="using:Snap.Hutao.Remastered.UI.Xaml.Control.Card"/>
                 <ResourceDictionary Source="ms-appx:///UI/Xaml/Control/Effect/TextMorphEffect.xaml"/>
                 <ResourceDictionary Source="ms-appx:///UI/Xaml/Control/Image/CachedImage.xaml"/>
-                <ItemFlyoutContentResources xmlns="using:Snap.Hutao.Remastered.UI.Xaml.Control"/>
                 <ResourceDictionary Source="ms-appx:///UI/Xaml/Control/Panel/DataTable/DataColumn.xaml"/>
                 <ResourceDictionary Source="ms-appx:///UI/Xaml/Control/TextBlock/LinkPresenter.xaml"/>
                 <ResourceDictionary Source="ms-appx:///UI/Xaml/Control/TextBlock/RateDeltaTextBlock.xaml"/>

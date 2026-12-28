@@ -1,7 +1,6 @@
 // Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
-using System;
 using System.Linq;
 
 namespace Snap.Hutao.Remastered.Core.LifeCycle.InterProcess;

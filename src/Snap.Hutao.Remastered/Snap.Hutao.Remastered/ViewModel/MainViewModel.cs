@@ -2,7 +2,6 @@
 // Licensed under the MIT license.
 
 using Snap.Hutao.Remastered.Core;
-using Snap.Hutao.Remastered.Service;
 
 namespace Snap.Hutao.Remastered.ViewModel;
 

@@ -13,15 +13,19 @@ public sealed partial class InfoBarDelayCloseBehavior : global::Microsoft.Xaml.I
 
     protected override void OnAssociatedObjectLoaded()
     {
-        if (XamlApplicationLifetime.Exiting) return;
+        if (XamlApplicationLifetime.Exiting || AssociatedObject is not { } infoBar)
+        {
+            return;
+        }
+
         userCloseTokenSource?.Cancel();
         userCloseTokenSource?.Dispose();
         userCloseTokenSource = new();
-        AssociatedObject.Closed -= OnInfoBarClosed;
-        AssociatedObject.Closed += OnInfoBarClosed;
+        infoBar.Closed -= OnInfoBarClosed;
+        infoBar.Closed += OnInfoBarClosed;
         if (MilliSecondsDelay > 0)
         {
-            PrivateDelayAsync(AssociatedObject, userCloseTokenSource.Token).SafeForget();
+            PrivateDelayAsync(infoBar, userCloseTokenSource.Token).SafeForget();
         }
     }
 
@@ -30,7 +34,11 @@ public sealed partial class InfoBarDelayCloseBehavior : global::Microsoft.Xaml.I
         userCloseTokenSource?.Cancel();
         userCloseTokenSource?.Dispose();
         userCloseTokenSource = null;
-        AssociatedObject.Closed -= OnInfoBarClosed;
+        if (AssociatedObject is { } infoBar)
+        {
+            infoBar.Closed -= OnInfoBarClosed;
+        }
+
         base.OnAssociatedObjectUnloaded();
     }
 
@@ -58,6 +66,6 @@ public sealed partial class InfoBarDelayCloseBehavior : global::Microsoft.Xaml.I
             userCloseTokenSource?.Cancel();
         }
 
-        AssociatedObject.Closed -= OnInfoBarClosed;
+        infoBar.Closed -= OnInfoBarClosed;
     }
 }
