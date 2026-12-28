@@ -15,6 +15,7 @@ namespace Snap.Hutao.Remastered.ViewModel.Setting;
 [BindableCustomPropertyProvider]
 public sealed partial class SettingGameViewModel : Abstraction.ViewModel
 {
+    private readonly IAutoSignInService autoSignInService;
     private readonly LaunchOptions launchOptions;
     private readonly IMessenger messenger;
 
@@ -46,12 +47,16 @@ public sealed partial class SettingGameViewModel : Abstraction.ViewModel
 
     public bool AutoSignInEnabled
     {
-        get => LocalSetting.Get(SettingKeys.AutoSignInEnabled, true);
+        get => autoSignInService.IsEnabled;
         set
         {
-            if (AutoSignInEnabled == value) return;
-            LocalSetting.Set(SettingKeys.AutoSignInEnabled, value);
+            if (autoSignInService.IsEnabled == value) return;
+            autoSignInService.IsEnabled = value;
             OnPropertyChanged(nameof(AutoSignInEnabled));
+            if (value)
+            {
+                autoSignInService.RunForAllUsersAsync(XamlApplicationLifetime.ShutdownToken).SafeForget();
+            }
         }
     }
 

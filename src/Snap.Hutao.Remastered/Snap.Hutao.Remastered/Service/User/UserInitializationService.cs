@@ -376,7 +376,7 @@ public sealed partial class UserInitializationService : IUserInitializationServi
 
             try
             {
-                UserAndUid userAndUid = UserAndUid.From(user.Entity, gameRole.GameUid);
+                UserAndUid userAndUid = UserAndUid.From(user.Entity, gameRole);
                 await autoSignInService.InitializeAsync(userAndUid, XamlApplicationLifetime.ShutdownToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)

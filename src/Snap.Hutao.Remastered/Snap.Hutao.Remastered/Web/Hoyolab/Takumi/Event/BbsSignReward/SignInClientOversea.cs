@@ -25,11 +25,16 @@ public sealed partial class SignInClientOversea : ISignInClient
     [GeneratedConstructor]
     public partial SignInClientOversea(IServiceProvider serviceProvider, HttpClient httpClient);
 
+    private const string OverseaSignOrigin = "https://act.hoyolab.com";
+    private const string OverseaSignReferer = "https://act.hoyolab.com/";
+
     public async ValueTask<Response<SignInRewardInfo>> GetInfoAsync(UserAndUid userAndUid, CancellationToken token = default)
     {
         HttpRequestMessageBuilder builder = httpRequestMessageBuilderFactory.Create()
             .SetRequestUri(apiEndpoints.LunaSolInfo(userAndUid.Uid, cultureOptions.LanguageCode))
-            .SetUserCookieAndFpHeader(userAndUid, CookieType.CookieToken)
+            .SetUserCookieAndFpHeader(userAndUid, CookieType.Cookie)
+            .SetHeader("Origin", OverseaSignOrigin)
+            .SetReferer(OverseaSignReferer)
             .Get();
 
         Response<SignInRewardInfo>? resp = await builder
@@ -43,7 +48,9 @@ public sealed partial class SignInClientOversea : ISignInClient
     {
         HttpRequestMessageBuilder builder = httpRequestMessageBuilderFactory.Create()
             .SetRequestUri(apiEndpoints.LunaSolHome(cultureOptions.LanguageCode))
-            .SetUserCookieAndFpHeader(user, CookieType.CookieToken)
+            .SetUserCookieAndFpHeader(user, CookieType.Cookie)
+            .SetHeader("Origin", OverseaSignOrigin)
+            .SetReferer(OverseaSignReferer)
             .Get();
 
         Response<Reward>? resp = await builder
@@ -57,12 +64,20 @@ public sealed partial class SignInClientOversea : ISignInClient
     {
         HttpRequestMessageBuilder builder = httpRequestMessageBuilderFactory.Create()
             .SetRequestUri(apiEndpoints.LunaSolSign())
-            .SetUserCookieAndFpHeader(userAndUid, CookieType.CookieToken)
+            .SetUserCookieAndFpHeader(userAndUid, CookieType.Cookie)
+            .SetHeader("Origin", OverseaSignOrigin)
+            .SetReferer(OverseaSignReferer)
             .PostJson(new SignInData(apiEndpoints, userAndUid.Uid));
 
         Response<SignInResult>? resp = await builder
             .SendAsync<Response<SignInResult>>(httpClient, token)
             .ConfigureAwait(false);
+
+        if (resp is { ReturnCode: 0, Data: { IsRiskBlocked: true } risk })
+        {
+            resp.ReturnCode = risk.RiskCode != 0 ? risk.RiskCode : -1;
+            resp.Message = SH.ServiceSignInRiskVerificationFailed;
+        }
 
         return Response.Response.DefaultIfNull(resp);
     }
@@ -71,7 +86,9 @@ public sealed partial class SignInClientOversea : ISignInClient
     {
         HttpRequestMessageBuilder builder = httpRequestMessageBuilderFactory.Create()
             .SetRequestUri(apiEndpoints.LunaSolResignInfo(userAndUid.Uid, cultureOptions.LanguageCode))
-            .SetUserCookieAndFpHeader(userAndUid, CookieType.CookieToken)
+            .SetUserCookieAndFpHeader(userAndUid, CookieType.Cookie)
+            .SetHeader("Origin", OverseaSignOrigin)
+            .SetReferer(OverseaSignReferer)
             .Get();
 
         Response<SignInRewardReSignInfo>? resp = await builder
@@ -85,12 +102,20 @@ public sealed partial class SignInClientOversea : ISignInClient
     {
         HttpRequestMessageBuilder builder = httpRequestMessageBuilderFactory.Create()
             .SetRequestUri(apiEndpoints.LunaSolReSign(cultureOptions.LanguageCode))
-            .SetUserCookieAndFpHeader(userAndUid, CookieType.CookieToken)
+            .SetUserCookieAndFpHeader(userAndUid, CookieType.Cookie)
+            .SetHeader("Origin", OverseaSignOrigin)
+            .SetReferer(OverseaSignReferer)
             .PostJson(new SignInData(apiEndpoints, userAndUid.Uid));
 
         Response<SignInResult>? resp = await builder
             .SendAsync<Response<SignInResult>>(httpClient, token)
             .ConfigureAwait(false);
+
+        if (resp is { ReturnCode: 0, Data: { IsRiskBlocked: true } risk })
+        {
+            resp.ReturnCode = risk.RiskCode != 0 ? risk.RiskCode : -1;
+            resp.Message = SH.ServiceSignInRiskVerificationFailed;
+        }
 
         return Response.Response.DefaultIfNull(resp);
     }

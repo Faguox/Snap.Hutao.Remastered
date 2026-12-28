@@ -607,6 +607,51 @@
                                                         SelectedItem="{x:Bind DataContext.UserViewModel.Users.CurrentItem.UserGameRoles.CurrentItem, Mode=TwoWay}"/>
                                                 </shuxc:SizeRestrictedContentControl>
                                             </Grid>
+                                            <Grid
+                                                Padding="0,10,0,0"
+                                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                BorderThickness="0,1,0,0"
+                                                ColumnSpacing="8"
+                                                Visibility="{x:Bind DataContext.HasCurrentHoyolabGameRoles, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <FontIcon
+                                                    Grid.Column="0"
+                                                    VerticalAlignment="Center"
+                                                    FontSize="16"
+                                                    Glyph="&#xE787;"/>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                                    <TextBlock Style="{StaticResource BaseTextBlockStyle}" Text="米游社每日签到"/>
+                                                    <TextBlock
+                                                        Opacity="0.8"
+                                                        Style="{ThemeResource CaptionTextBlockStyle}"
+                                                        Text="{x:Bind DataContext.SignInStatusText, Mode=OneWay}"
+                                                        TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
+                                                    <Button
+                                                        Command="{x:Bind DataContext.ClaimSignInCommand, Mode=OneWay}"
+                                                        Content="{x:Bind DataContext.SignInButtonText, Mode=OneWay}"
+                                                        IsEnabled="{x:Bind DataContext.CanClaimSignIn, Mode=OneWay}"
+                                                        Style="{ThemeResource AccentButtonStyle}"/>
+                                                    <Button
+                                                        Command="{x:Bind DataContext.OpenSignInWebPageCommand, Mode=OneWay}"
+                                                        Content="网页签到"
+                                                        ToolTipService.ToolTip="打开内置米游社官方签到页（可用于手动验证或补签）"/>
+                                                    <Button
+                                                        Width="32"
+                                                        Height="32"
+                                                        Padding="0"
+                                                        Command="{x:Bind DataContext.RefreshSignInStatusCommand, Mode=OneWay}"
+                                                        IsEnabled="{x:Bind DataContext.IsSignInBusy, Converter={StaticResource BoolNegationConverter}, Mode=OneWay}"
+                                                        ToolTipService.ToolTip="从米游社服务端重新校验今日签到状态">
+                                                        <FontIcon FontSize="12" Glyph="&#xE72C;"/>
+                                                    </Button>
+                                                </StackPanel>
+                                            </Grid>
                                         </StackPanel>
                                     </Border>
                                     <Border Style="{StaticResource BorderCardStyle}" Visibility="{x:Bind DataContext.HasHoyolabUsers, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">

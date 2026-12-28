@@ -29,6 +29,7 @@ using Snap.Hutao.Remastered.Service.Game.Scheme;
 using Snap.Hutao.Remastered.Service.Hutao;
 using Snap.Hutao.Remastered.Service.Navigation;
 using Snap.Hutao.Remastered.Service.Notification;
+using Snap.Hutao.Remastered.Service.SignIn;
 using Snap.Hutao.Remastered.Service.User;
 using Snap.Hutao.Remastered.UI.Input.LowLevel;
 using Snap.Hutao.Remastered.UI.Xaml.Data;
@@ -50,12 +51,14 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     IViewModelSupportLaunchExecution,
     INavigationRecipient,
     IRecipient<UserAndUidChangedMessage>,
-    IRecipient<UserRemovedMessage>
+    IRecipient<UserRemovedMessage>,
+    IRecipient<SignInStatusChangedMessage>
 {
     private readonly IGameLocatorFactory gameLocatorFactory;
     private readonly IServiceProvider serviceProvider;
     private readonly IGameService gameService;
     private readonly IUserService userService;
+    private readonly ISignInService signInService;
     private readonly UserViewModel userViewModel;
     private readonly ITaskContext taskContext;
     private readonly IMessenger messenger;
@@ -68,6 +71,8 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
 
     private bool isHoyolabAccountSubscribed;
     private AdvancedDbCollectionView<BindingUser, EntityUser>? observedHoyolabUsers;
+    private string? lastQueriedSignInKey;
+    private CancellationTokenSource? signInQueryCts;
 
     [GeneratedConstructor]
     public partial LaunchGameViewModel(IServiceProvider serviceProvider);
@@ -103,6 +108,18 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
 
     [ObservableProperty]
     public partial string CurrentHoyolabAccountStatus { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string SignInStatusText { get; private set; } = "正在等待账号信息…";
+
+    [ObservableProperty]
+    public partial string SignInButtonText { get; private set; } = "立即签到";
+
+    [ObservableProperty]
+    public partial bool CanClaimSignIn { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsSignInBusy { get; private set; }
 
     public ImmutableArray<LaunchScheme> KnownSchemes
     {
@@ -277,6 +294,20 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
         ScheduleHoyolabAccountSummaryRefresh();
     }
 
+    public void Receive(SignInStatusChangedMessage message)
+    {
+        taskContext.BeginInvokeOnMainThread(() =>
+        {
+            if (userViewModel.Users?.CurrentItem is { } currentUser
+                && currentUser.Entity.InnerId == message.UserAndUid.User.InnerId
+                && currentUser.UserGameRoles?.CurrentItem is { } role
+                && string.Equals(role.GameUid, message.UserAndUid.Uid.Value, StringComparison.Ordinal))
+            {
+                ApplySignInStatusOnMainThread(message.Status);
+            }
+        });
+    }
+
     private async Task EnsureHoyolabAccountSubscriptionsAsync()
     {
         await taskContext.SwitchToMainThreadAsync();
@@ -368,6 +399,7 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
             CurrentHoyolabAccountStatus = LaunchOptions.UsingHoyolabAccount.Value
                 ? "已开启米游社用户登录，但当前没有已登录的账号。"
                 : string.Empty;
+            ResetSignInStatusOnMainThread("请先登录米游社账号");
             return;
         }
 
@@ -378,15 +410,93 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
         if (currentUser.UserGameRoles?.CurrentItem is { } role)
         {
             CurrentHoyolabAccountDetail = $"通行证 UID: {bbsUid} · 当前角色: {role.Nickname}（UID {role.GameUid} · {role.Description}）";
+            string signInKey = $"{currentUser.Entity.InnerId:N}:{role.GameUid}";
+            if (!string.Equals(lastQueriedSignInKey, signInKey, StringComparison.Ordinal))
+            {
+                lastQueriedSignInKey = signInKey;
+                QuerySignInStatusAsync(UserAndUid.From(currentUser.Entity, role)).SafeForget();
+            }
         }
         else
         {
             CurrentHoyolabAccountDetail = $"通行证 UID: {bbsUid} · 共保存 {userCount} 个账号";
+            ResetSignInStatusOnMainThread("当前账号尚未加载游戏角色");
         }
 
         CurrentHoyolabAccountStatus = LaunchOptions.UsingHoyolabAccount.Value
             ? "启动游戏时将使用此账号自动登录"
             : "已选中账号；开启上方「使用 米游社 / HoYoLAB 用户登录」后将使用此账号启动";
+    }
+
+    private void ResetSignInStatusOnMainThread(string statusText)
+    {
+        lastQueriedSignInKey = null;
+        signInQueryCts?.Cancel();
+        signInQueryCts?.Dispose();
+        signInQueryCts = null;
+        IsSignInBusy = false;
+        CanClaimSignIn = false;
+        SignInButtonText = "立即签到";
+        SignInStatusText = statusText;
+    }
+
+    private async Task QuerySignInStatusAsync(UserAndUid userAndUid)
+    {
+        signInQueryCts?.Cancel();
+        signInQueryCts?.Dispose();
+        CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+        signInQueryCts = cts;
+
+        await taskContext.SwitchToMainThreadAsync();
+        IsSignInBusy = true;
+        CanClaimSignIn = false;
+        SignInStatusText = "正在向米游社服务端查询今日签到状态…";
+
+        try
+        {
+            SignInStatus status = await signInService.GetSignInStatusAsync(userAndUid, cts.Token).ConfigureAwait(false);
+            if (cts.Token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            await taskContext.SwitchToMainThreadAsync();
+            ApplySignInStatusOnMainThread(status);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            await taskContext.SwitchToMainThreadAsync();
+            IsSignInBusy = false;
+            CanClaimSignIn = true;
+            SignInButtonText = "立即签到";
+            SignInStatusText = $"查询签到状态失败：{ex.Message}";
+        }
+    }
+
+    private void ApplySignInStatusOnMainThread(SignInStatus status)
+    {
+        IsSignInBusy = false;
+        if (status.IsSignedIn)
+        {
+            CanClaimSignIn = false;
+            SignInButtonText = "今日已签到";
+            SignInStatusText = status.Message;
+        }
+        else if (status.IsRequestSucceeded)
+        {
+            CanClaimSignIn = true;
+            SignInButtonText = "立即签到";
+            SignInStatusText = status.Message;
+        }
+        else
+        {
+            CanClaimSignIn = true;
+            SignInButtonText = "重试签到";
+            SignInStatusText = string.IsNullOrWhiteSpace(status.Message) ? "未能确认签到状态，可点击重试或使用网页签到" : status.Message;
+        }
     }
 
     private async Task LoadPresetConfigsAsync()
@@ -750,6 +860,83 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
 
         await userViewModel.RemoveUserFromLaunchPageAsync(user).ConfigureAwait(false);
         ScheduleHoyolabAccountSummaryRefresh();
+    }
+
+    [Command("ClaimSignInCommand")]
+    private async Task ClaimSignInAsync()
+    {
+        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Claim MiHoYo daily sign-in", "LaunchGameViewModel.Command"));
+
+        if (await userService.GetCurrentUserAndUidAsync().ConfigureAwait(false) is not { } userAndUid)
+        {
+            messenger.Send(InfoBarMessage.Warning(SH.MustSelectUserAndUid));
+            return;
+        }
+
+        await taskContext.SwitchToMainThreadAsync();
+        IsSignInBusy = true;
+        CanClaimSignIn = false;
+        SignInButtonText = "签到中…";
+        SignInStatusText = "正在请求米游社签到并向服务端核验结果…";
+
+        try
+        {
+            SignInStatus status = await signInService
+                .ClaimSignInRewardDetailedAsync(
+                    userAndUid,
+                    fallbackToWebView2: true,
+                    showNotification: true,
+                    showAlreadySignedNotification: true,
+                    token: CancellationToken)
+                .ConfigureAwait(false);
+
+            await taskContext.SwitchToMainThreadAsync();
+            ApplySignInStatusOnMainThread(status);
+        }
+        catch (OperationCanceledException)
+        {
+            await taskContext.SwitchToMainThreadAsync();
+            IsSignInBusy = false;
+            CanClaimSignIn = true;
+            SignInButtonText = "立即签到";
+        }
+        catch (Exception ex)
+        {
+            await taskContext.SwitchToMainThreadAsync();
+            IsSignInBusy = false;
+            CanClaimSignIn = true;
+            SignInButtonText = "重试签到";
+            SignInStatusText = $"签到异常：{ex.Message}";
+            messenger.Send(InfoBarMessage.Error(ex));
+        }
+    }
+
+    [Command("RefreshSignInStatusCommand")]
+    private async Task RefreshSignInStatusAsync()
+    {
+        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Refresh MiHoYo daily sign-in status", "LaunchGameViewModel.Command"));
+
+        if (await userService.GetCurrentUserAndUidAsync().ConfigureAwait(false) is not { } userAndUid)
+        {
+            messenger.Send(InfoBarMessage.Warning(SH.MustSelectUserAndUid));
+            return;
+        }
+
+        await QuerySignInStatusAsync(userAndUid).ConfigureAwait(false);
+    }
+
+    [Command("OpenSignInWebPageCommand")]
+    private async Task OpenSignInWebPageAsync()
+    {
+        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Open MiHoYo sign-in web page", "LaunchGameViewModel.Command"));
+
+        if (await userService.GetCurrentUserAndUidAsync().ConfigureAwait(false) is null)
+        {
+            messenger.Send(InfoBarMessage.Warning(SH.MustSelectUserAndUid));
+            return;
+        }
+
+        await signInService.OpenWebView2SignInAsync().ConfigureAwait(false);
     }
 
     [Command("DetectGameAccountCommand")]
