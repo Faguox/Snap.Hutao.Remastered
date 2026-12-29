@@ -211,4 +211,7 @@ public static class SettingKeys
     public const string MetadataSource                          = "Snap::Hutao::Metadata::Source";
     
     public const string MetadataBundlePath                      = "Snap::Hutao::Metadata::BundlePath";
+
+    // Home
+    public const string HomePortraitPath                        = "Snap::Hutao::Home::PortraitPath";
 }

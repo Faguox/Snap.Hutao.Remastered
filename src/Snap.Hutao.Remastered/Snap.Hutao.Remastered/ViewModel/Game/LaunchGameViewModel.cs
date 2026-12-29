@@ -19,7 +19,6 @@ using Snap.Hutao.Remastered.Service.Game;
 using Snap.Hutao.Remastered.Service.Game.AdvancedStart;
 using Snap.Hutao.Remastered.Service.Game.AdvancedStart.Model;
 using Snap.Hutao.Remastered.Service.Game.FileSystem;
-using Snap.Hutao.Remastered.Service.Game.Launching.Invoker;
 using Snap.Hutao.Remastered.Service.Game.Locator;
 using Snap.Hutao.Remastered.Service.Game.Package;
 using Snap.Hutao.Remastered.Service.Game.PathAbstraction;
@@ -70,7 +69,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
 
     private bool isHoyolabAccountSubscribed;
     private AdvancedDbCollectionView<BindingUser, EntityUser>? observedHoyolabUsers;
-    private string? lastQueriedSignInKey;
     private CancellationTokenSource? signInQueryCts;
 
     [GeneratedConstructor]
@@ -409,11 +407,16 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
         if (currentUser.UserGameRoles?.CurrentItem is { } role)
         {
             CurrentHoyolabAccountDetail = $"通行证 UID: {bbsUid} · 当前角色: {role.Nickname}（UID {role.GameUid} · {role.Description}）";
-            string signInKey = $"{currentUser.Entity.InnerId:N}:{role.GameUid}";
-            if (!string.Equals(lastQueriedSignInKey, signInKey, StringComparison.Ordinal))
+            if (signInService.TryGetCachedStatus(role.GameUid, out SignInStatus? cachedStatus))
             {
-                lastQueriedSignInKey = signInKey;
-                QuerySignInStatusAsync(UserAndUid.From(currentUser.Entity, role)).SafeForget();
+                ApplySignInStatusOnMainThread(cachedStatus);
+            }
+            else
+            {
+                IsSignInBusy = false;
+                CanClaimSignIn = true;
+                SignInButtonText = "立即签到";
+                SignInStatusText = "离线未校验（点击右侧刷新或立即签到）";
             }
         }
         else
@@ -429,7 +432,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
 
     private void ResetSignInStatusOnMainThread(string statusText)
     {
-        lastQueriedSignInKey = null;
         signInQueryCts?.Cancel();
         signInQueryCts?.Dispose();
         signInQueryCts = null;
@@ -1017,73 +1019,19 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
         }
     }
 
-    private int isLaunchingGameProcess;
-    private int isKillingGameProcess;
-
     [Command("KillGameProcessCommand")]
     private async Task KillGameProcess()
     {
-        if (!LaunchOptions.CanKillGameProcess.Value)
-        {
-            return;
-        }
-
-        await GameLifeCycle.TryKillGameProcessAsync(taskContext, allowElevationFallback: true).ConfigureAwait(false);
+        await Shared.TryKillGameProcessAsync().ConfigureAwait(false);
     }
 
     [Command("LaunchOrKillGameProcessCommand")]
     private void LaunchOrKillGameProcess()
     {
-        // Keep the unified button enabled while the game process runs: awaiting LaunchAsync
-        // inside an AsyncRelayCommand would hold CanExecute() == false until the game exits,
-        // graying out the "结束游戏" button for the entire session.
-        if (LaunchOptions.IsGameRunning.Value)
-        {
-            if (!LaunchOptions.CanKillGameProcess.Value)
-            {
-                messenger.Send(InfoBarMessage.Warning("当前权限不足，无法结束游戏进程。请以管理员身份运行工具箱后重试。"));
-                return;
-            }
-
-            if (Interlocked.CompareExchange(ref isKillingGameProcess, 1, 0) is not 0)
-            {
-                return;
-            }
-
-            KillGameProcessFromUnifiedButtonAsync().SafeForget();
-            return;
-        }
-
-        if (AbstractLaunchExecutionInvoker.Invoking() || Interlocked.CompareExchange(ref isLaunchingGameProcess, 1, 0) is not 0)
-        {
-            return;
-        }
-
-        LaunchFromUnifiedButtonAsync().SafeForget();
-    }
-
-    private async Task LaunchFromUnifiedButtonAsync()
-    {
-        try
-        {
-            await LaunchAsync().ConfigureAwait(false);
-        }
-        finally
-        {
-            Volatile.Write(ref isLaunchingGameProcess, 0);
-        }
-    }
-
-    private async Task KillGameProcessFromUnifiedButtonAsync()
-    {
-        try
-        {
-            await KillGameProcess().ConfigureAwait(false);
-        }
-        finally
-        {
-            Volatile.Write(ref isKillingGameProcess, 0);
-        }
+        Shared.LaunchOrKillGameProcess(
+            this,
+            userAndUidProvider: () => userService.GetCurrentUserAndUidAsync(),
+            afterLaunchAsync: RemoveConvertedCompatSchemeAsync);
     }
 
     [Command("LaunchAdvancedCommand")]

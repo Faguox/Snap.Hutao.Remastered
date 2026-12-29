@@ -6,13 +6,53 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:mxi="using:Microsoft.Xaml.Interactivity"
     xmlns:shuxb="using:Snap.Hutao.Remastered.UI.Xaml.Behavior"
-    xmlns:shuxc="using:Snap.Hutao.Remastered.UI.Xaml.Control"
-    xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
     xmlns:shuxv="using:Snap.Hutao.Remastered.UI.Xaml.View"
-    xmlns:shuxvp="using:Snap.Hutao.Remastered.UI.Xaml.View.Page"
+    xmlns:shvh="using:Snap.Hutao.Remastered.ViewModel.Home"
     xmlns:shvm="using:Snap.Hutao.Remastered.ViewModel"
     d:DataContext="{d:DesignInstance Type=shvm:MainViewModel}"
     mc:Ignorable="d">
+
+    <UserControl.KeyboardAccelerators>
+        <KeyboardAccelerator
+            Invoked="OnToggleStartMenuAcceleratorInvoked"
+            Key="M"
+            Modifiers="Menu"/>
+    </UserControl.KeyboardAccelerators>
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="RecentFiveStarTemplate" x:DataType="shvh:RecentFiveStarItem">
+            <Grid
+                Padding="8,6"
+                Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                ColumnSpacing="8"
+                CornerRadius="6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Spacing="1">
+                    <TextBlock
+                        FontSize="12"
+                        FontWeight="SemiBold"
+                        Text="{x:Bind Name, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis"/>
+                    <TextBlock
+                        FontSize="11"
+                        Opacity="0.68"
+                        Text="{x:Bind PoolLabel, Mode=OneWay}"/>
+                </StackPanel>
+                <TextBlock
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    FontWeight="SemiBold"
+                    Foreground="{x:Bind PullToneBrush, Mode=OneWay}"
+                    Text="{x:Bind PullCountText, Mode=OneWay}"/>
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
 
     <mxi:Interaction.Behaviors>
         <shuxb:InvokeCommandOnLoadedBehavior Command="{x:Bind DataContext.LoadCommand, Mode=OneWay}"/>
@@ -29,47 +69,441 @@
             Grid.Row="0"
             x:FieldModifier="Public"
             Title="{x:Bind shvm:MainViewModel.Title, Mode=OneWay}"
+            BackRequested="OnTitleBarBackRequested"
             IsBackButtonVisible="{x:Bind ContentFrame.CanGoBack, Mode=OneWay}"
-            IsPaneToggleButtonVisible="True"/>
+            IsPaneToggleButtonVisible="False"/>
 
-        <NavigationView
-            Grid.Row="1"
-            shuxc:NavigationViewHelper.PaneCornerRadius="0"
-            CompactPaneLength="45"
-            IsBackButtonVisible="Collapsed"
-            IsPaneOpen="True"
-            IsPaneToggleButtonVisible="False"
-            IsSettingsVisible="False"
-            OpenPaneLength="205"
-            PaneDisplayMode="Auto"
-            UseLayoutRounding="False">
-            <mxi:Interaction.Behaviors>
-                <shuxb:ServiceRecipientNavigationViewBehavior/>
-            </mxi:Interaction.Behaviors>
-            <NavigationView.MenuItems>
-                <NavigationViewItem
-                    shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:LaunchGamePage"
-                    Content="{shuxm:ResourceString Name=ViewLaunchGameHeader}"
-                    Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/LaunchGame.png}"/>
-                <NavigationViewItem
-                    shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:GachaLogPage"
-                    Content="{shuxm:ResourceString Name=ViewGachaLogHeader}"
-                    Icon="{shuxm:BitmapIcon Source=ms-appx:///Resource/Navigation/GachaLog.png}"/>
-                <NavigationViewItem
-                    shuxc:NavigationViewItemHelper.NavigateTo="shuxvp:SettingPage"
-                    Content="设置">
-                    <NavigationViewItem.Icon>
-                        <SymbolIcon Symbol="Setting"/>
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-            </NavigationView.MenuItems>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
 
+            <!--  Left Showcase Rail (228px on HomePage, auto-collapses to 52px on child pages)  -->
+            <Border
+                Grid.Column="0"
+                Width="{x:Bind DataContext.SidebarWidth, Mode=OneWay}"
+                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="0,0,1,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!--  Home-only Showcase Area: Local Portrait + Recent 5-Star Wall  -->
+                    <Grid
+                        Grid.Row="0"
+                        Padding="10,10,10,6"
+                        RowSpacing="10"
+                        Visibility="{x:Bind DataContext.IsHomePageActive, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!--  Compact Rounded Local Portrait Card  -->
+                        <Grid
+                            Grid.Row="0"
+                            Height="180"
+                            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <Image
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Source="{x:Bind DataContext.Showcase.PortraitImageSource, Mode=OneWay}"
+                                Stretch="UniformToFill"/>
+
+                            <Border
+                                VerticalAlignment="Bottom"
+                                Padding="10,22,10,8">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                        <GradientStop Offset="0" Color="#00000000"/>
+                                        <GradientStop Offset="1" Color="#D0000000"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <StackPanel Spacing="1">
+                                    <TextBlock
+                                        FontSize="12"
+                                        FontWeight="SemiBold"
+                                        Foreground="White"
+                                        Text="{x:Bind DataContext.Showcase.PortraitCaptionTitle, Mode=OneWay}"
+                                        TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock
+                                        FontSize="11"
+                                        Foreground="#D9FFFFFF"
+                                        Text="{x:Bind DataContext.Showcase.PortraitCaptionSubtitle, Mode=OneWay}"
+                                        TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Button
+                                Margin="6"
+                                Padding="8,4"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Top"
+                                Background="#8C000000"
+                                BorderThickness="0"
+                                Command="{x:Bind DataContext.Showcase.PickPortraitCommand, Mode=OneWay}"
+                                CornerRadius="4"
+                                Foreground="White"
+                                ToolTipService.ToolTip="选择或更换本地立绘图片">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <FontIcon FontSize="11" Foreground="White" Glyph="&#xE91B;"/>
+                                    <TextBlock FontSize="11" Foreground="White" Text="选图"/>
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <!--  Recent 5-Star Wall (100% Local SQLite)  -->
+                        <Border
+                            Grid.Row="1"
+                            Padding="10"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <Grid RowSpacing="8">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <StackPanel
+                                    Grid.Row="0"
+                                    Orientation="Horizontal"
+                                    Spacing="6">
+                                    <FontIcon
+                                        FontSize="12"
+                                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                        Glyph="&#xE734;"/>
+                                    <TextBlock
+                                        FontSize="12"
+                                        FontWeight="SemiBold"
+                                        Text="最近五星记录"/>
+                                </StackPanel>
+
+                                <ScrollViewer
+                                    Grid.Row="1"
+                                    VerticalScrollBarVisibility="Auto"
+                                    Visibility="{x:Bind DataContext.Showcase.HasRecentFiveStars, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                                    <ItemsRepeater
+                                        ItemTemplate="{StaticResource RecentFiveStarTemplate}"
+                                        ItemsSource="{x:Bind DataContext.Showcase.RecentFiveStars, Mode=OneWay}">
+                                        <ItemsRepeater.Layout>
+                                            <StackLayout Spacing="6"/>
+                                        </ItemsRepeater.Layout>
+                                    </ItemsRepeater>
+                                </ScrollViewer>
+
+                                <TextBlock
+                                    Grid.Row="1"
+                                    VerticalAlignment="Center"
+                                    Opacity="0.72"
+                                    Style="{ThemeResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind DataContext.Showcase.RecentFiveStarEmptyHint, Mode=OneWay}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind DataContext.Showcase.HasRecentFiveStars, Converter={StaticResource BoolToVisibilityRevertConverter}, Mode=OneWay}"/>
+
+                                <Border
+                                    Grid.Row="2"
+                                    Padding="0,8,0,0"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="0,1,0,0">
+                                    <Grid>
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="11"
+                                            Opacity="0.72"
+                                            Text="五星均抽"/>
+                                        <TextBlock
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                                            Text="{x:Bind DataContext.Showcase.AverageFiveStarText, Mode=OneWay}"/>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!--  Bottom-Left Win-Key Style Start Dock Button  -->
+                    <Grid Grid.Row="1" Margin="6,6,6,8">
+                        <Button
+                            x:Name="StartMenuButton"
+                            MinWidth="40"
+                            MinHeight="40"
+                            Padding="6"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Stretch"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            CornerRadius="6"
+                            ToolTipService.ToolTip="{x:Bind DataContext.StartButtonToolTip, Mode=OneWay}">
+                            <Button.Flyout>
+                                <Flyout
+                                    x:Name="StartMenuFlyout"
+                                    Closed="OnStartMenuFlyoutClosed"
+                                    Opened="OnStartMenuFlyoutOpened"
+                                    Placement="TopEdgeAlignedLeft">
+                                    <StackPanel Width="264" Spacing="8">
+                                        <!--  Start Menu Header  -->
+                                        <Grid>
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="13"
+                                                FontWeight="SemiBold"
+                                                Text="工具箱菜单"/>
+                                            <Border
+                                                Padding="6,2"
+                                                HorizontalAlignment="Right"
+                                                Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="4">
+                                                <TextBlock
+                                                    FontSize="11"
+                                                    Opacity="0.75"
+                                                    Text="Alt+M"/>
+                                            </Border>
+                                        </Grid>
+
+                                        <Border Height="1" Background="{ThemeResource CardStrokeColorDefaultBrush}"/>
+
+                                        <!--  Main Navigation Items  -->
+                                        <StackPanel Spacing="4">
+                                            <Button
+                                                Padding="8,8"
+                                                HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Stretch"
+                                                Background="Transparent"
+                                                BorderThickness="0"
+                                                Click="OnStartMenuNavItemClicked"
+                                                Command="{x:Bind DataContext.NavigateHomeCommand, Mode=OneWay}"
+                                                CornerRadius="6">
+                                                <Grid ColumnSpacing="10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="4"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border
+                                                        Grid.Column="0"
+                                                        Width="3"
+                                                        Height="18"
+                                                        VerticalAlignment="Center"
+                                                        Background="{ThemeResource AccentFillColorDefaultBrush}"
+                                                        CornerRadius="1.5"
+                                                        Visibility="{x:Bind DataContext.IsHomeSelected, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}"/>
+                                                    <FontIcon
+                                                        Grid.Column="1"
+                                                        VerticalAlignment="Center"
+                                                        FontSize="16"
+                                                        Glyph="&#xE80F;"/>
+                                                    <StackPanel Grid.Column="2" Spacing="1">
+                                                        <TextBlock FontSize="13" FontWeight="SemiBold" Text="主页"/>
+                                                        <TextBlock FontSize="11" Opacity="0.68" Text="状态总览与快捷入口"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Button>
+
+                                            <Button
+                                                Padding="8,8"
+                                                HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Stretch"
+                                                Background="Transparent"
+                                                BorderThickness="0"
+                                                Click="OnStartMenuNavItemClicked"
+                                                Command="{x:Bind DataContext.NavigateLaunchGameCommand, Mode=OneWay}"
+                                                CornerRadius="6">
+                                                <Grid ColumnSpacing="10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="4"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border
+                                                        Grid.Column="0"
+                                                        Width="3"
+                                                        Height="18"
+                                                        VerticalAlignment="Center"
+                                                        Background="{ThemeResource AccentFillColorDefaultBrush}"
+                                                        CornerRadius="1.5"
+                                                        Visibility="{x:Bind DataContext.IsLaunchGameSelected, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}"/>
+                                                    <FontIcon
+                                                        Grid.Column="1"
+                                                        VerticalAlignment="Center"
+                                                        FontSize="16"
+                                                        Glyph="&#xE7FC;"/>
+                                                    <StackPanel Grid.Column="2" Spacing="1">
+                                                        <TextBlock FontSize="13" FontWeight="SemiBold" Text="启动游戏"/>
+                                                        <TextBlock FontSize="11" Opacity="0.68" Text="路径渠道、本地账号与参数"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Button>
+
+                                            <Button
+                                                Padding="8,8"
+                                                HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Stretch"
+                                                Background="Transparent"
+                                                BorderThickness="0"
+                                                Click="OnStartMenuNavItemClicked"
+                                                Command="{x:Bind DataContext.NavigateGachaLogCommand, Mode=OneWay}"
+                                                CornerRadius="6">
+                                                <Grid ColumnSpacing="10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="4"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border
+                                                        Grid.Column="0"
+                                                        Width="3"
+                                                        Height="18"
+                                                        VerticalAlignment="Center"
+                                                        Background="{ThemeResource AccentFillColorDefaultBrush}"
+                                                        CornerRadius="1.5"
+                                                        Visibility="{x:Bind DataContext.IsGachaLogSelected, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}"/>
+                                                    <FontIcon
+                                                        Grid.Column="1"
+                                                        VerticalAlignment="Center"
+                                                        FontSize="16"
+                                                        Glyph="&#xE734;"/>
+                                                    <StackPanel Grid.Column="2" Spacing="1">
+                                                        <TextBlock FontSize="13" FontWeight="SemiBold" Text="祈愿记录"/>
+                                                        <TextBlock FontSize="11" Opacity="0.68" Text="完整统计与本地存档管理"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Button>
+                                        </StackPanel>
+
+                                        <Border Height="1" Background="{ThemeResource CardStrokeColorDefaultBrush}"/>
+
+                                        <!--  Start Menu Footer: Role Capsule Left + Settings Button Right  -->
+                                        <Grid ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <Border
+                                                Grid.Column="0"
+                                                Padding="8,6"
+                                                Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                                                CornerRadius="6">
+                                                <StackPanel Spacing="1">
+                                                    <TextBlock
+                                                        FontSize="12"
+                                                        FontWeight="SemiBold"
+                                                        Text="{x:Bind DataContext.Showcase.CurrentRoleCapsuleText, Mode=OneWay}"
+                                                        TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock
+                                                        FontSize="11"
+                                                        Opacity="0.68"
+                                                        Text="{x:Bind DataContext.Showcase.CurrentRoleSubText, Mode=OneWay}"
+                                                        TextTrimming="CharacterEllipsis"/>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <Button
+                                                Grid.Column="1"
+                                                Padding="10,8"
+                                                VerticalAlignment="Center"
+                                                Click="OnStartMenuNavItemClicked"
+                                                Command="{x:Bind DataContext.NavigateSettingCommand, Mode=OneWay}"
+                                                CornerRadius="6"
+                                                ToolTipService.ToolTip="打开设置">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <FontIcon FontSize="14" Glyph="&#xE713;"/>
+                                                    <TextBlock FontSize="12" Text="设置"/>
+                                                </StackPanel>
+                                            </Button>
+                                        </Grid>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+
+                            <Grid>
+                                <!--  Expanded Start Button (HomePage)  -->
+                                <Grid
+                                    Padding="4,2"
+                                    ColumnSpacing="8"
+                                    Visibility="{x:Bind DataContext.IsHomePageActive, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border
+                                        Grid.Column="0"
+                                        Width="28"
+                                        Height="28"
+                                        Background="{ThemeResource AccentFillColorDefaultBrush}"
+                                        CornerRadius="6">
+                                        <FontIcon
+                                            FontSize="14"
+                                            Foreground="White"
+                                            Glyph="&#xE8A9;"/>
+                                    </Border>
+                                    <StackPanel
+                                        Grid.Column="1"
+                                        VerticalAlignment="Center"
+                                        Spacing="1">
+                                        <TextBlock
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            Text="{x:Bind DataContext.CurrentPageTitle, Mode=OneWay}"
+                                            TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock
+                                            FontSize="11"
+                                            Opacity="0.68"
+                                            Text="菜单与设置"/>
+                                    </StackPanel>
+                                    <FontIcon
+                                        Grid.Column="2"
+                                        VerticalAlignment="Center"
+                                        FontSize="11"
+                                        Opacity="0.72"
+                                        Glyph="&#xE70E;"/>
+                                </Grid>
+
+                                <!--  Compact Icon Start Button (Child Pages, 52px Rail)  -->
+                                <FontIcon
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    FontSize="16"
+                                    Glyph="&#xE8A9;"
+                                    Visibility="{x:Bind DataContext.IsHomePageActive, Converter={StaticResource BoolToVisibilityRevertConverter}, Mode=OneWay}"/>
+                            </Grid>
+                        </Button>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!--  Right Page Content Host  -->
             <Frame
                 x:Name="ContentFrame"
+                Grid.Column="1"
                 x:FieldModifier="Public"
-                ContentTransitions="{StaticResource NavigationThemeTransitions}"/>
-        </NavigationView>
+                ContentTransitions="{StaticResource NavigationThemeTransitions}"
+                Navigated="OnContentFrameNavigated">
+                <mxi:Interaction.Behaviors>
+                    <shuxb:ServiceRecipientNavigationViewBehavior/>
+                </mxi:Interaction.Behaviors>
+            </Frame>
+        </Grid>
 
-        <shuxv:InfoBarView Grid.Row="1" Margin="0,44,0,0" VerticalAlignment="Stretch"/>
+        <shuxv:InfoBarView
+            Grid.Row="1"
+            Margin="0,44,0,0"
+            VerticalAlignment="Stretch"/>
     </Grid>
 </UserControl>

@@ -7,6 +7,8 @@ namespace Snap.Hutao.Remastered.Service.SignIn;
 
 public interface ISignInService
 {
+    bool TryGetCachedStatus(string uid, [NotNullWhen(true)] out SignInStatus? status);
+
     ValueTask<SignInStatus> GetSignInStatusAsync(UserAndUid userAndUid, CancellationToken token = default);
 
     ValueTask<SignInStatus> ClaimSignInRewardDetailedAsync(UserAndUid userAndUid, bool fallbackToWebView2 = true, bool showNotification = true, bool showAlreadySignedNotification = true, CancellationToken token = default);

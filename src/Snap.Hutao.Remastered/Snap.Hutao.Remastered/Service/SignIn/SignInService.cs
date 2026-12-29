@@ -17,6 +17,7 @@ public sealed partial class SignInService : ISignInService
 {
     private readonly ICurrentXamlWindowReference currentXamlWindowReference;
     private readonly IServiceProvider serviceProvider;
+    private readonly ISignInStateCache signInStateCache;
     private readonly ITaskContext taskContext;
     private readonly IMessenger messenger;
     private readonly ILogger<SignInService> logger;
@@ -24,8 +25,14 @@ public sealed partial class SignInService : ISignInService
     [GeneratedConstructor]
     public partial SignInService(IServiceProvider serviceProvider);
 
+    public bool TryGetCachedStatus(string uid, [NotNullWhen(true)] out SignInStatus? status)
+    {
+        return signInStateCache.TryGet(uid, out status);
+    }
+
     public async ValueTask<SignInStatus> GetSignInStatusAsync(UserAndUid userAndUid, CancellationToken token = default)
     {
+        using (await signInStateCache.AcquireUidLockAsync(userAndUid.Uid.Value, token).ConfigureAwait(false))
         using (IServiceScope scope = serviceProvider.CreateScope())
         {
             ISignInClient signInClient = scope.ServiceProvider
@@ -49,7 +56,7 @@ public sealed partial class SignInService : ISignInService
                     ? FormatAlreadySignedMessage(info.TotalSignDay, award)
                     : FormatPendingSignMessage(info.TotalSignDay, award);
 
-            return new(
+            SignInStatus status = new(
                 IsRequestSucceeded: true,
                 IsSignedIn: info.IsSign,
                 WasAlreadySignedIn: info.IsSign,
@@ -60,6 +67,10 @@ public sealed partial class SignInService : ISignInService
                 AwardName: award?.Name,
                 AwardCount: award?.Count ?? 0,
                 Message: summary);
+
+            signInStateCache.Set(userAndUid.Uid.Value, status);
+            messenger.Send(new SignInStatusChangedMessage(userAndUid, status));
+            return status;
         }
     }
 
@@ -71,6 +82,7 @@ public sealed partial class SignInService : ISignInService
 
     public async ValueTask<SignInStatus> ClaimSignInRewardDetailedAsync(UserAndUid userAndUid, bool fallbackToWebView2 = true, bool showNotification = true, bool showAlreadySignedNotification = true, CancellationToken token = default)
     {
+        using (await signInStateCache.AcquireUidLockAsync(userAndUid.Uid.Value, token).ConfigureAwait(false))
         using (IServiceScope scope = serviceProvider.CreateScope())
         {
             ISignInClient signInClient = scope.ServiceProvider
@@ -95,7 +107,10 @@ public sealed partial class SignInService : ISignInService
                         await FallbackToWebView2SignInAsync().ConfigureAwait(false);
                     }
 
-                    return new(true, false, false, true, preInfo.TotalSignDay, preInfo.SignCountMissed, preInfo.Today, null, 0, firstBindMsg);
+                    SignInStatus firstBindStatus = new(true, false, false, true, preInfo.TotalSignDay, preInfo.SignCountMissed, preInfo.Today, null, 0, firstBindMsg);
+                    signInStateCache.Set(userAndUid.Uid.Value, firstBindStatus);
+                    messenger.Send(new SignInStatusChangedMessage(userAndUid, firstBindStatus));
+                    return firstBindStatus;
                 }
 
                 if (preInfo.IsSign)
@@ -110,6 +125,7 @@ public sealed partial class SignInService : ISignInService
                     }
 
                     SignInStatus alreadyStatus = new(true, true, true, false, preInfo.TotalSignDay, preInfo.SignCountMissed, preInfo.Today, award?.Name, award?.Count ?? 0, alreadyMsg);
+                    signInStateCache.Set(userAndUid.Uid.Value, alreadyStatus);
                     messenger.Send(new SignInStatusChangedMessage(userAndUid, alreadyStatus));
                     return alreadyStatus;
                 }
@@ -185,6 +201,7 @@ public sealed partial class SignInService : ISignInService
                     AwardName: award?.Name,
                     AwardCount: award?.Count ?? 0,
                     Message: confirmedMsg);
+                signInStateCache.Set(userAndUid.Uid.Value, confirmedStatus);
                 messenger.Send(new SignInStatusChangedMessage(userAndUid, confirmedStatus));
                 return confirmedStatus;
             }
