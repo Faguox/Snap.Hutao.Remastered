@@ -23,14 +23,14 @@ internal static class MetadataBundleCodec
 
     internal static byte[] AesKey { get; } = Convert.FromHexString(AesKeyHex);
 
-    public static T Read<T>(string path, TypeModel model, CancellationToken token = default)
+    public static T Read<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T>(string path, TypeModel model, CancellationToken token = default)
     {
         // FileShare.Delete lets a background refresh replace the file while this read is in flight.
         using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         return Read<T>(stream, model, token);
     }
 
-    public static T Read<T>(Stream stream, TypeModel model, CancellationToken token = default)
+    public static T Read<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] T>(Stream stream, TypeModel model, CancellationToken token = default)
     {
         ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(model);
