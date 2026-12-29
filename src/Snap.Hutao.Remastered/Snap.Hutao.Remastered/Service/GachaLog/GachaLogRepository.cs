@@ -3,7 +3,6 @@
 
 using Microsoft.EntityFrameworkCore.Storage;
 using Snap.Hutao.Remastered.Core.Database;
-using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Model.Entity;
 using Snap.Hutao.Remastered.Model.Entity.Database;
 using Snap.Hutao.Remastered.Service.Abstraction;
@@ -102,8 +101,6 @@ public sealed partial class GachaLogRepository : IGachaLogRepository
     public void ReplaceGachaItemRangeByArchiveIdAndQueryTypeInRange(Guid archiveId, GachaType queryType, long fromId, long beforeId, IEnumerable<GachaItem> items)
     {
         List<GachaItem> itemList = [.. items];
-        using SentrySpanScope span = SentrySpanScope.StartOperation("db.replace_gacha_range", "db");
-        span.SetData("db.rows", itemList.Count);
 
         using (IServiceScope scope = ServiceProvider.CreateScope())
         {

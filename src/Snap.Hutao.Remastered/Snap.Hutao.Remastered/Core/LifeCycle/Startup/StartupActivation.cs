@@ -45,7 +45,7 @@ internal static class StartupActivation
             }
             catch (Exception ex)
             {
-                SentrySdk.CaptureException(ex);
+                System.Diagnostics.Trace.WriteLine(ex);
             }
         }
 
@@ -99,7 +99,7 @@ internal static class StartupActivation
         }
         catch (Exception ex)
         {
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
         }
     }
 }

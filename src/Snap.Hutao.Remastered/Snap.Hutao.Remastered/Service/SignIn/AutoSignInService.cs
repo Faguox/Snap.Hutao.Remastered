@@ -70,7 +70,7 @@ public sealed partial class AutoSignInService : IAutoSignInService
         catch (Exception ex)
         {
             logger.LogError(ex, "Auto sign-in failed for uid {Uid}", userAndUid.Uid.Value);
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
         }
     }
 

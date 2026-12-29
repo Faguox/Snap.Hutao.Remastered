@@ -10,12 +10,10 @@ using Snap.Hutao.Remastered.Core.ExceptionService;
 using Snap.Hutao.Remastered.Core.IO;
 using Snap.Hutao.Remastered.Core.LifeCycle;
 using Snap.Hutao.Remastered.Core.LifeCycle.Startup;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Setting;
 using Snap.Hutao.Remastered.Factory.Process;
 using Snap.Hutao.Remastered.Service;
 using Snap.Hutao.Remastered.UI.Windowing;
-using Snap.Hutao.Remastered.Service.Update;
 using Snap.Hutao.Remastered.UI.Xaml.Behavior;
 using System.Diagnostics;
 using System.IO;
@@ -43,7 +41,6 @@ public sealed partial class App : Application
         ----------------------------------------------------------------
         """;
 
-    private readonly IServiceProvider serviceProvider;
     private readonly IAppActivation activation;
     private readonly ILogger<App> logger;
     private bool exitRequested;
@@ -76,13 +73,12 @@ public sealed partial class App : Application
         exitRequested = true;
         XamlApplicationLifetime.Exiting = true;
         FlyoutOpenStateBinding.CancelPendingSwitches();
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateInfo("Application exiting", "Hutao"));
+        logger.LogInformation("Application exiting");
         SpinWait.SpinUntil(ShouldExitNow);
         ExitAfterContentDetachedAsync().SafeForget();
     }
     private async Task ExitAfterContentDetachedAsync()
     {
-        await serviceProvider.GetRequiredService<MsixUpdateProgress>().StopAsync().ConfigureAwait(true);
         await WindowExtension.DetachAllContentAsync().ConfigureAwait(true);
         // Leave the final Window.Closed callback before stopping its dispatcher.
         Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().TryEnqueue(() => base.Exit());
@@ -112,7 +108,7 @@ public sealed partial class App : Application
                 {
                     // The AppInstance state is unreachable when another instance owns it at a
                     // different integrity level. The command line still carries the activation.
-                    SentrySdk.CaptureException(ex);
+                    logger.LogWarning(ex, "AppInstance activation arguments unavailable; falling back to command line");
                     activationArgs = HutaoActivationArguments.FromCommandLine(Environment.GetCommandLineArgs().Skip(1).ToArray());
                 }
             }
@@ -165,7 +161,6 @@ public sealed partial class App : Application
             StartupDiagnostics.Write($"Activation arguments ready: {activationArgs.Kind}");
 
             logger.LogInformation($"{ConsoleBanner}");
-            SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateInfo("Activate and Initialize", "Application"));
 
             // Schedule first activation before draining any redirections which arrived
             // while DI and the XAML dispatcher were starting.
@@ -176,8 +171,7 @@ public sealed partial class App : Application
         catch (Exception ex)
         {
             StartupDiagnostics.WriteException("Unhandled package activation failure", ex);
-            SentrySdk.CaptureException(ex);
-            SentrySdk.Flush();
+            logger.LogCritical(ex, "Unhandled package activation failure");
             ProcessFactory.KillCurrent();
         }
     }

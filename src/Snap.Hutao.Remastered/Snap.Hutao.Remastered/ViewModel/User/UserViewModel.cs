@@ -6,10 +6,8 @@ using Snap.Hutao.Remastered.Core;
 using Snap.Hutao.Remastered.Core.Database;
 using Snap.Hutao.Remastered.Core.DataTransfer;
 using Snap.Hutao.Remastered.Core.DependencyInjection.Abstraction;
-using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Core.ExceptionService;
 using Snap.Hutao.Remastered.Core.LifeCycle;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Property;
 using Snap.Hutao.Remastered.Factory.ContentDialog;
 using Snap.Hutao.Remastered.Factory.WindowedContentDialog;
@@ -99,8 +97,6 @@ public sealed partial class UserViewModel : ObservableObject
     [Command("LoadCommand")]
     private async Task LoadAsync()
     {
-        using SentrySpanScope span = SentrySpanScope.StartTransaction($"{nameof(UserViewModel)}.Load", "ui.load");
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Load", "UserViewModel.Command"));
 
         try
         {
@@ -170,21 +166,18 @@ public sealed partial class UserViewModel : ObservableObject
     [Command("AddUserCommand")]
     private Task AddUserAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Add chinese user", "UserViewModel.Command", [("source", "Manual Input")]));
         return AddUserByManualInputCookieAsync(false).AsTask();
     }
 
     [Command("AddOverseaUserCommand")]
     private Task AddOverseaUserAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Add oversea user", "UserViewModel.Command", [("source", "Manual Input")]));
         return AddUserByManualInputCookieAsync(true).AsTask();
     }
 
     [Command("LoginByPasswordOverseaCommand")]
     private async Task LoginByPasswordOverseaAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Add oversea user", "UserViewModel.Command", [("source", "Password")]));
 
         await taskContext.SwitchToMainThreadAsync();
 
@@ -207,7 +200,6 @@ public sealed partial class UserViewModel : ObservableObject
     [Command("LoginByThirdPartyOverseaCommand")]
     private async Task LoginByThirdPartyOverseaAsync(OverseaThirdPartyKind kind)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Add oversea user", "UserViewModel.Command", [("source", "Third Party"), ("kind", kind.ToString())]));
 
         await taskContext.SwitchToMainThreadAsync();
         if (currentXamlWindowReference.XamlRoot is not { } xamlRoot)
@@ -289,7 +281,6 @@ public sealed partial class UserViewModel : ObservableObject
     [Command("LoginByQRCodeCommand")]
     private async Task LoginByQRCodeAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Add chinese user", "UserViewModel.Command", [("source", "QR Code")]));
 
         long flowStart = Stopwatch.GetTimestamp();
         logger.LogInformation("QR login flow started");
@@ -363,7 +354,6 @@ public sealed partial class UserViewModel : ObservableObject
     [Command("LoginByMobileCaptchaCommand")]
     private async Task LoginByMobileCaptchaAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Add chinese user", "UserViewModel.Command", [("source", "Mobile Captcha")]));
 
         using (IServiceScope scope = serviceProvider.CreateScope())
         {
@@ -388,7 +378,6 @@ public sealed partial class UserViewModel : ObservableObject
     [Command("RemoveUserCommand")]
     private async Task RemoveUserAsync(User? user)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Remove user", "UserViewModel.Command"));
 
         if (user is null)
         {
@@ -420,7 +409,6 @@ public sealed partial class UserViewModel : ObservableObject
     [Command("CopyCookieCommand")]
     private async Task CopyCookieAsync(User? user)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Copy cookie", "UserViewModel.Command"));
 
         try
         {
@@ -446,7 +434,6 @@ public sealed partial class UserViewModel : ObservableObject
     [Command("RefreshCookieTokenCommand")]
     private async Task RefreshCookieTokenAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Refresh cookie token", "UserViewModel.Command"));
 
         User? user = Users?.CurrentItem;
         if (user is null)

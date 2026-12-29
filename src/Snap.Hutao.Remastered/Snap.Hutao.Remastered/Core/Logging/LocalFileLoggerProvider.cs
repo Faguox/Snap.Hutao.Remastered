@@ -18,7 +18,6 @@ internal sealed partial class LocalFileLoggerProvider : ILoggerProvider
         "Snap.Hutao.Remastered.ViewModel.User",
         "Snap.Hutao.Remastered.UI.Xaml.View.Dialog.UserQRCodeDialog",
         "Snap.Hutao.Remastered.Service.Metadata",
-        "Snap.Hutao.Remastered.Service.Git",
         "Snap.Hutao.Remastered.Service.GachaLog",
         "Snap.Hutao.Remastered.ViewModel.GachaLog",
         "Snap.Hutao.Remastered.UI.Xaml.Behavior",

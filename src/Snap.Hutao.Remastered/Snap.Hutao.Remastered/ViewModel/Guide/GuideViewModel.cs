@@ -8,7 +8,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.Windows.AppLifecycle;
 using Snap.Hutao.Remastered.Core;
 using Snap.Hutao.Remastered.Core.Database;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Setting;
 using Snap.Hutao.Remastered.Core.Shell;
 using Snap.Hutao.Remastered.Factory.ContentDialog;
@@ -220,7 +219,6 @@ public sealed partial class GuideViewModel : Abstraction.ViewModel
     [Command("NextOrCompleteCommand")]
     private void NextOrComplete()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Increase guide state", "GuideViewModel.Command"));
 
         if (!IsNextOrCompleteButtonEnabled)
         {
@@ -241,7 +239,6 @@ public sealed partial class GuideViewModel : Abstraction.ViewModel
     [Command("CreateGameLaunchShortcutCommand")]
     private void CreateGameLaunchShortcut()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Create game launch shortcut", "GuideViewModel.Command"));
 
         _ = shellLinkInterop.TryCreateGameLaunchShortcut()
             ? messenger.Send(InfoBarMessage.Success(SH.ViewModelSettingActionComplete))
@@ -251,7 +248,6 @@ public sealed partial class GuideViewModel : Abstraction.ViewModel
     [Command("CreateDesktopShortcutCommand")]
     private void CreateDesktopShortcutForElevatedLaunchAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Create desktop shortcut for elevated launch", "SettingViewModel.Command"));
 
         _ = shellLinkInterop.TryCreateDesktopShortcut()
             ? messenger.Send(InfoBarMessage.Success(SH.ViewModelSettingActionComplete))
@@ -271,7 +267,6 @@ public sealed partial class GuideViewModel : Abstraction.ViewModel
         IsNextOrCompleteButtonEnabled = false;
         try
         {
-            SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Set data folder path", "GuideViewModel.Command"));
 
             SettingStorageSetDataFolderOperation operation = new()
             {

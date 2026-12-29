@@ -39,7 +39,6 @@ public static partial class ServiceCollectionExtension
                             typedHandler.Proxy = HttpProxyUsingSystemProxy.Instance;
                             typedHandler.AllowAutoRedirect = false;
                         })
-                        .AddHttpMessageHandler<SentryTracingHttpMessageHandler>()
                         .AddHttpMessageHandler<ServerDomainRedirectHandler>()
                         .AddHttpMessageHandler<RetryHttpHandler>();
                 })
@@ -84,7 +83,7 @@ public static partial class ServiceCollectionExtension
     {
         for (int i = handlers.Count - 1; i >= 0; i--)
         {
-            if (handlers[i] is RetryHttpHandler or ServerDomainRedirectHandler or SentryTracingHttpMessageHandler)
+            if (handlers[i] is RetryHttpHandler or ServerDomainRedirectHandler)
             {
                 handlers.RemoveAt(i);
             }

@@ -4,7 +4,6 @@
 using CommunityToolkit.Common;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Snap.Hutao.Remastered.Core.IO;
-using Snap.Hutao.Remastered.Core.Logging;
 using System.IO;
 using Windows.System;
 
@@ -63,7 +62,6 @@ public sealed partial class SettingFolderViewModel : ObservableObject
     [Command("OpenFolderCommand")]
     private async Task OpenFolderAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Open folder", "SettingFolderViewModel.Command"));
         await Launcher.LaunchFolderPathAsync(Folder);
     }
 }

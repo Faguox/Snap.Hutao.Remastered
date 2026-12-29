@@ -5,7 +5,6 @@ using CommunityToolkit.Common;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Snap.Hutao.Remastered.Core;
 using Snap.Hutao.Remastered.Core.ExceptionService;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Service;
 using Snap.Hutao.Remastered.Service.Game;
 using Snap.Hutao.Remastered.Service.Game.Package.Advanced;
@@ -397,7 +396,6 @@ public sealed partial class GamePackageOperationViewModel : Abstraction.ViewMode
             return;
         }
 
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("EndGameProcess", "GamePackageOperationViewModel.Command"));
 
         // Reports its own failure, such as access denied.
         if (!await GameLifeCycle.TryKillGameProcessAsync(taskContext).ConfigureAwait(false))
@@ -417,7 +415,6 @@ public sealed partial class GamePackageOperationViewModel : Abstraction.ViewMode
             return;
         }
 
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Cancel", "GamePackageOperationViewModel.Command"));
         await gamePackageService.CancelOperationAsync(expected).ConfigureAwait(true);
     }
 
@@ -429,7 +426,6 @@ public sealed partial class GamePackageOperationViewModel : Abstraction.ViewMode
             return;
         }
 
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Continue", "GamePackageOperationViewModel.Command"));
 
         // The window follows the state the service publishes; Continue on a state that has changed since does nothing.
         await gamePackageService.ContinueOperationAsync(expected).ConfigureAwait(true);

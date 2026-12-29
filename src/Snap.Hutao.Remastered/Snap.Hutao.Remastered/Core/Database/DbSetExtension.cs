@@ -4,7 +4,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Snap.Hutao.Remastered.Core.Database.Abstraction;
-using Snap.Hutao.Remastered.Core.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace Snap.Hutao.Remastered.Core.Database;
@@ -48,7 +47,6 @@ public static class DbSetExtension
         private int SaveChangesAndClearChangeTracker()
         {
             DbContext dbContext = dbSet.Context();
-            using SentrySpanScope span = SentrySpanScope.StartChild("db.save", typeof(TEntity).Name);
             int count = dbContext.SaveChanges();
             span
                 .SetData("db.entity", typeof(TEntity).FullName ?? typeof(TEntity).Name)

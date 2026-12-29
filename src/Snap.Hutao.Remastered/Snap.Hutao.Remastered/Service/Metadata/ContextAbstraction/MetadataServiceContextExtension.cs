@@ -6,7 +6,6 @@ using Snap.Hutao.Remastered.Model.Metadata.Avatar;
 using Snap.Hutao.Remastered.Model.Metadata.Item;
 using Snap.Hutao.Remastered.Model.Metadata.Weapon;
 using Snap.Hutao.Remastered.Model.Primitive;
-using Snap.Hutao.Remastered.Service.Cultivation;
 using Snap.Hutao.Remastered.Service.Metadata.ContextAbstraction.ImmutableArray;
 using Snap.Hutao.Remastered.Service.Metadata.ContextAbstraction.ImmutableDictionary;
 

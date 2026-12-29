@@ -13,8 +13,6 @@
     xmlns:shm="using:Snap.Hutao.Remastered.Model"
     xmlns:shuxb="using:Snap.Hutao.Remastered.UI.Xaml.Behavior"
     xmlns:shuxcc="using:Snap.Hutao.Remastered.UI.Xaml.Control.Card"
-    xmlns:shuxce="using:Snap.Hutao.Remastered.UI.Xaml.Control.Effect"
-
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
     xmlns:shvg="using:Snap.Hutao.Remastered.ViewModel.Guide"
 
@@ -117,15 +115,14 @@
                         <RowDefinition/>
                         <RowDefinition Height="auto"/>
                     </Grid.RowDefinitions>
-                    <shuxce:TextMorphEffect
+                    <TextBlock
                         Grid.Row="0"
-                        BlurAmount="5"
-                        ColorBrush="{ThemeResource TextFillColorPrimary}"
-                        Delimiter="+"
-                        EffectFontSize="36"
-                        EffectHorizontalAlignment="Center"
-                        EffectVerticalAlignment="Center"
-                        Text="{x:Bind shvg:GuideViewModel.AllCulturesWelcomeText, Mode=OneTime}"/>
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        FontSize="36"
+                        FontWeight="SemiBold"
+                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                        Text="{shuxm:ResourceString Name=AppName}"/>
                     <Border
                         Grid.Row="1"
                         HorizontalAlignment="Center"

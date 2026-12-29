@@ -8,7 +8,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml.Controls;
 using Snap.Hutao.Remastered.Core;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Setting;
 using Snap.Hutao.Remastered.Core.Shell;
 using Snap.Hutao.Remastered.Factory.ContentDialog;
@@ -51,8 +50,6 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
     public partial SettingStorageViewModel Storage { get; }
 
     public partial SettingHotKeyViewModel HotKey { get; }
-
-    public partial SettingHomeViewModel Home { get; }
 
     public partial SettingGameViewModel Game { get; }
 
@@ -251,7 +248,7 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
         catch (Exception ex)
         {
             await taskContext.SwitchToMainThreadAsync();
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
             messenger.Send(InfoBarMessage.Error(SH.ViewModelSettingStartupRegistrationFailed, ex));
         }
 
@@ -270,7 +267,6 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
     [Command("RestartAsElevatedCommand")]
     private void RestartAsElevated()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Restart as elevated", "NotifyIconViewModel.Command"));
 
         try
         {
@@ -306,7 +302,6 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
     [Command("CreateDesktopShortcutCommand")]
     private void CreateDesktopShortcutForElevatedLaunchAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Create desktop shortcut for elevated launch", "SettingViewModel.Command"));
 
         _ = shellLinkInterop.TryCreateDesktopShortcut()
             ? messenger.Send(InfoBarMessage.Success(SH.ViewModelSettingActionComplete))
@@ -316,7 +311,6 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
     [Command("CreateGameLaunchShortcutCommand")]
     private void CreateGameLaunchShortcut()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Create game launch shortcut", "SettingViewModel.Command"));
 
         _ = shellLinkInterop.TryCreateGameLaunchShortcut()
             ? messenger.Send(InfoBarMessage.Success(SH.ViewModelSettingActionComplete))
@@ -387,7 +381,7 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
         catch (Exception ex)
         {
             await taskContext.SwitchToMainThreadAsync();
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
             messenger.Send(InfoBarMessage.Error(SH.ViewModelSettingStartupRegistrationFailed, ex));
         }
         finally

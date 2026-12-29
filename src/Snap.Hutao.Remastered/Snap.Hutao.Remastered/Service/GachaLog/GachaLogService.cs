@@ -2,7 +2,6 @@
 // Licensed under the MIT license.
 
 using Snap.Hutao.Remastered.Core.Database;
-using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Core.ExceptionService;
 using Snap.Hutao.Remastered.Model.Entity;
 using Snap.Hutao.Remastered.Service.GachaLog.Factory;
@@ -42,11 +41,9 @@ public sealed partial class GachaLogService : IGachaLogService
 
     public async ValueTask<GachaStatistics> GetStatisticsAsync(GachaLogServiceMetadataContext context, GachaArchive archive)
     {
-        using SentrySpanScope span = SentrySpanScope.StartChild("gacha.statistics", $"Gacha statistics {archive.Uid}");
         using (ValueStopwatch.MeasureExecution(logger))
         {
             ImmutableArray<GachaItem> items = gachaLogRepository.GetGachaItemImmutableArrayByArchiveId(archive.InnerId);
-            span.SetData("gacha.items", items.Length);
             return await gachaStatisticsFactory.CreateAsync(context, items, default!).ConfigureAwait(false);
         }
     }
@@ -66,7 +63,6 @@ public sealed partial class GachaLogService : IGachaLogService
 
     public async ValueTask<bool> RefreshGachaLogAsync(GachaLogServiceMetadataContext context, GachaLogQuery query, RefreshStrategyKind kind, IProgress<GachaLogFetchStatus> progress, CancellationToken token)
     {
-        using SentrySpanScope span = SentrySpanScope.StartOperation("gacha.refresh", "gacha");
         span
             .SetData("gacha.beyond", false)
             .SetData("gacha.strategy", kind.ToString());
@@ -79,7 +75,6 @@ public sealed partial class GachaLogService : IGachaLogService
         };
 
         (bool authkeyValid, GachaArchive? target) = await FetchGachaLogsAsync(context, query, isLazy, progress, token).ConfigureAwait(false);
-        span.SetData("gacha.authkey_valid", authkeyValid);
 
         if (target is not null)
         {

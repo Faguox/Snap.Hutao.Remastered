@@ -4,7 +4,6 @@
 using Snap.Hutao.Remastered.Core.IO;
 using Snap.Hutao.Remastered.Core.LifeCycle.InterProcess.Model;
 using Snap.Hutao.Remastered.Core.LifeCycle.Startup;
-using Snap.Hutao.Remastered.Core.Logging;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
@@ -57,7 +56,7 @@ internal static class ToastNotificationHostClient
         catch (Exception ex)
         {
             // The host exited while the shutdown was written, or the pipe is not ours.
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
         }
 
         TryDeleteShortcut(GetShortcutPath());
@@ -96,7 +95,7 @@ internal static class ToastNotificationHostClient
         catch (Exception ex)
         {
             // The work runs in the background, so an unhandled exception would be unobserved.
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
         }
     }
 
@@ -114,7 +113,6 @@ internal static class ToastNotificationHostClient
             hostStarted = false;
             if (!TryStartHost())
             {
-                SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateError("Toast host could not be restarted", "Application"));
                 return;
             }
 
@@ -128,7 +126,6 @@ internal static class ToastNotificationHostClient
                 hostStarted = false;
             }
 
-            SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateError("Toast host did not accept the notification", "Application"));
         }
     }
 
@@ -203,7 +200,7 @@ internal static class ToastNotificationHostClient
         }
         catch (Exception ex)
         {
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
             TryDeleteShortcut(shortcutPath);
             return false;
         }
@@ -230,11 +227,10 @@ internal static class ToastNotificationHostClient
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // Cleanup stays best effort: the host also deletes the shortcut once it starts.
-            SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateError($"Toast host shortcut could not be deleted: {ex.GetType().Name}", "Application"));
         }
         catch (Exception ex)
         {
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
         }
     }
 }

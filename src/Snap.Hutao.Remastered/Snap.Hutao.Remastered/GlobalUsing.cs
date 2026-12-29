@@ -13,9 +13,6 @@ global using Microsoft.Extensions.Logging;
 // protobuf-net
 global using ProtoBuf;
 
-// Sentry
-global using Sentry;
-
 // Snap.Hutao.Remastered
 global using Snap.Hutao.Remastered.Core.Annotation;
 global using Snap.Hutao.Remastered.Core.DependencyInjection;

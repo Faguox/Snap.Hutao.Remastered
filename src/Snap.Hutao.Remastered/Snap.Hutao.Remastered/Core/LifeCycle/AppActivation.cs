@@ -6,7 +6,6 @@ using Microsoft.Windows.AppNotifications;
 using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Core.ExceptionService;
 using Snap.Hutao.Remastered.Core.LifeCycle.InterProcess;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Setting;
 using Snap.Hutao.Remastered.Factory.Process;
 using Snap.Hutao.Remastered.Service.Navigation;
@@ -107,8 +106,6 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
                 // Activation failure is fatal — the process would run without a window.
                 // Show error and terminate instead of silently swallowing it.
                 HutaoNative.Instance.ShowErrorMessage("Activation Error", ex.ToString());
-                SentrySdk.CaptureException(ex);
-                await SentrySdk.FlushAsync();
                 ProcessFactory.KillCurrent();
             }
             finally
@@ -300,7 +297,6 @@ public sealed partial class AppActivation : IAppActivation, IAppActivationAction
         // Hutao cloud accounts, telemetry, repository catalogues or launch reporting.
         await serviceProvider.GetRequiredService<HotKeyOptions>().InitializeAsync(XamlApplicationLifetime.ShutdownToken).ConfigureAwait(false);
 
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateInfo("Core initialization completed", "Application"));
     }
 
     private async ValueTask HandleProtocolActivationAsync(Uri uri, bool isRedirectTo)

@@ -1,7 +1,6 @@
 // Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
-using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Core.Text.Json;
 using System.Collections.Immutable;
 using System.IO;
@@ -41,16 +40,12 @@ public sealed partial class EmbeddedMetadataProvider : MetadataProviderBase
 
         string cacheKey = Cache.CreateKey(category, nameof(ImmutableArray<T>));
 
-        using SentrySpanScope span = SentrySpanScope.StartChild("metadata.embedded.load", category.Name);
-        span.SetData("metadata.file", category.Name);
 
         if (Cache.TryGet(cacheKey, out object? value))
         {
-            span.SetData("metadata.cache_hit", true);
             return Unsafe.Unbox<ImmutableArray<T>>(value);
         }
 
-        span.SetData("metadata.cache_hit", false);
 
         await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
 

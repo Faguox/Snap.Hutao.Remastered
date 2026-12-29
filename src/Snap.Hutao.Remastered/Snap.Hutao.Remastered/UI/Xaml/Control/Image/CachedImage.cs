@@ -6,7 +6,6 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using Snap.Hutao.Remastered.Core;
 using Snap.Hutao.Remastered.Core.Caching;
 using Snap.Hutao.Remastered.Core.DataTransfer;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.UI.Content;
 using Snap.Hutao.Remastered.UI.Xaml.Control.Theme;
 using System.IO;
@@ -414,7 +413,6 @@ public sealed partial class CachedImage : Microsoft.UI.Xaml.Controls.Control
     [Command("CopyToClipboardCommand")]
     private async Task CopyToClipboard()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Copy image to Clipboard", "CachedImage.Command", [("source_name", SourceName ?? "<null>")]));
 
         if (XamlRoot.XamlContext()?.ServiceProvider.GetRequiredService<IClipboardProvider>() is not { } clipboardProvider)
         {

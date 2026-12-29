@@ -2,7 +2,6 @@
 // Licensed under the MIT license.
 
 using Microsoft.Extensions.Caching.Memory;
-using Snap.Hutao.Remastered.Core.Diagnostics;
 using System.Collections.Immutable;
 
 namespace Snap.Hutao.Remastered.Service.Metadata.Provider;
@@ -50,8 +49,6 @@ public abstract class MetadataProviderBase : IMetadataProvider, IDisposable
                 return true;
             }
 
-            using SentrySpanScope span = SentrySpanScope.StartOperation($"metadata.{Kind}.initialize", "metadata");
-            span.SetData("metadata.source", Kind.ToString());
 
             try
             {
@@ -69,7 +66,6 @@ public abstract class MetadataProviderBase : IMetadataProvider, IDisposable
                 isInitialized = false;
             }
 
-            span.SetData("metadata.initialized", IsInitialized);
             return IsInitialized;
         }
         finally
@@ -99,7 +95,6 @@ public abstract class MetadataProviderBase : IMetadataProvider, IDisposable
 
     public virtual void ClearCache()
     {
-        using SentrySpanScope span = SentrySpanScope.StartOperation("metadata.cache.clear", "metadata");
         int removed = Cache.Clear();
         span
             .SetData("metadata.source", Kind.ToString())

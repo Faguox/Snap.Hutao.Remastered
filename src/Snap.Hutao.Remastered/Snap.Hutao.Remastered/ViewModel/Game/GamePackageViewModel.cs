@@ -3,7 +3,6 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml.Controls;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Setting;
 using Snap.Hutao.Remastered.Core.Text.Json;
 using Snap.Hutao.Remastered.Factory.ContentDialog;
@@ -222,7 +221,6 @@ public sealed partial class GamePackageViewModel : Abstraction.ViewModel
 
     private async Task StartCoreAsync(string? operation)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Start operation", "GamePackageViewModel.Command", [("operation", operation ?? "<null>")]));
 
         if (!IsInitialized || IsRefreshing)
         {

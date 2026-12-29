@@ -22,7 +22,7 @@ public sealed class BundledImageResources
         catch (Exception ex)
         {
             // A missing/broken optional payload must not prevent online or cached images from loading.
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
             return new();
         }
     }

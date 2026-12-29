@@ -3,7 +3,6 @@
 
 using Snap.Hutao.Remastered.Core.LifeCycle;
 using Snap.Hutao.Remastered.Core.LifeCycle.InterProcess.BetterGenshinImpact;
-using Snap.Hutao.Remastered.Core.LifeCycle.InterProcess.BetterGenshinImpact.Cultivation;
 using Snap.Hutao.Remastered.Core.LifeCycle.InterProcess.BetterGenshinImpact.Task;
 using Snap.Hutao.Remastered.Core.LifeCycle.InterProcess.FullTrust;
 using Snap.Hutao.Remastered.Core.LifeCycle.InterProcess.Model;
@@ -31,8 +30,6 @@ namespace Snap.Hutao.Remastered.Core.Text.Json;
 [JsonSerializable(typeof(PipeRequest<UpdateAutomationTaskStepIndex>))]
 [JsonSerializable(typeof(PipeResponse<Void>))]
 [JsonSerializable(typeof(PipeResponse<JsonElement>))]
-[JsonSerializable(typeof(PipeResponse<AutomationCultivationProject>))]
-[JsonSerializable(typeof(AutomationCultivationProject))]
 [JsonSerializable(typeof(AutomationTaskDefinition))]
 [JsonSerializable(typeof(SteppedAutomationTaskDefinition))]
 [JsonSerializable(typeof(AddAutomationTaskStepDefinition))]

@@ -269,7 +269,7 @@ public sealed partial class NetworkRetryCoordinator : INetworkRetryCoordinator, 
         catch (OperationCanceledException) { }
         catch (ObjectDisposedException) when (IsStopping) { }
         catch (Exception exception) when (IsNetworkRelatedException(exception)) { }
-        catch (Exception exception) { SentrySdk.CaptureException(exception); }
+        catch (Exception exception) { System.Diagnostics.Trace.WriteLine(exception); }
         finally
         {
             lock (syncRoot)

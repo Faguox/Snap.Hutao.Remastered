@@ -167,12 +167,8 @@ public sealed partial class MetadataService : IMetadataService, IDisposable
             yield break;
         }
 
-        if (preference is MetadataSourceKind.Proto or MetadataSourceKind.Auto)
-        {
-            yield return MetadataSourceKind.Proto;
-        }
-
-        yield return MetadataSourceKind.Git;
+        // Persisted legacy Git preference gracefully falls through to Proto -> Embedded.
+        yield return MetadataSourceKind.Proto;
         yield return MetadataSourceKind.Embedded;
     }
 
@@ -181,7 +177,6 @@ public sealed partial class MetadataService : IMetadataService, IDisposable
         return kind switch
         {
             MetadataSourceKind.Proto => TimeSpan.FromSeconds(8),
-            MetadataSourceKind.Git => TimeSpan.FromSeconds(12),
             MetadataSourceKind.Embedded => TimeSpan.FromSeconds(10),
             _ => TimeSpan.FromSeconds(15),
         };

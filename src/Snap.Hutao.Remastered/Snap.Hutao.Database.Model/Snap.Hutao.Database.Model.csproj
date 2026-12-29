@@ -26,14 +26,9 @@
 		<PackageReference Include="Microsoft.VisualStudio.Validation" />
 		<PackageReference Include="Snap.Hutao.Remastered.SourceGeneration" PrivateAssets="all" />
 		<PackageReference Include="JetBrains.Annotations" />
-		<PackageReference Include="Sentry.Extensions.Logging" />
 	</ItemGroup>
 	<ItemGroup Condition="'$(PublishAot)' == 'true'">
 		<Compile Remove="QueryCompiler.cs" />
-	</ItemGroup>
-	<ItemGroup>
-		<Using Include="Sentry" />
-		<Compile Include="$(ApplicationSource)/Core/Diagnostics/SentrySpanScope.cs;$(ApplicationSource)/Core/Database/SentryDbCommandInterceptor.cs" Link="Production/Diagnostics/%(Filename)%(Extension)" />
 	</ItemGroup>
 	<ItemGroup>
 		<Compile Include="$(ApplicationSource)/Model/Entity/**/*.cs" Exclude="$(ApplicationSource)/Model/Entity/**/*.Factory.cs;$(ApplicationSource)/Model/Entity/**/*.Presentation.cs;$(ApplicationSource)/Model/Entity/**/Extension/*.cs;$(ApplicationSource)/Model/Entity/Primitive/Converter/*.cs;$(ApplicationSource)/Model/Entity/BackpackItemCategoryExtension.cs" Link="Production/%(RecursiveDir)%(Filename)%(Extension)" />

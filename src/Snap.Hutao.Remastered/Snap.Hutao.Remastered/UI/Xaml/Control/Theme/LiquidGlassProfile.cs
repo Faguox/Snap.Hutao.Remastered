@@ -417,13 +417,5 @@ public static class LiquidGlassProfiles
         catch (Exception)
         {
         }
-
-        try
-        {
-            SentrySdk.CaptureException(exception, scope => scope.SetExtra("LiquidGlass.Context", context));
-        }
-        catch (Exception)
-        {
-        }
     }
 }

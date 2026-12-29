@@ -4,7 +4,6 @@
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Snap.Hutao.Remastered.Core.DependencyInjection.Abstraction;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Factory.ContentDialog;
 using Snap.Hutao.Remastered.Service.Geetest;
 using Snap.Hutao.Remastered.Web.Hoyolab.Passport;
@@ -71,7 +70,6 @@ public sealed partial class UserMobileCaptchaDialog : ContentDialog, INotifyProp
     [Command("SendMobileCaptchaCommand")]
     public async Task SendMobileCaptchaAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Send captcha", "UserMobileCaptchaDialog.Command"));
 
         string mobile = Mobile ?? throw new ArgumentNullException(nameof(Mobile));
         Aigis = null;

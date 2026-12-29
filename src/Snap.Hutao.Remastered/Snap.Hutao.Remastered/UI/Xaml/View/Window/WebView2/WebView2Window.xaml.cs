@@ -6,7 +6,6 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.Web.WebView2.Core;
 using Snap.Hutao.Remastered.Core;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.UI.Windowing;
 using Snap.Hutao.Remastered.UI.Windowing.Abstraction;
 using Snap.Hutao.Remastered.Web.WebView2;
@@ -107,7 +106,6 @@ public sealed partial class WebView2Window : Microsoft.UI.Xaml.Window,
     [Command("GoBackCommand")]
     private void GoBack()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Go back", "WebView2Window.Command"));
 
         if (WebView?.CoreWebView2 is null)
         {
@@ -123,7 +121,6 @@ public sealed partial class WebView2Window : Microsoft.UI.Xaml.Window,
     [Command("RefreshCommand")]
     private void Refresh()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Refresh", "WebView2Window.Command"));
 
         if (WebView?.CoreWebView2 is null)
         {

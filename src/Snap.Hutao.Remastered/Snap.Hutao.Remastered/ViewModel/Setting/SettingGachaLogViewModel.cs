@@ -3,7 +3,6 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml.Controls;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Factory.ContentDialog;
 using Snap.Hutao.Remastered.Factory.Picker;
 using Snap.Hutao.Remastered.Model.InterChange.GachaLog;
@@ -53,7 +52,6 @@ public sealed partial class SettingGachaLogViewModel : Abstraction.ViewModel
     [Command("ImportUIGFJsonCommand")]
     private async Task ImportUIGFJsonAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Import UIGF file", "SettingGachaLogViewModel.Command"));
 
         FileSystemPickerOptions pickerOptions = new()
         {
@@ -125,7 +123,6 @@ public sealed partial class SettingGachaLogViewModel : Abstraction.ViewModel
     [Command("ExportUIGFJsonCommand")]
     private async Task ExportUIGFJsonAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Export UIGF file", "SettingGachaLogViewModel.Command"));
 
         FileSystemPickerOptions pickerOptions = new()
         {

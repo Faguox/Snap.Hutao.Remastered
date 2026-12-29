@@ -2,7 +2,6 @@
 // Licensed under the MIT license.
 
 using Snap.Hutao.Remastered.Core.DependencyInjection.Abstraction;
-using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Core.IO;
 using Snap.Hutao.Remastered.Core.IO.Compression.Zstandard;
 using Snap.Hutao.Remastered.Core.IO.Hashing;
@@ -268,7 +267,7 @@ public sealed partial class GamePackageService : IGamePackageService
                         {
                             if (ex is HttpRequestException httpRequestException && HttpRequestExceptionHandling.HttpRequestExceptionToNetworkError(httpRequestException) is Web.NetworkError.NULL)
                             {
-                                SentrySdk.CaptureException(ex);
+                                System.Diagnostics.Trace.WriteLine(ex);
                             }
 
                             if (!await WaitForRetryAsync(FormatFailureMessage(ex)).ConfigureAwait(false))
@@ -479,7 +478,7 @@ public sealed partial class GamePackageService : IGamePackageService
         }
         catch (Exception ex)
         {
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
             return GameProcessState.Unknown;
         }
     }
@@ -542,7 +541,7 @@ public sealed partial class GamePackageService : IGamePackageService
             }
             catch (Exception ex)
             {
-                SentrySdk.CaptureException(ex);
+                System.Diagnostics.Trace.WriteLine(ex);
             }
         }
     }
@@ -599,8 +598,6 @@ public sealed partial class GamePackageService : IGamePackageService
             return default;
         }
 
-        using SentrySpanScope span = SentrySpanScope.StartOperation("game.decode_manifests", "game");
-        span.SetData("game.manifest_count", build.Manifests.Count);
 
         long downloadTotalBytes = 0L;
         long totalBytes = 0L;
@@ -662,7 +659,7 @@ public sealed partial class GamePackageService : IGamePackageService
                         // IOException: The request was aborted.
                         // + IOException: Unable to read data from the transport connection: 远程主机强迫关闭了一个现有的连接。.
                         //   + SocketException | ConnectionReset: 远程主机强迫关闭了一个现有的连接。
-                        SentrySdk.CaptureException(ex);
+                        System.Diagnostics.Trace.WriteLine(ex);
                     }
 
                     return default;
@@ -724,8 +721,6 @@ public sealed partial class GamePackageService : IGamePackageService
             return default;
         }
 
-        using SentrySpanScope span = SentrySpanScope.StartOperation("game.decode_diff_manifests", "game");
-        span.SetData("game.manifest_count", patchBuild.Manifests.Count);
 
         long downloadTotalBytes = 0L;
         long downloadFileCount = 0L;

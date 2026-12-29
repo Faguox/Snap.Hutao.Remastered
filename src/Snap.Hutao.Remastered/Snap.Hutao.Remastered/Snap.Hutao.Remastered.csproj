@@ -278,7 +278,6 @@
     <!-- https://pkgs.dev.azure.com/dotnet/CommunityToolkit/_packaging/CommunityToolkit-Labs/nuget/v3/index.json -->
     <PackageReference Include="CommunityToolkit.Labs.WinUI.Controls.DataTable" />
     <PackageReference Include="CommunityToolkit.Labs.WinUI.Shimmer" />
-    <PackageReference Include="CommunityToolkit.Labs.WinUI.TokenView" />
     <PackageReference Include="CommunityToolkit.Labs.WinUI.TransitionHelper" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="CommunityToolkit.WinUI.Behaviors" />
@@ -304,7 +303,6 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Console" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
     <PackageReference Include="Microsoft.Extensions.ObjectPool" />
-    <PackageReference Include="Microsoft.Graphics.Win2D" />
     <PackageReference Include="Microsoft.IO.RecyclableMemoryStream" />
     <PackageReference Include="Microsoft.VisualStudio.Validation" />
     <PackageReference Include="Microsoft.Web.WebView2" />
@@ -318,7 +316,6 @@
     </PackageReference>
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <PackageReference Include="QRCoder" />
-    <PackageReference Include="Sentry.Extensions.Logging" />
     <PackageReference Include="Snap.HPatch" Publish="true">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -336,10 +333,8 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Snap.LibGit2Sharp" />
     <PackageReference Include="Snap.ZStandard" />
     <PackageReference Include="System.Drawing.Common" />
-    <PackageReference Include="System.Formats.Nrbf" />
     <PackageReference Include="System.IO.Hashing" />
     <PackageReference Include="System.Threading.RateLimiting" />
     <PackageReference Include="WinUI.Composition.Hlsl" />

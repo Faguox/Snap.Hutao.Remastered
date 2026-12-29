@@ -5,7 +5,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using Snap.Hutao.Remastered.Core;
 using Snap.Hutao.Remastered.Core.Diagnostics;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Setting;
 using Snap.Hutao.Remastered.Service.Navigation;
 using Snap.Hutao.Remastered.Service.Navigation.Message;
@@ -173,7 +172,6 @@ public sealed class ServiceRecipientNavigationViewBehavior : global::Microsoft.X
         string toName = TypeNameHelper.GetTypeDisplayName(pageType, fullName: false);
         StartupDiagnostics.Write($"[Navigation] {fromName} -> {toName}");
 
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateNavigation(fromName, toName, "Navigation"));
 
         if (currentPageType == pageType)
         {

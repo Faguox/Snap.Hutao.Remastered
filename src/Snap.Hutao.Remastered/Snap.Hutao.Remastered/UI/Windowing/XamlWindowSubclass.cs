@@ -43,7 +43,7 @@ public sealed partial class XamlWindowSubclass : IDisposable
             sessionNotificationsRegistered = WindowsSession.RegisterNotifications(window.GetWindowHandle());
             if (!sessionNotificationsRegistered)
             {
-                SentrySdk.CaptureException(new Win32Exception(Marshal.GetLastPInvokeError()));
+                System.Diagnostics.Trace.WriteLine(new Win32Exception(Marshal.GetLastPInvokeError()));
             }
 
             handler.OnSessionLockChanged(WindowsSession.IsCurrentSessionLocked() ?? false);

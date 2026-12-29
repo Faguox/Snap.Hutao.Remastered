@@ -7,7 +7,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Snap.Hutao.Remastered.Core.Database;
 using Snap.Hutao.Remastered.Core.ExceptionService;
 using Snap.Hutao.Remastered.Core.IO;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Shell;
 using Snap.Hutao.Remastered.Core.Property;
 using Snap.Hutao.Remastered.Core.Setting;
@@ -595,7 +594,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("ConfigureLaunchPresetCommand")]
     private async Task ConfigureLaunchPresetAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Configure launch preset", "LaunchGameViewModel.Command"));
 
         ImmutableArray<LaunchGamePresetConfig> configs = launchGamePresetService.GetAllPresetConfigs();
         LaunchGamePresetConfig? active = SelectedPresetConfig ?? launchGamePresetService.GetActivePresetConfig();
@@ -716,14 +714,12 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("IdentifyMonitorsCommand")]
     private static async Task IdentifyMonitorsAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Identify monitors", "LaunchGameViewModel.Command"));
         await IdentifyMonitorWindow.IdentifyAllMonitorsAsync(3).ConfigureAwait(false);
     }
 
     [Command("PickGamePathCommand")]
     private async Task PickGamePathAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Set game path by picker", "LaunchGameViewModel.Command"));
         if (await gameLocatorFactory.LocateSingleAsync(GameLocationSourceKind.Manual).ConfigureAwait(false) is not (true, var path))
         {
             return;
@@ -736,7 +732,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("ResetGamePathCommand")]
     private void ResetGamePath()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Reset game path", "LaunchGameViewModel.Command"));
         LaunchOptions.GamePathEntry.Value = default;
         _ = 1;
     }
@@ -744,14 +739,12 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("RemoveGamePathEntryCommand")]
     private void RemoveGamePathEntry(GamePathEntry? entry)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Remove game path", "LaunchGameViewModel.Command"));
         LaunchOptions.RemoveGamePathEntry(entry);
     }
 
     [Command("RemoveAspectRatioCommand")]
     private void RemoveAspectRatio(AspectRatio? aspectRatio)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Remove aspect ratio", "LaunchGameViewModel.Command"));
         if (aspectRatio is null)
         {
             return;
@@ -768,7 +761,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("LaunchCommand")]
     private async Task LaunchAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Launch game", "LaunchGameViewModel.Command"));
 
         if (LaunchOptions.AdvancedStartDelayedOnGameLaunch.Value)
         {
@@ -783,7 +775,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("CreateGameLaunchShortcutCommand")]
     private void CreateGameLaunchShortcut()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Create game launch shortcut", "LaunchGameViewModel.Command"));
 
         _ = shellLinkInterop.TryCreateGameLaunchShortcut()
             ? messenger.Send(InfoBarMessage.Success(SH.ViewModelSettingActionComplete))
@@ -793,7 +784,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("ConvertCommand")]
     private async Task ConvertAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Convert game server", "LaunchGameViewModel.Command"));
         await Shared.ConvertLaunchExecutionAsync(this).ConfigureAwait(false);
         await RemoveConvertedCompatSchemeAsync().ConfigureAwait(false);
     }
@@ -836,7 +826,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("LoginByHoyolabCommand")]
     private async Task LoginByHoyolabAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Login by HoYoLAB QR code", "LaunchGameViewModel.Command"));
         await userViewModel.LoginByQRCodeFromLaunchPageAsync().ConfigureAwait(false);
         ScheduleHoyolabAccountSummaryRefresh();
     }
@@ -844,7 +833,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("RefreshHoyolabUsersCommand")]
     private async Task RefreshHoyolabUsersAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Refresh HoYoLAB users", "LaunchGameViewModel.Command"));
         await userViewModel.RefreshUsersFromLaunchPageAsync().ConfigureAwait(false);
         ScheduleHoyolabAccountSummaryRefresh();
     }
@@ -852,7 +840,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("RemoveHoyolabUserCommand")]
     private async Task RemoveHoyolabUserAsync(BindingUser? user)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Remove HoYoLAB user", "LaunchGameViewModel.Command"));
         if (user is null)
         {
             return;
@@ -865,7 +852,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("ClaimSignInCommand")]
     private async Task ClaimSignInAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Claim MiHoYo daily sign-in", "LaunchGameViewModel.Command"));
 
         if (await userService.GetCurrentUserAndUidAsync().ConfigureAwait(false) is not { } userAndUid)
         {
@@ -914,7 +900,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("RefreshSignInStatusCommand")]
     private async Task RefreshSignInStatusAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Refresh MiHoYo daily sign-in status", "LaunchGameViewModel.Command"));
 
         if (await userService.GetCurrentUserAndUidAsync().ConfigureAwait(false) is not { } userAndUid)
         {
@@ -928,7 +913,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("OpenSignInWebPageCommand")]
     private async Task OpenSignInWebPageAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Open MiHoYo sign-in web page", "LaunchGameViewModel.Command"));
 
         if (await userService.GetCurrentUserAndUidAsync().ConfigureAwait(false) is null)
         {
@@ -942,7 +926,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("DetectGameAccountCommand")]
     private async Task DetectGameAccountAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Detect registry game account", "LaunchGameViewModel.Command"));
 
         try
         {
@@ -984,7 +967,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("ModifyGameAccountCommand")]
     private async Task ModifyGameAccountAsync(GameAccount? gameAccount)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Modify registry game account", "LaunchGameViewModel.Command"));
 
         if (gameAccount is null)
         {
@@ -1008,7 +990,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("RemoveGameAccountCommand")]
     private async Task RemoveGameAccountAsync(GameAccount? gameAccount)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Remove registry game account", "LaunchGameViewModel.Command"));
 
         if (gameAccount is null)
         {
@@ -1021,7 +1002,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("OpenScreenshotFolderCommand")]
     private async Task OpenScreenshotFolderAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Open screenshot folder", "LaunchGameViewModel.Command"));
 
         const string LockTrace = $"{nameof(LaunchGameViewModel)}.{nameof(OpenScreenshotFolderAsync)}";
         if (LaunchOptions.TryGetGameFileSystem(LockTrace, out IGameFileSystem? gameFileSystem) is not GameFileSystemErrorKind.None)
@@ -1109,7 +1089,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("LaunchAdvancedCommand")]
     private async Task LaunchAdvancedAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Launch advanced start program", "LaunchGameViewModel.Command"));
 
         try
         {
@@ -1151,7 +1130,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
     [Command("PickAdvancedStartProgramPathCommand")]
     private async Task PickAdvancedStartProgramPathAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Pick advanced start program", "LaunchGameViewModel.Command"));
 
         if (await PickAdvancedStartProgramAsync().ConfigureAwait(false) is not (true, { } pick))
         {

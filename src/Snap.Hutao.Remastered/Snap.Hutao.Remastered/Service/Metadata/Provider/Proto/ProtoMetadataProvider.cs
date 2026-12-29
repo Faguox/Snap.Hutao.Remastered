@@ -1,7 +1,6 @@
 // Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
-using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Core.ExceptionService;
 using Snap.Hutao.Remastered.Core.IO.Hashing;
 using Snap.Hutao.Remastered.Service.Metadata.Provider.Proto.Wire;
@@ -64,15 +63,12 @@ public sealed partial class ProtoMetadataProvider : MetadataProviderBase, IProto
         }
 
         string cacheKey = Cache.CreateKey(category, nameof(ImmutableArray<T>));
-        using SentrySpanScope span = SentrySpanScope.StartChild("metadata.category.map", category.Name);
 
         if (Cache.TryGet(cacheKey, out object? cached) && cached is ImmutableArray<T> cachedArray)
         {
-            span.SetData("metadata.cache_hit", true);
             return cachedArray;
         }
 
-        span.SetData("metadata.cache_hit", false);
 
         ImmutableArray<T> result = await Cache.GetOrCreateAsync(cacheKey, async innerToken =>
         {
@@ -82,7 +78,6 @@ public sealed partial class ProtoMetadataProvider : MetadataProviderBase, IProto
             return (ImmutableArray<T>)await Task.Run(() => adapter.Read(metadata), innerToken).ConfigureAwait(false);
         }, token).ConfigureAwait(false);
 
-        span.SetData("metadata.category.count", result.Length);
         return result;
     }
 

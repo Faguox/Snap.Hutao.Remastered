@@ -37,23 +37,8 @@ public sealed partial class HutaoUserOptions : ObservableObject
 
     [SuppressMessage("", "SA1500")]
     [SuppressMessage("", "SA1503")]
-    [SuppressMessage("", "SA1513")]
-    public string? UserName
-    {
-        get;
-        set
-        {
-            if (SetProperty(ref field, value))
-            {
-                SentrySdk.ConfigureScope(
-                    static (scope, userName) =>
-                    {
-                        scope.User.Email = string.IsNullOrEmpty(userName) || !userName.IsEmail() ? default : userName;
-                    },
-                    value);
-            }
-        }
-    }
+    [ObservableProperty]
+    public partial string? UserName { get; set; }
 
     [ObservableProperty]
     public partial bool IsHutaoCloudAllowed { get; set; }

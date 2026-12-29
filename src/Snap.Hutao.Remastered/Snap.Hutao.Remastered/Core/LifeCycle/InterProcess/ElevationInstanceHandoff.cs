@@ -78,7 +78,7 @@ internal static class ElevationInstanceHandoff
         }
         catch (Exception ex) when (ex is IOException or TimeoutException or OperationCanceledException or InvalidDataException or JsonException or UnauthorizedAccessException or InvalidOperationException or Win32Exception)
         {
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
             return false;
         }
     }

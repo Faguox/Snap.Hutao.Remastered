@@ -494,13 +494,6 @@
                                             Description="{shuxm:ResourceString Name=ViewSettingImageDuplicatesDescription}"
                                             Header="{shuxm:ResourceString Name=ViewSettingImageDuplicatesHeader}"
                                             IsClickEnabled="True"/>
-                                        <cwc:SettingsCard
-                                            ActionIcon="{shuxm:FontIcon Glyph=&#xE76C;}"
-                                            ActionIconToolTip="{shuxm:ResourceString Name=ViewPageSettingResetAction}"
-                                            Command="{x:Bind DataContext.Storage.ResetStaticResourceCommand, Mode=OneWay}"
-                                            Description="{shuxm:ResourceString Name=ViewPageSettingResetStaticResourceDescription}"
-                                            Header="{shuxm:ResourceString Name=ViewPageSettingResetStaticResourceHeader}"
-                                            IsClickEnabled="True"/>
                                     </cwc:SettingsExpander.Items>
                                 </cwc:SettingsExpander>
                             </StackPanel>

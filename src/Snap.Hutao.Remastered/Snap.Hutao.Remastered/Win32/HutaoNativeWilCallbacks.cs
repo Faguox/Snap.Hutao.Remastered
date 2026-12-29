@@ -29,7 +29,7 @@ public static unsafe class HutaoNativeWilCallbacks
             return;
         }
 
-        SentrySdk.CaptureException(exception);
+        System.Diagnostics.Trace.WriteLine(exception);
         SentrySdk.Flush();
     }
 

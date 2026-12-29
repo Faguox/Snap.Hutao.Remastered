@@ -1,6 +1,7 @@
 // Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
+using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Core.ExceptionService;
 
 namespace Snap.Hutao.Remastered.Core.Threading;
@@ -34,8 +35,7 @@ public static class TaskExtension
             catch (Exception ex)
             {
                 ExceptionHandling.KillProcessOnDbExceptionNoThrow(ex);
-                ex.SetSentryMechanism("TaskExtension.SafeForget", handled: true);
-                SentrySdk.CaptureException(ex);
+                StartupDiagnostics.WriteException("TaskExtension.SafeForget", ex);
             }
         }
     }
@@ -55,8 +55,7 @@ public static class TaskExtension
             catch (Exception ex)
             {
                 ExceptionHandling.KillProcessOnDbExceptionNoThrow(ex);
-                ex.SetSentryMechanism("TaskExtension.SafeForget", handled: true);
-                SentrySdk.CaptureException(ex);
+                StartupDiagnostics.WriteException("TaskExtension.SafeForget", ex);
             }
         }
     }

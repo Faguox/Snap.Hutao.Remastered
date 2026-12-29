@@ -7,7 +7,6 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Snap.Hutao.Remastered.Core.Graphics;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Service.Game.Package.Advanced;
 using Snap.Hutao.Remastered.UI.Windowing;
 using Snap.Hutao.Remastered.UI.Windowing.Abstraction;
@@ -136,7 +135,7 @@ public sealed partial class GamePackageOperationWindow : Microsoft.UI.Xaml.Windo
         }
         catch (Exception ex)
         {
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
         }
         finally
         {
@@ -147,7 +146,6 @@ public sealed partial class GamePackageOperationWindow : Microsoft.UI.Xaml.Windo
     [Command("CloseCommand")]
     private void CloseWindow()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Close Window", "GamePackageOperationWindow.Command"));
         Close();
     }
 
@@ -176,7 +174,7 @@ public sealed partial class GamePackageOperationWindow : Microsoft.UI.Xaml.Windo
         }
         catch (Exception ex)
         {
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
         }
     }
 }

@@ -281,7 +281,7 @@ public sealed class LaunchGamePresetSettings
         }
         catch (JsonException ex)
         {
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
             return null;
         }
     }

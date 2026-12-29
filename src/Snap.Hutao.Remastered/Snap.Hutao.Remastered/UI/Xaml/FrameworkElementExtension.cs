@@ -48,7 +48,7 @@ public static class FrameworkElementExtension
             }
             catch (Exception ex)
             {
-                SentrySdk.CaptureException(ex);
+                System.Diagnostics.Trace.WriteLine(ex);
             }
         }
     }

@@ -48,7 +48,7 @@ public sealed partial class DescParamComboBox : UserControl
         }
         catch (Exception ex)
         {
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
             descParamComboBox.Source = null;
             descParamComboBox.SelectedItem = null;
         }

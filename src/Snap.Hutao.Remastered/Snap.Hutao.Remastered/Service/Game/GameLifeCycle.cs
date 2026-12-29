@@ -2,7 +2,6 @@
 // Licensed under the MIT license.
 
 using Snap.Hutao.Remastered.Core.Diagnostics;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Property;
 using Snap.Hutao.Remastered.Factory.Process;
 using Snap.Hutao.Remastered.Win32;
@@ -136,7 +135,7 @@ public static class GameLifeCycle
                 catch (Exception ex)
                 {
                     ex.Data["GameProcessId"] = process.Id;
-                    SentrySdk.CaptureException(ex);
+                    System.Diagnostics.Trace.WriteLine(ex);
                     failures.TryAdd(process.Id, ex);
                 }
             }
@@ -252,7 +251,7 @@ public static class GameLifeCycle
         }
         catch (Exception ex)
         {
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
             return false;
         }
     }
@@ -287,10 +286,6 @@ public static class GameLifeCycle
         }
         catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
-            SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateDebug(
-                "Canceled the remaining game process waits before refreshing the process snapshot",
-                $"{nameof(GameLifeCycle)}.{nameof(WaitForGameProcessesAsync)}",
-                level: BreadcrumbLevel.Debug));
         }
         catch (InvalidOperationException)
         {
@@ -302,17 +297,13 @@ public static class GameLifeCycle
             // able to wait on its exit. Poll instead of reporting an error every scan.
             if (Interlocked.Exchange(ref reportedInaccessibleProcess, 1) == 0)
             {
-                SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateDebug(
-                    "Game process exit notification was denied; using process discovery",
-                    $"{nameof(GameLifeCycle)}.{nameof(WaitForGameProcessesAsync)}",
-                    level: BreadcrumbLevel.Debug));
             }
 
             await Task.WhenAny(refresh, Task.Delay(DiscoveryInterval, token)).ConfigureAwait(false);
         }
         catch (Win32Exception ex)
         {
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
             await Task.WhenAny(refresh, Task.Delay(DiscoveryInterval, token)).ConfigureAwait(false);
         }
 
