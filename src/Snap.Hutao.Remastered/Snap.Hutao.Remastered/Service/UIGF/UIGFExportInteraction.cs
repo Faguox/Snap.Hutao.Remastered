@@ -43,6 +43,11 @@ public sealed partial class UIGFExportInteraction : IUIGFExportInteraction
 
         if (!metadataService.IsInitialized)
         {
+            await metadataService.InitializeOfflineAsync(token).ConfigureAwait(false);
+        }
+
+        if (!metadataService.IsInitialized)
+        {
             ContentDialogResult confirm = await contentDialogFactory
                 .CreateForConfirmCancelAsync(
                     "需要初始化游戏元数据",

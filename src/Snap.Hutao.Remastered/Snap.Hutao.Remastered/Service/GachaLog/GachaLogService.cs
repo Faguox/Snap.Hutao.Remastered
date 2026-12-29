@@ -12,12 +12,20 @@ using Snap.Hutao.Remastered.ViewModel.GachaLog;
 using Snap.Hutao.Remastered.Web.Hoyolab.Hk4e.Event.GachaInfo;
 using Snap.Hutao.Remastered.Web.Response;
 using System.Collections.Immutable;
+using System.Net.Http;
 
 namespace Snap.Hutao.Remastered.Service.GachaLog;
 
 [Service(ServiceLifetime.Scoped, typeof(IGachaLogService))]
 public sealed partial class GachaLogService : IGachaLogService
 {
+    private const int MaxPageRetries = 5;
+    private static readonly TimeSpan RetryBackoffDelay = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan PageIntervalDelay = TimeSpan.FromMilliseconds(300);
+    private static readonly TimeSpan TenPageThrottleDelay = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan QueryTypeDelay = TimeSpan.FromMilliseconds(500);
+
+    private readonly IUigfItemIdDictionaryService uigfItemIdDictionaryService;
     private readonly IGachaStatisticsSlimFactory gachaStatisticsSlimFactory;
     private readonly IGachaStatisticsFactory gachaStatisticsFactory;
     private readonly IGachaLogRepository gachaLogRepository;
@@ -116,6 +124,7 @@ public sealed partial class GachaLogService : IGachaLogService
     {
         IAdvancedDbCollectionView<GachaArchive> localArchives = await GetArchiveCollectionAsync().ConfigureAwait(false);
         GachaLogFetchContext fetchContext = new(gachaLogRepository, context, isLazy);
+        bool fetchAborted = false;
 
         using (IServiceScope scope = serviceProvider.CreateScope())
         {
@@ -124,17 +133,32 @@ public sealed partial class GachaLogService : IGachaLogService
             foreach (GachaType configType in GachaLog.QueryTypes)
             {
                 fetchContext.ResetType(configType, query);
+                int pageNumber = 0;
 
                 do
                 {
-                    Response<GachaLogPage> response = await gachaInfoClient
-                        .GetGachaLogPageAsync(fetchContext.TypedQueryOptions, token)
-                        .ConfigureAwait(false);
-
-                    // Fast break fetching if authkey timeout
-                    if (!ResponseValidator.TryValidateWithoutUINotification(response, out GachaLogPage? page))
+                    pageNumber++;
+                    if (pageNumber > 1 && pageNumber % 10 is 0)
                     {
-                        fetchContext.Report(progress, isAuthKeyTimeout: true);
+                        await Task.Delay(TenPageThrottleDelay, token).ConfigureAwait(false);
+                    }
+
+                    (bool pageOk, bool authKeyTimeout, GachaLogPage? page) = await GetGachaLogPageWithRetryAsync(
+                        gachaInfoClient,
+                        fetchContext.TypedQueryOptions,
+                        configType,
+                        pageNumber,
+                        token).ConfigureAwait(false);
+
+                    if (!pageOk || page is null)
+                    {
+                        fetchContext.Report(progress, isAuthKeyTimeout: authKeyTimeout);
+                        fetchAborted = true;
+                        if (!authKeyTimeout)
+                        {
+                            messenger.Send(InfoBarMessage.Warning("拉取祈愿记录失败（网络波动或请求过于频繁），已保留之前已完成卡池的记录，请稍后重试。"));
+                        }
+
                         break;
                     }
 
@@ -147,7 +171,15 @@ public sealed partial class GachaLogService : IGachaLogService
 
                         if (fetchContext.ShouldAddItem(item))
                         {
-                            fetchContext.AddItem(item);
+                            uint? fallbackItemId = null;
+                            if (fetchContext.NeedsExternalItemIdLookup(item))
+                            {
+                                fallbackItemId = await uigfItemIdDictionaryService
+                                    .TryResolveItemIdAsync(item.Name, item.Language, token)
+                                    .ConfigureAwait(false);
+                            }
+
+                            fetchContext.AddItem(item, fallbackItemId);
                         }
                         else
                         {
@@ -157,28 +189,29 @@ public sealed partial class GachaLogService : IGachaLogService
                     }
 
                     fetchContext.Report(progress);
-                    await Task.Delay(Random.Shared.Next(1000, 2000), token).ConfigureAwait(false);
 
                     if (fetchContext.HasReachCurrentTypeEnd(items))
                     {
                         // Exit current type fetch loop
                         break;
                     }
+
+                    await Task.Delay(PageIntervalDelay, token).ConfigureAwait(false);
                 }
                 while (true);
 
-                // Fast break query type loop if authkey timeout, skip saving items
-                if (fetchContext.Status.AuthKeyTimeout)
+                // Fast break query type loop if authkey timeout or unrecoverable fetch failure
+                if (fetchAborted)
                 {
                     break;
                 }
 
-                // Save items for each queryType
+                // Save items per query type so completed pools are safely persisted immediately
                 token.ThrowIfCancellationRequested();
                 fetchContext.SaveItems();
 
-                // Delay between query types
-                await Task.Delay(Random.Shared.Next(1000, 2000), token).ConfigureAwait(false);
+                // Brief delay between query types
+                await Task.Delay(QueryTypeDelay, token).ConfigureAwait(false);
             }
         }
 
@@ -187,8 +220,61 @@ public sealed partial class GachaLogService : IGachaLogService
             messenger.Send(InfoBarMessage.Warning(SH.FormatServiceGachaLogFetchMetadataMissing(string.Join(", ", fetchContext.MissingMetadataNames))));
         }
 
-        return new(!fetchContext.Status.AuthKeyTimeout, fetchContext.TargetArchive);
+        return new(!fetchAborted, fetchContext.TargetArchive);
     }
 
+    private async ValueTask<(bool IsOk, bool AuthKeyTimeout, GachaLogPage? Page)> GetGachaLogPageWithRetryAsync(
+        GachaInfoClient client,
+        GachaLogTypedQueryOptions options,
+        GachaType configType,
+        int pageNumber,
+        CancellationToken token)
+    {
+        for (int attempt = 0; attempt <= MaxPageRetries; attempt++)
+        {
+            try
+            {
+                Response<GachaLogPage> response = await client
+                    .GetGachaLogPageAsync(options, token)
+                    .ConfigureAwait(false);
 
+                if (ResponseValidator.TryValidateWithoutUINotification(response, out GachaLogPage? page))
+                {
+                    return (true, false, page);
+                }
+
+                if (IsAuthKeyExpired(response))
+                {
+                    logger.LogWarning("Gacha authkey expired on pool {Pool} page {Page} (retcode={RetCode}, message={Message})", configType, pageNumber, response.ReturnCode, response.Message);
+                    return (false, true, null);
+                }
+
+                if (attempt >= MaxPageRetries)
+                {
+                    logger.LogWarning("Gacha fetch failed on pool {Pool} page {Page} after {Attempt} retries (retcode={RetCode}, message={Message})", configType, pageNumber, attempt, response.ReturnCode, response.Message);
+                    return (false, false, null);
+                }
+
+                logger.LogInformation("Gacha fetch retcode={RetCode} on pool {Pool} page {Page}; retrying ({Retry}/{Max}) after 5s", response.ReturnCode, configType, pageNumber, attempt + 1, MaxPageRetries);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (HttpRequestException ex) when (attempt < MaxPageRetries)
+            {
+                logger.LogWarning(ex, "Gacha HTTP error on pool {Pool} page {Page}; retrying ({Retry}/{Max}) after 5s", configType, pageNumber, attempt + 1, MaxPageRetries);
+            }
+
+            await Task.Delay(RetryBackoffDelay, token).ConfigureAwait(false);
+        }
+
+        return (false, false, null);
+    }
+
+    private static bool IsAuthKeyExpired(Response<GachaLogPage> response)
+    {
+        return response.ReturnCode is (int)KnownReturnCode.AuthKeyTimeOut or -100
+            || (!string.IsNullOrEmpty(response.Message) && response.Message.Contains("authkey", StringComparison.OrdinalIgnoreCase));
+    }
 }

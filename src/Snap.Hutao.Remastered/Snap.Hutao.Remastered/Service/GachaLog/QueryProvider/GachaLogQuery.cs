@@ -10,9 +10,14 @@ public readonly struct GachaLogQuery
     public readonly bool IsOversea;
 
     public GachaLogQuery(string query)
+        : this(query, DetectOverseaFromQuery(query))
+    {
+    }
+
+    public GachaLogQuery(string query, bool isOversea)
     {
         Query = query;
-        IsOversea = query.Contains("region=os_", StringComparison.OrdinalIgnoreCase);
+        IsOversea = isOversea;
         Message = string.Empty;
     }
 
@@ -27,5 +32,11 @@ public readonly struct GachaLogQuery
     public static GachaLogQuery Invalid(string message)
     {
         return new(string.Empty, message);
+    }
+
+    private static bool DetectOverseaFromQuery(string query)
+    {
+        return query.Contains("region=os_", StringComparison.OrdinalIgnoreCase)
+            || query.Contains("game_biz=hk4e_global", StringComparison.OrdinalIgnoreCase);
     }
 }

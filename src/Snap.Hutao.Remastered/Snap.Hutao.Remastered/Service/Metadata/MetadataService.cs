@@ -71,6 +71,35 @@ public sealed partial class MetadataService : IMetadataService, IDisposable
         return InitializeInternalAsync(XamlApplicationLifetime.ShutdownToken);
     }
 
+    public async ValueTask<bool> InitializeOfflineAsync(CancellationToken token = default)
+    {
+        if (IsInitialized)
+        {
+            return true;
+        }
+
+        IMetadataProvider provider = GetProvider(MetadataSourceKind.Embedded);
+        bool initializedNow = await provider.InitializeAsync(token).ConfigureAwait(false);
+        if (!initializedNow)
+        {
+            return false;
+        }
+
+        lock (gate)
+        {
+            if (IsInitialized)
+            {
+                return true;
+            }
+
+            active = provider;
+            initialized.TrySetResult();
+            networkRetryCoordinator.ClearPending(RetryKey);
+        }
+
+        return true;
+    }
+
     public async ValueTask<bool> InitializeInternalAsync(CancellationToken token = default)
     {
         Task<bool> currentAttempt;
@@ -161,15 +190,20 @@ public sealed partial class MetadataService : IMetadataService, IDisposable
 
     private static IEnumerable<MetadataSourceKind> EnumerateCandidates(MetadataSourceKind preference)
     {
-        if (preference is MetadataSourceKind.Embedded)
+        if (preference is MetadataSourceKind.Proto)
         {
+            yield return MetadataSourceKind.Proto;
             yield return MetadataSourceKind.Embedded;
             yield break;
         }
 
-        // Persisted legacy Git preference gracefully falls through to Proto -> Embedded.
-        yield return MetadataSourceKind.Proto;
+        // Local-only toolbox default (Auto / Embedded / legacy Git): start instantaneously
+        // from bundled Embedded metadata with zero network delay; Proto remains selectable on demand.
         yield return MetadataSourceKind.Embedded;
+        if (preference is not MetadataSourceKind.Embedded)
+        {
+            yield return MetadataSourceKind.Proto;
+        }
     }
 
     private static TimeSpan GetCandidateTimeout(MetadataSourceKind kind)

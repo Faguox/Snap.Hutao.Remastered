@@ -84,7 +84,17 @@ public sealed class GachaLogFetchContext
         return CurrentTypeAddingCompleted || items.Length < GachaLogTypedQueryOptions.Size;
     }
 
-    public void AddItem(GachaLogItem item)
+    public bool NeedsExternalItemIdLookup(GachaLogItem item)
+    {
+        if (serviceContext.TryGetItemByNameAndType(item.Name, item.ItemType, out _))
+        {
+            return false;
+        }
+
+        return !(uint.TryParse(item.ItemId, out uint apiItemId) && apiItemId.StringLength is 5U or 8U);
+    }
+
+    public void AddItem(GachaLogItem item, uint? fallbackItemId = null)
     {
         ArgumentNullException.ThrowIfNull(TargetArchive);
 
@@ -98,12 +108,19 @@ public sealed class GachaLogFetchContext
             return;
         }
 
-        // An item newer than the local metadata keeps the id the game sent; statistics show it
-        // as an unknown item until the metadata catches up.
+        // An item newer than the local metadata keeps the id from the game API or on-demand UIGF dict;
+        // statistics display it gracefully until metadata catches up.
         if (uint.TryParse(item.ItemId, out uint itemId) && itemId.StringLength is 5U or 8U)
         {
             ItemsToAdd.Add(GachaItem.From(TargetArchive.InnerId, item, itemId));
             Status.Items.Add(itemId.StringLength is 8U ? serviceContext.GetAvatar(itemId).GetOrCreateItem() : serviceContext.GetWeapon(itemId).GetOrCreateItem());
+            return;
+        }
+
+        if (fallbackItemId is { } resolvedId && resolvedId.StringLength is 5U or 8U)
+        {
+            ItemsToAdd.Add(GachaItem.From(TargetArchive.InnerId, item, resolvedId));
+            Status.Items.Add(resolvedId.StringLength is 8U ? serviceContext.GetAvatar(resolvedId).GetOrCreateItem() : serviceContext.GetWeapon(resolvedId).GetOrCreateItem());
             return;
         }
 

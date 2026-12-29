@@ -283,6 +283,11 @@ public sealed partial class HomeViewModel : Abstraction.ViewModel,
         }
 
         await taskContext.SwitchToBackgroundAsync();
+        if (!metadataService.IsInitialized)
+        {
+            await metadataService.InitializeOfflineAsync(token).ConfigureAwait(false);
+        }
+
         ImmutableArray<EntityUser> localEntities = userRepository.GetUserImmutableArray();
         localSavedUserCount = localEntities.Length;
         EntityUser? preferredEntity = localEntities.FirstOrDefault(static u => u.IsSelected) ?? localEntities.FirstOrDefault();
