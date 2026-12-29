@@ -367,7 +367,7 @@ public sealed partial class HomeViewModel : Abstraction.ViewModel,
     [Command("NavigateToGachaLogCommand")]
     private void NavigateToGachaLog()
     {
-        navigationService.Navigate<GachaLogPage>(NavigationExtraData.Default, true);
+        navigationService.Navigate<UI.Xaml.View.Page.GachaLogPage>(NavigationExtraData.Default, true);
     }
 
     [Command("SyncHoyolabUsersCommand")]
