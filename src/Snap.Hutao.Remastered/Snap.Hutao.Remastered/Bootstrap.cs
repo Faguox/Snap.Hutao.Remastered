@@ -3,7 +3,6 @@
 
 using Microsoft.UI.Xaml;
 using Snap.Hutao.Remastered.Core.Diagnostics;
-using Snap.Hutao.Remastered.Core.LifeCycle;
 using Snap.Hutao.Remastered.Core.LifeCycle.InterProcess;
 using Snap.Hutao.Remastered.Core.LifeCycle.Startup;
 using RuntimeEnvironment = Snap.Hutao.Remastered.Core.RuntimeEnvironment;

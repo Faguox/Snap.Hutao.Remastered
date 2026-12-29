@@ -4,7 +4,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
-using Snap.Hutao.Remastered.Core;
 using Snap.Hutao.Remastered.Core.Property;
 using Snap.Hutao.Remastered.Service.Navigation;
 

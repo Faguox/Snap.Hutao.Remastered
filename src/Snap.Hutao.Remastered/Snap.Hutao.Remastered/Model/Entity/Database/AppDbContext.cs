@@ -3,7 +3,6 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Snap.Hutao.Remastered.Core.Database;
 using Snap.Hutao.Remastered.Model.Entity.Configuration;
 using System.Diagnostics;
 
