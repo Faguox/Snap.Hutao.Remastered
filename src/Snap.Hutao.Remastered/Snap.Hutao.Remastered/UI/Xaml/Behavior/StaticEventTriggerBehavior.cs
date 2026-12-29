@@ -8,7 +8,6 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.Xaml.Interactivity;
 using System.Diagnostics;
-using WinUI.LiquidGlass;
 
 namespace Snap.Hutao.Remastered.UI.Xaml.Behavior;
 
@@ -80,7 +79,6 @@ public sealed partial class StaticEventTriggerBehavior : Trigger<FrameworkElemen
 
     [WinRT.DynamicWindowsRuntimeCast(typeof(global::Microsoft.UI.Xaml.Controls.Primitives.ButtonBase))]
     [WinRT.DynamicWindowsRuntimeCast(typeof(global::Microsoft.UI.Xaml.Controls.AutoSuggestBox))]
-    [WinRT.DynamicWindowsRuntimeCast(typeof(global::WinUI.LiquidGlass.LiquidGlassSearchBox))]
     private void ChangeSubscription(FrameworkElement target, string eventName, bool subscribe)
     {
         switch (eventName)
@@ -90,9 +88,6 @@ public sealed partial class StaticEventTriggerBehavior : Trigger<FrameworkElemen
                 break;
             case "Click" when target is ButtonBase button:
                 if (subscribe) button.Click += OnEvent; else button.Click -= OnEvent;
-                break;
-            case "QuerySubmitted" when target is LiquidGlassSearchBox glassSearch:
-                if (subscribe) glassSearch.QuerySubmitted += OnEvent; else glassSearch.QuerySubmitted -= OnEvent;
                 break;
             case "QuerySubmitted" when target is AutoSuggestBox autoSuggest:
                 if (subscribe) autoSuggest.QuerySubmitted += OnEvent; else autoSuggest.QuerySubmitted -= OnEvent;

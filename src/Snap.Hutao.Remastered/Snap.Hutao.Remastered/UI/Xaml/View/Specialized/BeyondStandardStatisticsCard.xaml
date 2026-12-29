@@ -11,12 +11,10 @@
     xmlns:shuxc="using:Snap.Hutao.Remastered.UI.Xaml.Control"
     xmlns:shuxcc="using:Snap.Hutao.Remastered.UI.Xaml.Control.Card"
     xmlns:shuxci="using:Snap.Hutao.Remastered.UI.Xaml.Control.Image"
-    xmlns:shuxcth="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"
     xmlns:shuxdcs="using:Snap.Hutao.Remastered.UI.Xaml.Data.Converter.Specialized"
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
     xmlns:shuxvs="using:Snap.Hutao.Remastered.UI.Xaml.View.Specialized"
     xmlns:shvg="using:Snap.Hutao.Remastered.ViewModel.GachaLog"
-    xmlns:wl="using:WinUI.LiquidGlass"
     cw:Effects.Shadow="{ThemeResource CompatCardShadow}"
     d:DataContext="{d:DesignInstance shvg:TypedWishSummary}"
     mc:Ignorable="d">
@@ -185,17 +183,16 @@
                                 TextTrimming="None"
                                 TextWrapping="NoWrap"/>
                         </Viewbox>
-                        <wl:LiquidGlassToggleButton
+                        <ToggleButton
                             x:Name="CombinedModeToggle"
                             Margin="0,0,4,0"
                             VerticalAlignment="Center"
-                            shuxcth:ControlMaterialState.IsManaged="True"
                             FontSize="14"
                             FontWeight="Bold"
                             ToolTipService.ToolTip="{shuxm:ResourceString Name=ViewControlStatisticsCardCombinedModeTooltip}"
                             Visibility="{x:Bind ShowCombinedModeToggle, Converter={StaticResource BoolToVisibilityConverter}, Mode=OneWay}">
                             <TextBlock FontSize="14" Text="&#x2605;"/>
-                        </wl:LiquidGlassToggleButton>
+                        </ToggleButton>
                         <shuxc:LayoutSwitch
                             x:Name="ItemsPanelSelector"
                             Margin="6,0,0,0"

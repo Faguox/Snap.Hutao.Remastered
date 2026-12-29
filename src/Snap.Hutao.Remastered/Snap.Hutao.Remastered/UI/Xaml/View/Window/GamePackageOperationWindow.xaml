@@ -8,11 +8,9 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:mxi="using:Microsoft.Xaml.Interactivity"
     xmlns:shuxb="using:Snap.Hutao.Remastered.UI.Xaml.Behavior"
-    xmlns:shuxcth="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
     xmlns:shuxvs="using:Snap.Hutao.Remastered.UI.Xaml.View.Specialized"
     xmlns:shvg="using:Snap.Hutao.Remastered.ViewModel.Game"
-    xmlns:wl="using:WinUI.LiquidGlass"
     mc:Ignorable="d">
     <Grid x:Name="RootGrid" d:DataContext="{d:DesignInstance shvg:GamePackageOperationViewModel}">
         <mxi:Interaction.Behaviors>
@@ -42,8 +40,7 @@
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <Grid
                 Padding="16"
-                shuxcth:MaterialBackground.GlassBrush="{ThemeResource HutaoCardBrush}"
-                shuxcth:MaterialBackground.NativeBrush="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                 BorderThickness="0,1,0,1"
                 RowSpacing="16">
@@ -87,33 +84,30 @@
             </Grid>
         </ScrollViewer>
 
-        <wl:LiquidGlassButton
+        <Button
             Grid.Row="2"
             MinWidth="120"
             Margin="16"
             HorizontalAlignment="Right"
             VerticalAlignment="Bottom"
-            shuxcth:ControlMaterialState.IsManaged="True"
             Command="{x:Bind ViewModel.CancelCommand, Mode=OneWay}"
             Content="{shuxm:ResourceString Name=ContentDialogPauseButtonText}"
             Visibility="{x:Bind GetVisibility(ViewModel.CanCancel), Mode=OneWay}"/>
-        <wl:LiquidGlassButton
+        <Button
             Grid.Row="2"
             MinWidth="120"
             Margin="16"
             HorizontalAlignment="Right"
             VerticalAlignment="Bottom"
-            shuxcth:ControlMaterialState.IsManaged="True"
             Command="{x:Bind ViewModel.ContinueCommand, Mode=OneWay}"
             Content="{shuxm:ResourceString Name=ViewModelGamePackageOperationContinueDownloadButtonText}"
             Visibility="{x:Bind GetVisibility(ViewModel.CanContinue), Mode=OneWay}"/>
-        <wl:LiquidGlassButton
+        <Button
             Grid.Row="2"
             MinWidth="120"
             Margin="16"
             HorizontalAlignment="Right"
             VerticalAlignment="Bottom"
-            shuxcth:ControlMaterialState.IsManaged="True"
             Command="{x:Bind CloseCommand}"
             Content="{shuxm:ResourceString Name=ContentDialogCompletePrimaryButtonText}"
             Visibility="{x:Bind GetVisibility(ViewModel.IsFinished), Mode=OneWay}"/>

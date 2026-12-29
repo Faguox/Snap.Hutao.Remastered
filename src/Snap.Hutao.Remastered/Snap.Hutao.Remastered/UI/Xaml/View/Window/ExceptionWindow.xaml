@@ -5,9 +5,7 @@
     xmlns:cwc="using:CommunityToolkit.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:shuxcth="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
-    xmlns:wl="using:WinUI.LiquidGlass"
     mc:Ignorable="d">
     <Grid>
         <Grid.RowDefinitions>
@@ -42,17 +40,15 @@
                     IsTextSelectionEnabled="True"
                     Text="{x:Bind TraceId}"/>
             </StackPanel>
-            <wl:LiquidGlassTextBox
+            <TextBox
                 Grid.Row="1"
-                shuxcth:ControlMaterialState.IsManaged="True"
                 AcceptsReturn="True"
                 Header="{shuxm:ResourceString Name=ViewExceptionWindowStacktraceHeader}"
                 IsReadOnly="True"
                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
                 Text="{x:Bind Exception}"/>
-            <wl:LiquidGlassTextBox
+            <TextBox
                 Grid.Row="2"
-                shuxcth:ControlMaterialState.IsManaged="True"
                 AcceptsReturn="True"
                 Description="{shuxm:ResourceString Name=ViewExceptionWindowCommentDescription}"
                 Header="{shuxm:ResourceString Name=ViewExceptionWindowCommentHeader}"
@@ -62,8 +58,7 @@
                 Grid.Row="3"
                 HorizontalAlignment="Right"
                 Orientation="Horizontal">
-                <wl:LiquidGlassButton
-                    shuxcth:ControlMaterialState.IsManaged="True"
+                <Button
                     Command="{x:Bind CloseCommand}"
                     Content="{shuxm:ResourceString Name=ViewWindowExceptionClose}"/>
             </StackPanel>

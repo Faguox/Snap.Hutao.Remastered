@@ -5,9 +5,7 @@
     xmlns:cwc="using:CommunityToolkit.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:shuxcth="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
-    xmlns:wl="using:WinUI.LiquidGlass"
     Title="{shuxm:ResourceString Name=ViewDialogCloseButtonBehaviorSetDialogTitle}"
     CloseButtonText="{shuxm:ResourceString Name=ContentDialogCancelCloseButtonText}"
     DefaultButton="Primary"
@@ -26,11 +24,9 @@
             Grid.Row="1"
             Margin="0,8,0,16"
             SelectedIndex="0">
-            <wl:LiquidGlassRadioButton
-                shuxcth:ControlMaterialState.IsManaged="True"
+            <RadioButton
                 Content="{shuxm:ResourceString Name=ServiceCloseButtonBehaviorTypeMinimize}"/>
-            <wl:LiquidGlassRadioButton
-                shuxcth:ControlMaterialState.IsManaged="True"
+            <RadioButton
                 Content="{shuxm:ResourceString Name=ServiceCloseButtonBehaviorTypeExit}"/>
         </RadioButtons>
         <TextBlock

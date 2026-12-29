@@ -9,9 +9,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:shmm="using:Snap.Hutao.Remastered.Model.Metadata"
     xmlns:shuxc="using:Snap.Hutao.Remastered.UI.Xaml.Control"
-    xmlns:shuxcth="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
-    xmlns:wl="using:WinUI.LiquidGlass"
     Visibility="{x:Bind SelectedItem.Parameters.Length, Converter={StaticResource Int32ToVisibilityConverter}, Mode=OneWay}"
     mc:Ignorable="d">
     <UserControl.Resources>
@@ -58,9 +56,7 @@
             ItemTemplate="{StaticResource ParameterDescriptionTemplate}"
             ItemsSource="{x:Bind shux:ItemsSourceHelper.Create(SelectedItem.Parameters, SelectedItem.Parameters.IsDefaultOrEmpty), Mode=OneWay}">
             <shuxc:SizeRestrictedContentControl Margin="0,-8" IsHeightRestricted="False">
-                <wl:LiquidGlassComboBox shuxcth:ComboBoxPopupLifetime.IsManaged="True"
-                    x:Name="LevelComboBox"
-                    shuxcth:ControlMaterialState.IsManaged="True"
+                <ComboBox                    x:Name="LevelComboBox"
                     ItemsSource="{x:Bind Source, Mode=OneWay}"
                     SelectedItem="{x:Bind SelectedItem, Mode=TwoWay}"
                     Style="{StaticResource SettingsContentComboBoxStyle}"/>

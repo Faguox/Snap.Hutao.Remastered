@@ -9,11 +9,9 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:mxi="using:Microsoft.Xaml.Interactivity"
     xmlns:shuxb="using:Snap.Hutao.Remastered.UI.Xaml.Behavior"
-    xmlns:shuxcth="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"
     xmlns:shuxdcs="using:Snap.Hutao.Remastered.UI.Xaml.Data.Converter.Specialized"
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
     xmlns:shvo="using:Snap.Hutao.Remastered.ViewModel.Overlay"
-    xmlns:wl="using:WinUI.LiquidGlass"
     d:DataContext="{d:DesignInstance shvo:OverlayViewModel}"
     mc:Ignorable="d">
 
@@ -139,8 +137,7 @@
                         <ColumnDefinition/>
                         <ColumnDefinition/>
                     </Grid.ColumnDefinitions>
-                    <wl:LiquidGlassToggleButton
-                        shuxcth:ControlMaterialState.IsManaged="True"
+                    <ToggleButton
                         Padding="2"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Stretch"
@@ -165,9 +162,8 @@
                                 Style="{StaticResource CaptionTextBlockStyle}"
                                 Text="{x:Bind DataContext.HotKeyOptions.MouseClickRepeatForeverKeyCombination.DisplayName, Mode=OneWay}"/>
                         </Grid>
-                    </wl:LiquidGlassToggleButton>
-                    <wl:LiquidGlassToggleButton
-                        shuxcth:ControlMaterialState.IsManaged="True"
+                    </ToggleButton>
+                    <ToggleButton
                         Padding="2"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Stretch"
@@ -192,7 +188,7 @@
                                 Style="{StaticResource CaptionTextBlockStyle}"
                                 Text="{x:Bind DataContext.HotKeyOptions.KeyPressRepeatForeverKeyCombination.DisplayName, Mode=OneWay}"/>
                         </Grid>
-                    </wl:LiquidGlassToggleButton>
+                    </ToggleButton>
                 </Grid>
             </cwc:Case>
             <cwc:Case Value="Island">
@@ -216,29 +212,15 @@
                                     ShouldConstrainToRootBounds="False">
                                     <ContentControl IsEnabled="{x:Bind DataContext.LaunchOptions.IsSetTargetFrameRateEnabled.Value, Mode=OneWay}">
                                         <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <shuxcth:MaterialSwap Margin="12,0" VerticalAlignment="Center">
-                                                <shuxcth:MaterialSwap.Native>
-                                                    <Slider
-                                                        Width="240"
-                                                        VerticalAlignment="Center"
-                                                        LargeChange="10"
-                                                        Maximum="160"
-                                                        Minimum="1"
-                                                        SmallChange="1"
-                                                        Value="{x:Bind DataContext.LaunchOptions.TargetFps.Value, Mode=TwoWay}"/>
-                                                </shuxcth:MaterialSwap.Native>
-                                                <shuxcth:MaterialSwap.Glass>
-                                                    <wl:LiquidGlassSlider
-                                                        shuxcth:ControlMaterialState.IsManaged="True"
-                                                        Width="240"
-                                                        VerticalAlignment="Center"
-                                                        LargeChange="10"
-                                                        Maximum="160"
-                                                        Minimum="1"
-                                                        SmallChange="1"
-                                                        Value="{x:Bind DataContext.LaunchOptions.TargetFps.Value, Mode=TwoWay}"/>
-                                                </shuxcth:MaterialSwap.Glass>
-                                            </shuxcth:MaterialSwap>
+                                            <Slider
+                                                Width="240"
+                                                Margin="12,0"
+                                                VerticalAlignment="Center"
+                                                LargeChange="10"
+                                                Maximum="160"
+                                                Minimum="1"
+                                                SmallChange="1"
+                                                Value="{x:Bind DataContext.LaunchOptions.TargetFps.Value, Mode=TwoWay}"/>
                                         </StackPanel>
                                     </ContentControl>
 
@@ -270,47 +252,31 @@
                                     ShouldConstrainToRootBounds="False">
                                     <ContentControl IsEnabled="{x:Bind DataContext.LaunchOptions.IsSetFieldOfViewEnabled.Value, Mode=OneWay}">
                                         <StackPanel Orientation="Horizontal" Spacing="4">
-                                            <shuxcth:MaterialSwap Margin="12,0" VerticalAlignment="Center">
-                                                <shuxcth:MaterialSwap.Native>
-                                                    <Slider
-                                                        Width="120"
-                                                        VerticalAlignment="Center"
-                                                        LargeChange="10"
-                                                        Maximum="100"
-                                                        Minimum="0"
-                                                        SmallChange="1"
-                                                        Value="{x:Bind DataContext.LaunchOptions.TargetFov.Value, Mode=TwoWay}"/>
-                                                </shuxcth:MaterialSwap.Native>
-                                                <shuxcth:MaterialSwap.Glass>
-                                                    <wl:LiquidGlassSlider
-                                                        shuxcth:ControlMaterialState.IsManaged="True"
-                                                        Width="120"
-                                                        VerticalAlignment="Center"
-                                                        LargeChange="10"
-                                                        Maximum="100"
-                                                        Minimum="0"
-                                                        SmallChange="1"
-                                                        Value="{x:Bind DataContext.LaunchOptions.TargetFov.Value, Mode=TwoWay}"/>
-                                                </shuxcth:MaterialSwap.Glass>
-                                            </shuxcth:MaterialSwap>
-                                            <wl:LiquidGlassToggleButton
-                                                shuxcth:ControlMaterialState.IsManaged="True"
+                                            <Slider
+                                                Width="120"
+                                                Margin="12,0"
+                                                VerticalAlignment="Center"
+                                                LargeChange="10"
+                                                Maximum="100"
+                                                Minimum="0"
+                                                SmallChange="1"
+                                                Value="{x:Bind DataContext.LaunchOptions.TargetFov.Value, Mode=TwoWay}"/>
+                                            <ToggleButton
                                                 Padding="8"
                                                 VerticalAlignment="Stretch"
                                                 IsChecked="{x:Bind DataContext.LaunchOptions.DisablePlayerPerspective.Value, Mode=TwoWay}"
                                                 Style="{ThemeResource DefaultToggleButtonStyle}"
                                                 ToolTipService.ToolTip="{shuxm:ResourceString Name=ViewPageLaunchGameDisablePlayerPerspectiveDescription}">
                                                 <FontIcon FontSize="16" Glyph="&#xF19D;"/>
-                                            </wl:LiquidGlassToggleButton>
-                                            <wl:LiquidGlassToggleButton
-                                                shuxcth:ControlMaterialState.IsManaged="True"
+                                            </ToggleButton>
+                                            <ToggleButton
                                                 Padding="8"
                                                 VerticalAlignment="Stretch"
                                                 IsChecked="{x:Bind DataContext.LaunchOptions.DisableFog.Value, Mode=TwoWay}"
                                                 Style="{ThemeResource DefaultToggleButtonStyle}"
                                                 ToolTipService.ToolTip="{shuxm:ResourceString Name=ViewPageLaunchGameDisableFogHeader}">
                                                 <FontIcon FontSize="16" Glyph="&#xEC9C;"/>
-                                            </wl:LiquidGlassToggleButton>
+                                            </ToggleButton>
                                         </StackPanel>
                                     </ContentControl>
                                 </Flyout>
@@ -327,8 +293,7 @@
                             </StackPanel>
                         </ToggleSplitButton>
 
-                        <wl:LiquidGlassToggleButton
-                            shuxcth:ControlMaterialState.IsManaged="True"
+                        <ToggleButton
                             Padding="8"
                             VerticalAlignment="Stretch"
                             BorderThickness="0"
@@ -339,9 +304,8 @@
                                 <FontIcon FontSize="16" Glyph="&#xE805;"/>
                                 <FontIcon FontSize="16" Glyph="&#xE894;"/>
                             </Grid>
-                        </wl:LiquidGlassToggleButton>
-                        <wl:LiquidGlassToggleButton
-                            shuxcth:ControlMaterialState.IsManaged="True"
+                        </ToggleButton>
+                        <ToggleButton
                             Padding="8"
                             VerticalAlignment="Stretch"
                             BorderThickness="0"
@@ -352,9 +316,8 @@
                                 <FontIcon FontSize="16" Glyph="&#xE81E;"/>
                                 <FontIcon FontSize="16" Glyph="&#xE894;"/>
                             </Grid>
-                        </wl:LiquidGlassToggleButton>
-                        <wl:LiquidGlassToggleButton
-                            shuxcth:ControlMaterialState.IsManaged="True"
+                        </ToggleButton>
+                        <ToggleButton
                             Padding="8"
                             VerticalAlignment="Stretch"
                             BorderThickness="0"
@@ -365,9 +328,8 @@
                                 <FontIcon FontSize="16" Glyph="&#xE89E;"/>
                                 <FontIcon FontSize="16" Glyph="&#xE894;"/>
                             </Grid>
-                        </wl:LiquidGlassToggleButton>
-                        <wl:LiquidGlassToggleButton
-                            shuxcth:ControlMaterialState.IsManaged="True"
+                        </ToggleButton>
+                        <ToggleButton
                             Padding="8"
                             VerticalAlignment="Stretch"
                             BorderThickness="0"
@@ -382,9 +344,8 @@
                                     Text="99"/>
                                 <FontIcon FontSize="16" Glyph="&#xE894;"/>
                             </Grid>
-                        </wl:LiquidGlassToggleButton>
-                        <wl:LiquidGlassToggleButton
-                            shuxcth:ControlMaterialState.IsManaged="True"
+                        </ToggleButton>
+                        <ToggleButton
                             Padding="8"
                             VerticalAlignment="Stretch"
                             BorderThickness="0"
@@ -394,9 +355,8 @@
                             <Grid>
                                 <ImageIcon Source="ms-appx:///Resource/Icon/UI_Icon_Paimon.png"/>
                             </Grid>
-                        </wl:LiquidGlassToggleButton>
-                        <wl:LiquidGlassToggleButton
-                            shuxcth:ControlMaterialState.IsManaged="True"
+                        </ToggleButton>
+                        <ToggleButton
                             Padding="8"
                             VerticalAlignment="Stretch"
                             BorderThickness="0"
@@ -407,7 +367,7 @@
                                 <ImageIcon Source="ms-appx:///Resource/Icon/UI_Gcg_Buff_Common_Element_Grass.png"/>
                                 <FontIcon FontSize="26" Glyph="&#xE894;"/>
                             </Grid>
-                        </wl:LiquidGlassToggleButton>
+                        </ToggleButton>
                     </StackPanel>
                 </ContentControl>
             </cwc:Case>

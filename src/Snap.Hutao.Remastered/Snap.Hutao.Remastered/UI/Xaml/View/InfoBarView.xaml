@@ -11,7 +11,6 @@
     xmlns:shsn="using:Snap.Hutao.Remastered.Service.Notification"
     xmlns:shuxb="using:Snap.Hutao.Remastered.UI.Xaml.Behavior"
     xmlns:shuxc="using:Snap.Hutao.Remastered.UI.Xaml.Control"
-    xmlns:shuxcth="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
     xmlns:shuxv="using:Snap.Hutao.Remastered.UI.Xaml.View"
 

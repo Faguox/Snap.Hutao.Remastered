@@ -5,9 +5,7 @@
     xmlns:cwc="using:CommunityToolkit.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:shuxcth="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
-    xmlns:wl="using:WinUI.LiquidGlass"
     Title="{shuxm:ResourceString Name=ViewDialogGameInstallTitle}"
     CloseButtonText="{shuxm:ResourceString Name=ContentDialogCancelCloseButtonText}"
     PrimaryButtonText="{shuxm:ResourceString Name=ContentDialogConfirmPrimaryButtonText}"
@@ -30,10 +28,9 @@
             HeaderIcon="{shuxm:FontIcon Glyph=&#xED25;}"
             IsClickEnabled="True"/>
 
-        <wl:LiquidGlassCheckBox
+        <CheckBox
             VerticalAlignment="Center"
             Visibility="{x:Bind IsBetaGameInstallEnabled}"
-            shuxcth:ControlMaterialState.IsManaged="True"
             MinWidth="64"
             Content="Beta Game"
             IsChecked="{x:Bind IsBetaGameInstall, Mode=TwoWay}"/>
@@ -61,27 +58,23 @@
             Columns="2"
             Orientation="Horizontal"
             RowSpacing="16">
-            <wl:LiquidGlassCheckBox
+            <CheckBox
                 VerticalAlignment="Center"
-                shuxcth:ControlMaterialState.IsManaged="True"
                 MinWidth="64"
                 Content="{shuxm:ResourceString Name=ViewDialogGameInstallVoiceChinese}"
                 IsChecked="{x:Bind Chinese, Mode=TwoWay}"/>
-            <wl:LiquidGlassCheckBox
+            <CheckBox
                 VerticalAlignment="Center"
-                shuxcth:ControlMaterialState.IsManaged="True"
                 MinWidth="64"
                 Content="{shuxm:ResourceString Name=ViewDialogGameInstallVoiceEnglish}"
                 IsChecked="{x:Bind English, Mode=TwoWay}"/>
-            <wl:LiquidGlassCheckBox
+            <CheckBox
                 VerticalAlignment="Center"
-                shuxcth:ControlMaterialState.IsManaged="True"
                 MinWidth="64"
                 Content="{shuxm:ResourceString Name=ViewDialogGameInstallVoiceJapanese}"
                 IsChecked="{x:Bind Japanese, Mode=TwoWay}"/>
-            <wl:LiquidGlassCheckBox
+            <CheckBox
                 VerticalAlignment="Center"
-                shuxcth:ControlMaterialState.IsManaged="True"
                 MinWidth="64"
                 Content="{shuxm:ResourceString Name=ViewDialogGameInstallVoiceKorean}"
                 IsChecked="{x:Bind Korean, Mode=TwoWay}"/>

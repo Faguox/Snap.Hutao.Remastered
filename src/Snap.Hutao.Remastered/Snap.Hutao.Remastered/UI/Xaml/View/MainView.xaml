@@ -10,6 +10,7 @@
     xmlns:shvh="using:Snap.Hutao.Remastered.ViewModel.Home"
     xmlns:shvm="using:Snap.Hutao.Remastered.ViewModel"
     d:DataContext="{d:DesignInstance Type=shvm:MainViewModel}"
+    KeyboardAcceleratorPlacementMode="Hidden"
     mc:Ignorable="d">
 
     <UserControl.KeyboardAccelerators>

@@ -6,9 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:shuxct="using:Snap.Hutao.Remastered.UI.Xaml.Control.TextBlock"
-    xmlns:shuxcth="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
-    xmlns:wl="using:WinUI.LiquidGlass"
     Title="{shuxm:ResourceString Name=ViewDialogReconfirmTitle}"
     CloseButtonText="{shuxm:ResourceString Name=ContentDialogCancelCloseButtonText}"
     DefaultButton="Close"
@@ -23,18 +21,17 @@
             IsOpen="True"
             Message="{shuxm:ResourceString Name=ViewDialogReconfirmHint}"
             Severity="Error"/>
-        <wl:LiquidGlassTextBox
+        <TextBox
             Margin="0,0,0,8"
             VerticalAlignment="Top"
-            shuxcth:ControlMaterialState.IsManaged="True"
             Opacity="0.15"
             Style="{StaticResource DefaultTextBoxStyle}"
             Text="{x:Bind Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
-            <wl:LiquidGlassTextBox.HeaderTemplate>
+            <TextBox.HeaderTemplate>
                 <DataTemplate>
                     <shuxct:HtmlDescriptionTextBlock Description="{shuxm:ResourceString Name=ViewDialogReconfirmTextHeader}"/>
                 </DataTemplate>
-            </wl:LiquidGlassTextBox.HeaderTemplate>
-        </wl:LiquidGlassTextBox>
+            </TextBox.HeaderTemplate>
+        </TextBox>
     </StackPanel>
 </ContentDialog>

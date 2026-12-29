@@ -5,9 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:Snap.Hutao.Remastered.UI.Xaml.View.Dialog"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:shuxcth="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
-    xmlns:wl="using:WinUI.LiquidGlass"
     Title="{shuxm:ResourceString Name=ViewDialogLaunchGameAdvancedStartProgramPickerTitle}"
     CloseButtonText="{shuxm:ResourceString Name=ContentDialogCancelCloseButtonText}"
     DefaultButton="Primary"
@@ -25,17 +23,15 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="auto"/>
                 </Grid.ColumnDefinitions>
-                <wl:LiquidGlassTextBox
+                <TextBox
                     x:Name="SearchBox"
                     Grid.Column="0"
                     VerticalAlignment="Center"
-                    shuxcth:ControlMaterialState.IsManaged="True"
                     PlaceholderText="{shuxm:ResourceString Name=ViewDialogLaunchGameAdvancedStartProgramPickerSearchPlaceholder}"
                     TextChanged="OnSearchTextChanged"/>
-                <wl:LiquidGlassButton
+                <Button
                     Grid.Column="1"
                     VerticalAlignment="Center"
-                    shuxcth:ControlMaterialState.IsManaged="True"
                     Click="OnBrowseClick"
                     Content="{shuxm:ResourceString Name=ViewDialogLaunchGameAdvancedStartProgramPickerBrowse}"/>
             </Grid>

@@ -20,7 +20,6 @@
     xmlns:shuxc="using:Snap.Hutao.Remastered.UI.Xaml.Control"
     xmlns:shuxcc="using:Snap.Hutao.Remastered.UI.Xaml.Control.Card"
     xmlns:shuxci="using:Snap.Hutao.Remastered.UI.Xaml.Control.Image"
-    xmlns:shuxcth="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"
     xmlns:shuxdcs="using:Snap.Hutao.Remastered.UI.Xaml.Data.Converter.Specialized"
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
     xmlns:shvg="using:Snap.Hutao.Remastered.ViewModel.Game"
@@ -281,7 +280,6 @@
                                 <shuxc:SizeRestrictedContentControl VerticalAlignment="Center">
                                     <ComboBox
                                         MinWidth="140"
-                                        shuxcth:ComboBoxPopupLifetime.IsManaged="True"
                                         ItemTemplate="{StaticResource LaunchGamePresetNameTemplate}"
                                         ItemsSource="{x:Bind shux:ItemsSourceHelper.Create(DataContext.PresetConfigs, DataContext.PresetConfigs.IsDefaultOrEmpty), Mode=OneWay}"
                                         PlaceholderText="{shuxm:ResourceString Name=ViewPageLaunchGamePresetPlaceholder}"
@@ -601,7 +599,6 @@
                                                 <shuxc:SizeRestrictedContentControl Grid.Column="1" HorizontalAlignment="Left">
                                                     <ComboBox
                                                         MinWidth="240"
-                                                        shuxcth:ComboBoxPopupLifetime.IsManaged="True"
                                                         ItemTemplate="{StaticResource HoyolabUserGameRoleTemplate}"
                                                         ItemsSource="{x:Bind DataContext.UserViewModel.Users.CurrentItem.UserGameRoles, Mode=OneWay}"
                                                         SelectedItem="{x:Bind DataContext.UserViewModel.Users.CurrentItem.UserGameRoles.CurrentItem, Mode=TwoWay}"/>
@@ -742,7 +739,6 @@
                                                         <shuxc:SizeRestrictedContentControl VerticalAlignment="Center">
                                                             <ComboBox
                                                                 MinWidth="{ThemeResource SettingsCardContentControlMinWidth2}"
-                                                                shuxcth:ComboBoxPopupLifetime.IsManaged="True"
                                                                 HorizontalAlignment="Right"
                                                                 IsEnabled="{x:Bind DataContext.LaunchOptions.IsPlatformTypeEnabled.Value, Mode=OneWay}"
                                                                 ItemTemplate="{StaticResource NameValueItemTemplate}"
@@ -758,7 +754,6 @@
                                                     <shuxc:SizeRestrictedContentControl Margin="0,0,130,0" VerticalAlignment="Center">
                                                         <ComboBox
                                                             MinWidth="{ThemeResource SettingsCardContentControlMinWidth2}"
-                                                            shuxcth:ComboBoxPopupLifetime.IsManaged="True"
                                                             ItemTemplateSelector="{StaticResource AspectRatioComboBoxTemplateSelector}"
                                                             ItemsSource="{x:Bind shux:ItemsSourceHelper.Create(DataContext.LaunchOptions.AspectRatios.Value, DataContext.LaunchOptions.AspectRatios.Value.IsDefaultOrEmpty), Mode=OneWay}"
                                                             PlaceholderText="{shuxm:ResourceString Name=ViewPageLaunchGameAppearanceAspectRatioPlaceHolder}"
@@ -803,7 +798,6 @@
                                                         <shuxc:SizeRestrictedContentControl VerticalAlignment="Center">
                                                             <ComboBox
                                                                 MinWidth="{ThemeResource SettingsCardContentControlMinWidth2}"
-                                                                shuxcth:ComboBoxPopupLifetime.IsManaged="True"
                                                                 IsEnabled="{x:Bind DataContext.LaunchOptions.IsMonitorEnabled.Value, Mode=OneWay}"
                                                                 ItemTemplate="{StaticResource NameValueItemTemplate}"
                                                                 ItemsSource="{x:Bind shux:ItemsSourceHelper.Create(DataContext.LaunchOptions.Monitors, DataContext.LaunchOptions.Monitors.IsDefaultOrEmpty), Mode=OneWay}"

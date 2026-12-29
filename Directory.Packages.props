@@ -56,8 +56,6 @@
     <PackageVersion Include="System.Drawing.Common" Version="$(HutaoDotNetPackageVersion)" />
     <PackageVersion Include="System.IO.Hashing" Version="$(HutaoDotNetPackageVersion)" />
     <PackageVersion Include="System.Threading.RateLimiting" Version="$(HutaoDotNetPackageVersion)" />
-    <PackageVersion Include="WinUI.Composition.Hlsl" Version="1.4.0" />
-    <PackageVersion Include="WinUI.LiquidGlass" Version="1.4.0" />
     <PackageVersion Include="WinUIEssential.WinUI3" Version="1.9.7" />
   </ItemGroup>
 </Project>

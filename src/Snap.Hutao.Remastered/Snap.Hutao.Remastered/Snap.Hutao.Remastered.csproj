@@ -337,8 +337,6 @@
     <PackageReference Include="System.Drawing.Common" />
     <PackageReference Include="System.IO.Hashing" />
     <PackageReference Include="System.Threading.RateLimiting" />
-    <PackageReference Include="WinUI.Composition.Hlsl" />
-    <PackageReference Include="WinUI.LiquidGlass" />
     <PackageReference Include="WinUIEssential.WinUI3" />
   </ItemGroup>
 
