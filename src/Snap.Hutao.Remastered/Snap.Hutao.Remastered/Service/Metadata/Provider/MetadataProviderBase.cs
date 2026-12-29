@@ -95,10 +95,7 @@ public abstract class MetadataProviderBase : IMetadataProvider, IDisposable
 
     public virtual void ClearCache()
     {
-        int removed = Cache.Clear();
-        span
-            .SetData("metadata.source", Kind.ToString())
-            .SetData("metadata.cache.removed", removed);
+        _ = Cache.Clear();
     }
 
     public void Dispose()

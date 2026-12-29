@@ -63,10 +63,6 @@ public sealed partial class GachaLogService : IGachaLogService
 
     public async ValueTask<bool> RefreshGachaLogAsync(GachaLogServiceMetadataContext context, GachaLogQuery query, RefreshStrategyKind kind, IProgress<GachaLogFetchStatus> progress, CancellationToken token)
     {
-        span
-            .SetData("gacha.beyond", false)
-            .SetData("gacha.strategy", kind.ToString());
-
         bool isLazy = kind switch
         {
             RefreshStrategyKind.AggressiveMerge => false,

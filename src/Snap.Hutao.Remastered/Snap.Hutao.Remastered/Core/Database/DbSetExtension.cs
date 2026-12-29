@@ -48,9 +48,6 @@ public static class DbSetExtension
         {
             DbContext dbContext = dbSet.Context();
             int count = dbContext.SaveChanges();
-            span
-                .SetData("db.entity", typeof(TEntity).FullName ?? typeof(TEntity).Name)
-                .SetData("db.rows_affected", count);
             dbContext.ChangeTracker.Clear();
             return count;
         }
