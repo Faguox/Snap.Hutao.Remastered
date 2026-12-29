@@ -247,14 +247,6 @@ public static class MetadataServiceContextExtension
         }
     }
 
-    extension(IMetadataArrayMaterialSource context)
-    {
-        public IEnumerable<Material> EnumerateInventoryMaterial()
-        {
-            return context.Materials.Where(m => m.IsInventoryItem()).OrderBy(m => m.Id, MaterialIdComparer.Shared);
-        }
-    }
-
     extension(IMetadataDictionaryIdAvatarSource context)
     {
         /// <summary>

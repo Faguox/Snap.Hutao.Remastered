@@ -29,8 +29,7 @@ public static unsafe class HutaoNativeWilCallbacks
             return;
         }
 
-        System.Diagnostics.Trace.WriteLine(exception);
-        SentrySdk.Flush();
+        Trace.WriteLine(exception);
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvStdcall)])]

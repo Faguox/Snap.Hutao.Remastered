@@ -1,6 +1,7 @@
 // Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
+using Snap.Hutao.Remastered.Core.ExceptionService;
 using Snap.Hutao.Remastered.Web.Endpoint.Hutao;
 using System.IO;
 using System.Net;
