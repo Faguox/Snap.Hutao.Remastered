@@ -1,5 +1,7 @@
+global using Microsoft.Extensions.DependencyInjection;
 global using Microsoft.Extensions.Logging;
 global using Microsoft.VisualStudio.TestTools.UnitTesting;
+global using ProtoBuf;
 global using System;
 global using System.Collections.Generic;
 global using System.ComponentModel;
