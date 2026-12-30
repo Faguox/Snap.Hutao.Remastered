@@ -32,6 +32,7 @@ public sealed partial class InstalledApplicationPickerDialog : ContentDialog
         loadingCts = cts;
         LoadingPanel.Visibility = Visibility.Visible;
         ContentPanel.Visibility = Visibility.Collapsed;
+        IsPrimaryButtonEnabled = false;
 
         try
         {
@@ -65,9 +66,16 @@ public sealed partial class InstalledApplicationPickerDialog : ContentDialog
 
     private async Task LoadApplicationsAsync(CancellationToken token)
     {
+        using CancellationTokenSource loadTimeoutCts = CancellationTokenSource.CreateLinkedTokenSource(token);
+        loadTimeoutCts.CancelAfter(TimeSpan.FromSeconds(10));
+
         try
         {
-            ImmutableArray<InstalledApplication> applications = await installedApplicationService.GetInstalledApplicationsAsync().ConfigureAwait(false);
+            ImmutableArray<InstalledApplication> applications = await installedApplicationService
+                .GetInstalledApplicationsAsync(loadTimeoutCts.Token)
+                .AsTask()
+                .WaitAsync(loadTimeoutCts.Token)
+                .ConfigureAwait(false);
             await contentDialogFactory.TaskContext.SwitchToMainThreadAsync();
             token.ThrowIfCancellationRequested();
 
@@ -80,21 +88,27 @@ public sealed partial class InstalledApplicationPickerDialog : ContentDialog
             allApplications = items.ToImmutable();
             LoadingPanel.Visibility = Visibility.Collapsed;
             ContentPanel.Visibility = Visibility.Visible;
-            ApplyFilter(string.Empty);
+            ApplyFilter(SearchBox.Text);
             IsPrimaryButtonEnabled = false;
 
             foreach (InstalledApplicationPickerItem item in allApplications)
             {
                 token.ThrowIfCancellationRequested();
+                byte[]? iconData = await installedApplicationService.TryLoadIconAsync(item.Application, token).ConfigureAwait(false);
+                if (iconData is null || iconData.Length == 0)
+                {
+                    continue;
+                }
+
                 await contentDialogFactory.TaskContext.SwitchToMainThreadAsync();
                 token.ThrowIfCancellationRequested();
-                BitmapImage? icon = await DecodeIconAsync(item.Application.IconData);
+                BitmapImage? icon = await DecodeIconAsync(iconData);
                 await contentDialogFactory.TaskContext.SwitchToMainThreadAsync();
                 token.ThrowIfCancellationRequested();
                 item.Icon = icon;
             }
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
             // The dialog was closed before loading completed.
         }
@@ -102,10 +116,15 @@ public sealed partial class InstalledApplicationPickerDialog : ContentDialog
         {
             logger.LogWarning(ex, "Failed to load installed applications");
             await contentDialogFactory.TaskContext.SwitchToMainThreadAsync();
+            if (token.IsCancellationRequested)
+            {
+                return;
+            }
+
             LoadingPanel.Visibility = Visibility.Collapsed;
             ContentPanel.Visibility = Visibility.Visible;
             allApplications = [];
-            ApplyFilter(string.Empty);
+            ApplyFilter(SearchBox.Text);
             EmptyText.Visibility = Visibility.Visible;
         }
     }

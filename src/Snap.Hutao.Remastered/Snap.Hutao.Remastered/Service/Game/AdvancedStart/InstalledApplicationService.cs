@@ -3,6 +3,7 @@
 
 using Microsoft.Win32;
 using Snap.Hutao.Remastered.Service.Game.AdvancedStart.Model;
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -12,7 +13,6 @@ using System.Runtime.InteropServices;
 using System.Xml.Linq;
 using Windows.ApplicationModel.Core;
 using Windows.Management.Deployment;
-using Windows.Storage.Streams;
 using WindowsPackage = Windows.ApplicationModel.Package;
 
 namespace Snap.Hutao.Remastered.Service.Game.AdvancedStart;
@@ -20,59 +20,128 @@ namespace Snap.Hutao.Remastered.Service.Game.AdvancedStart;
 [Service(ServiceLifetime.Singleton, typeof(IInstalledApplicationService))]
 public sealed partial class InstalledApplicationService : IInstalledApplicationService
 {
+    private static readonly TimeSpan StartMenuScanTimeout = TimeSpan.FromSeconds(4);
+    private static readonly TimeSpan PackageManagerFallbackTimeout = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan PackageEntryTimeout = TimeSpan.FromSeconds(1);
+
     private readonly ITaskContext taskContext;
     private readonly ILogger<InstalledApplicationService> logger;
+    private readonly Lock cacheLock = new();
+    private readonly ConcurrentDictionary<string, byte[]?> iconCache = new(StringComparer.OrdinalIgnoreCase);
 
-    private Task<ImmutableArray<InstalledApplication>>? cachedApplicationsTask;
+    private ImmutableArray<InstalledApplication> cachedApplications;
+    private bool hasCachedApplications;
 
     [GeneratedConstructor]
     public partial InstalledApplicationService(IServiceProvider serviceProvider);
 
-    public ValueTask<ImmutableArray<InstalledApplication>> GetInstalledApplicationsAsync()
+    public async ValueTask<ImmutableArray<InstalledApplication>> GetInstalledApplicationsAsync(CancellationToken token = default)
     {
-        Task<ImmutableArray<InstalledApplication>> task = cachedApplicationsTask ??= LoadInstalledApplicationsAsync();
-        return new(task);
+        lock (cacheLock)
+        {
+            if (hasCachedApplications)
+            {
+                return cachedApplications;
+            }
+        }
+
+        ImmutableArray<InstalledApplication> loaded = await LoadInstalledApplicationsAsync(token).ConfigureAwait(false);
+        if (!loaded.IsDefaultOrEmpty)
+        {
+            lock (cacheLock)
+            {
+                cachedApplications = loaded;
+                hasCachedApplications = true;
+            }
+        }
+
+        return loaded;
     }
 
-    private async Task<ImmutableArray<InstalledApplication>> LoadInstalledApplicationsAsync()
+    public async ValueTask<byte[]?> TryLoadIconAsync(InstalledApplication application, CancellationToken token = default)
     {
-        try
+        if (application.IconData is { Length: > 0 } existing)
         {
-            await taskContext.SwitchToBackgroundAsync();
+            return existing;
+        }
 
-            List<InstalledApplication> applications = [];
-            HashSet<string> seenLaunchTargets = new(StringComparer.OrdinalIgnoreCase);
+        if (iconCache.TryGetValue(application.LaunchTarget, out byte[]? cached))
+        {
+            return cached;
+        }
 
-            int packagedApplicationCount = applications.Count;
-            if (!await CollectPackagedApplicationsAsync(applications, seenLaunchTargets).ConfigureAwait(false)
-                || applications.Count == packagedApplicationCount)
+        token.ThrowIfCancellationRequested();
+
+        byte[]? loaded = await Task.Run(() =>
+        {
+            if (token.IsCancellationRequested)
             {
-                CollectPackagedApplicationsFromRepository(applications, seenLaunchTargets);
+                return null;
             }
 
-            CollectStartMenuApplications(applications, seenLaunchTargets);
+            if (application.Kind is InstalledApplicationKind.PackagedApplication)
+            {
+                return TryReadPackageLogoFile(application.IconSourcePath);
+            }
 
-            return
-            [
-                .. applications
-                    .OrderBy(static application => application.Name, StringComparer.CurrentCultureIgnoreCase)
-                    .ThenBy(static application => application.LaunchTarget, StringComparer.OrdinalIgnoreCase)
-            ];
-        }
-        catch
-        {
-            cachedApplicationsTask = null;
-            throw;
-        }
+            if (application.Kind is InstalledApplicationKind.Shortcut)
+            {
+                return TryExtractShellIcon(application.LaunchTarget);
+            }
+
+            return null;
+        }, token).ConfigureAwait(false);
+
+        iconCache[application.LaunchTarget] = loaded;
+        return loaded;
     }
 
-    private async Task<bool> CollectPackagedApplicationsAsync(List<InstalledApplication> applications, HashSet<string> seenLaunchTargets)
+    private async Task<ImmutableArray<InstalledApplication>> LoadInstalledApplicationsAsync(CancellationToken token)
     {
+        await taskContext.SwitchToBackgroundAsync();
+
+        List<InstalledApplication> applications = [];
+        HashSet<string> seenLaunchTargets = new(StringComparer.OrdinalIgnoreCase);
+
+        // Prefer the local HKCU AppModel repository first: it is pure local registry + AppxManifest XML,
+        // runs in ~50-150ms, works identically under elevated [Administrator] unpackaged processes, and
+        // avoids WinRT PackageManager RPC hangs on staged/corrupted UWP packages.
+        CollectPackagedApplicationsFromRepository(applications, seenLaunchTargets, token);
+
+        if (applications.Count == 0 && !token.IsCancellationRequested)
+        {
+            await CollectPackagedApplicationsFallbackAsync(applications, seenLaunchTargets, token).ConfigureAwait(false);
+        }
+
+        if (!token.IsCancellationRequested)
+        {
+            List<InstalledApplication> shortcuts = await CollectStartMenuApplicationsBoundedAsync(seenLaunchTargets, token).ConfigureAwait(false);
+            applications.AddRange(shortcuts);
+        }
+
+        return
+        [
+            .. applications
+                .OrderBy(static application => application.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(static application => application.LaunchTarget, StringComparer.OrdinalIgnoreCase)
+        ];
+    }
+
+    private async Task CollectPackagedApplicationsFallbackAsync(List<InstalledApplication> applications, HashSet<string> seenLaunchTargets, CancellationToken token)
+    {
+        using CancellationTokenSource timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeoutCts.CancelAfter(PackageManagerFallbackTimeout);
+
         try
         {
             PackageManager packageManager = new();
             foreach (WindowsPackage package in packageManager.FindPackagesForUser(string.Empty))
             {
+                if (timeoutCts.IsCancellationRequested)
+                {
+                    break;
+                }
+
                 try
                 {
                     if (package.IsFramework)
@@ -80,7 +149,9 @@ public sealed partial class InstalledApplicationService : IInstalledApplicationS
                         continue;
                     }
 
-                    IReadOnlyList<AppListEntry> entries = await package.GetAppListEntriesAsync();
+                    using CancellationTokenSource entryCts = CancellationTokenSource.CreateLinkedTokenSource(timeoutCts.Token);
+                    entryCts.CancelAfter(PackageEntryTimeout);
+                    IReadOnlyList<AppListEntry> entries = await package.GetAppListEntriesAsync().AsTask().WaitAsync(entryCts.Token).ConfigureAwait(false);
                     foreach (AppListEntry entry in entries)
                     {
                         string appUserModelId = entry.AppUserModelId;
@@ -95,22 +166,26 @@ public sealed partial class InstalledApplicationService : IInstalledApplicationS
                             continue;
                         }
 
-                        byte[]? iconData = await GetPackagedApplicationIconAsync(entry);
-                        applications.Add(new(GetPackagedApplicationDisplayName(package, entry), launchTarget, InstalledApplicationKind.PackagedApplication, iconData));
+                        applications.Add(new(GetPackagedApplicationDisplayName(package, entry), launchTarget, InstalledApplicationKind.PackagedApplication));
                     }
                 }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
+                catch (OperationCanceledException) when (!token.IsCancellationRequested)
+                {
+                    logger.LogDebug("Timed out inspecting package {PackageName}", package.Id.Name);
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
                 {
                     logger.LogDebug(ex, "Failed to inspect package {PackageName}", package.Id.Name);
                 }
             }
-
-            return true;
         }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
         {
-            logger.LogWarning(ex, "Failed to enumerate packaged applications for the current user; falling back to the package repository");
-            return false;
+            logger.LogWarning("Timed out enumerating packaged applications via PackageManager fallback");
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+        {
+            logger.LogWarning(ex, "Failed to enumerate packaged applications via PackageManager fallback");
         }
     }
 
@@ -133,44 +208,8 @@ public sealed partial class InstalledApplicationService : IInstalledApplicationS
         return package.Id.Name;
     }
 
-    private async Task<byte[]?> GetPackagedApplicationIconAsync(AppListEntry entry)
+    private static string? TryFindPackageLogoPath(string packageRoot, XElement visualElements, XElement? properties, XNamespace ns)
     {
-        try
-        {
-            RandomAccessStreamReference logo = entry.DisplayInfo.GetLogo(new Windows.Foundation.Size(32, 32));
-            using IRandomAccessStreamWithContentType stream = await logo.OpenReadAsync();
-            return NormalizePackageIcon(await ReadStreamBytesAsync(stream));
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException)
-        {
-            logger.LogDebug(ex, "Failed to read the logo for app {AppUserModelId}", entry.AppUserModelId);
-            return null;
-        }
-    }
-
-    private static async Task<byte[]?> ReadStreamBytesAsync(IRandomAccessStreamWithContentType stream)
-    {
-        const ulong MaxIconSize = 4 * 1024 * 1024;
-        if (stream.Size == 0 || stream.Size > MaxIconSize)
-        {
-            return null;
-        }
-
-        byte[] bytes = new byte[(int)stream.Size];
-        using DataReader reader = new(stream.GetInputStreamAt(0));
-        uint loaded = await reader.LoadAsync((uint)bytes.Length);
-        if (loaded != bytes.Length)
-        {
-            return null;
-        }
-
-        reader.ReadBytes(bytes);
-        return bytes;
-    }
-
-    private byte[]? TryReadPackageLogo(string packageRoot, XElement visualElements, XElement? properties, XNamespace ns)
-    {
-        const long MaxIconSize = 4 * 1024 * 1024;
         string?[] candidates =
         [
             visualElements.Attribute("Square44x44Logo")?.Value,
@@ -189,26 +228,58 @@ public sealed partial class InstalledApplicationService : IInstalledApplicationS
             {
                 string relativePath = candidate.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
                 string logoPath = Path.Combine(packageRoot, relativePath);
-                if (!File.Exists(logoPath))
+                if (File.Exists(logoPath))
                 {
-                    continue;
+                    return logoPath;
                 }
 
-                FileInfo fileInfo = new(logoPath);
-                if (fileInfo.Length == 0 || fileInfo.Length > MaxIconSize)
+                // Many MSIX manifests reference an unqualified logo (e.g. Assets\Square44x44Logo.png)
+                // while only scale-qualified assets (e.g. Square44x44Logo.scale-100.png) exist on disk.
+                string? logoDir = Path.GetDirectoryName(logoPath);
+                string baseName = Path.GetFileNameWithoutExtension(logoPath);
+                string ext = Path.GetExtension(logoPath);
+                if (!string.IsNullOrEmpty(logoDir) && Directory.Exists(logoDir) && !string.IsNullOrEmpty(baseName))
                 {
-                    continue;
+                    string? scaled = Directory.EnumerateFiles(logoDir, $"{baseName}.scale-*{ext}").FirstOrDefault()
+                        ?? Directory.EnumerateFiles(logoDir, $"{baseName}.targetsize-*{ext}").FirstOrDefault();
+                    if (!string.IsNullOrEmpty(scaled))
+                    {
+                        return scaled;
+                    }
                 }
-
-                return NormalizePackageIcon(File.ReadAllBytes(logoPath));
             }
-            catch (Exception ex) when (ex is not OutOfMemoryException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
             {
-                logger.LogDebug(ex, "Failed to read package logo {LogoPath}", candidate);
+                _ = ex;
             }
         }
 
         return null;
+    }
+
+    private byte[]? TryReadPackageLogoFile(string? logoPath)
+    {
+        const long MaxIconSize = 4 * 1024 * 1024;
+        if (string.IsNullOrWhiteSpace(logoPath) || !File.Exists(logoPath))
+        {
+            return null;
+        }
+
+        try
+        {
+            FileInfo fileInfo = new(logoPath);
+            if (fileInfo.Length == 0 || fileInfo.Length > MaxIconSize)
+            {
+                return null;
+            }
+
+            return NormalizePackageIcon(File.ReadAllBytes(logoPath));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            logger.LogDebug(ex, "Failed to read package logo {LogoPath}", logoPath);
+            return null;
+        }
     }
 
     private unsafe byte[]? TryExtractShellIcon(string path)
@@ -348,7 +419,7 @@ public sealed partial class InstalledApplicationService : IInstalledApplicationS
         }
     }
 
-    private void CollectPackagedApplicationsFromRepository(List<InstalledApplication> applications, HashSet<string> seenLaunchTargets)
+    private void CollectPackagedApplicationsFromRepository(List<InstalledApplication> applications, HashSet<string> seenLaunchTargets, CancellationToken token)
     {
         const string RepositoryPath = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
 
@@ -362,6 +433,11 @@ public sealed partial class InstalledApplicationService : IInstalledApplicationS
 
             foreach (string packageKeyName in repository.GetSubKeyNames())
             {
+                if (token.IsCancellationRequested)
+                {
+                    break;
+                }
+
                 try
                 {
                     using RegistryKey? packageKey = repository.OpenSubKey(packageKeyName);
@@ -433,8 +509,8 @@ public sealed partial class InstalledApplicationService : IInstalledApplicationS
                         string displayName = ResolvePackageDisplayName(visualName, packageFullName, packageName)
                             ?? ResolvePackageDisplayName(packageVisualName, packageFullName, packageName)
                             ?? packageName;
-                        byte[]? iconData = TryReadPackageLogo(packageRoot, visualElements, properties, ns);
-                        applications.Add(new(displayName, launchTarget, InstalledApplicationKind.PackagedApplication, iconData));
+                        string? logoPath = TryFindPackageLogoPath(packageRoot, visualElements, properties, ns);
+                        applications.Add(new(displayName, launchTarget, InstalledApplicationKind.PackagedApplication, iconSourcePath: logoPath));
                     }
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -525,7 +601,37 @@ public sealed partial class InstalledApplicationService : IInstalledApplicationS
     private const uint SHGFI_ICON = 0x000000100;
     private const uint SHGFI_LARGEICON = 0x000000000;
 
-    private void CollectStartMenuApplications(List<InstalledApplication> applications, HashSet<string> seenLaunchTargets)
+    private async Task<List<InstalledApplication>> CollectStartMenuApplicationsBoundedAsync(HashSet<string> existingLaunchTargets, CancellationToken token)
+    {
+        ConcurrentQueue<InstalledApplication> collected = new();
+        HashSet<string> seen = new(existingLaunchTargets, StringComparer.OrdinalIgnoreCase);
+
+        using CancellationTokenSource timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeoutCts.CancelAfter(StartMenuScanTimeout);
+
+        Task scanTask = Task.Run(() => CollectStartMenuApplications(collected, seen, timeoutCts.Token), CancellationToken.None);
+        try
+        {
+            await scanTask.WaitAsync(timeoutCts.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        {
+            logger.LogWarning("Start Menu shortcut scan timed out after {Seconds}s; returning {Count} shortcuts collected so far", StartMenuScanTimeout.TotalSeconds, collected.Count);
+        }
+
+        List<InstalledApplication> results = [];
+        while (collected.TryDequeue(out InstalledApplication? item))
+        {
+            if (existingLaunchTargets.Add(item.LaunchTarget))
+            {
+                results.Add(item);
+            }
+        }
+
+        return results;
+    }
+
+    private void CollectStartMenuApplications(ConcurrentQueue<InstalledApplication> collected, HashSet<string> seenLaunchTargets, CancellationToken token)
     {
         string[] roots =
         [
@@ -540,10 +646,13 @@ public sealed partial class InstalledApplicationService : IInstalledApplicationS
             MatchCasing = MatchCasing.CaseInsensitive,
         };
 
-        List<(string Name, string ShortcutPath)> shortcuts = [];
-
         foreach (string root in roots)
         {
+            if (token.IsCancellationRequested)
+            {
+                break;
+            }
+
             if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root))
             {
                 continue;
@@ -553,6 +662,11 @@ public sealed partial class InstalledApplicationService : IInstalledApplicationS
             {
                 foreach (string shortcutPath in Directory.EnumerateFiles(root, "*", options))
                 {
+                    if (token.IsCancellationRequested)
+                    {
+                        break;
+                    }
+
                     string extension = Path.GetExtension(shortcutPath);
                     if (!extension.Equals(".lnk", StringComparison.OrdinalIgnoreCase)
                         && !extension.Equals(".appref-ms", StringComparison.OrdinalIgnoreCase))
@@ -576,26 +690,13 @@ public sealed partial class InstalledApplicationService : IInstalledApplicationS
                         name = shortcutPath;
                     }
 
-                    shortcuts.Add((name, shortcutPath));
+                    collected.Enqueue(new(name, shortcutPath, InstalledApplicationKind.Shortcut));
                 }
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 logger.LogDebug(ex, "Failed to enumerate Start Menu shortcuts under {Root}", root);
             }
-        }
-
-        byte[]?[] icons = new byte[]?[shortcuts.Count];
-        ParallelOptions parallelOptions = new()
-        {
-            MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount, 1, 4),
-        };
-        Parallel.For(0, shortcuts.Count, parallelOptions, index => icons[index] = TryExtractShellIcon(shortcuts[index].ShortcutPath));
-
-        for (int index = 0; index < shortcuts.Count; index++)
-        {
-            (string name, string shortcutPath) = shortcuts[index];
-            applications.Add(new(name, shortcutPath, InstalledApplicationKind.Shortcut, icons[index]));
         }
     }
 

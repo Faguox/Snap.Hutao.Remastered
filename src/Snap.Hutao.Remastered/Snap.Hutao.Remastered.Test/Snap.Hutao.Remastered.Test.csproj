@@ -129,6 +129,7 @@
     <Compile Include="../Snap.Hutao.Remastered/Service/Game/Package/Advanced/PredownloadProgressTracker.cs" Link="Production/PredownloadProgressTracker.cs" />
     <Compile Include="../Snap.Hutao.Remastered/Service/GachaLog/QueryProvider/GachaLogQuery.cs" Link="Production/GachaLog/GachaLogQuery.cs" />
     <Compile Include="../Snap.Hutao.Remastered/Service/GachaLog/QueryProvider/GachaLogUrlParser.cs" Link="Production/GachaLog/GachaLogUrlParser.cs" />
+    <Compile Include="../Snap.Hutao.Remastered/UI/Windowing/WindowPlacementHelper.cs" Link="Production/Windowing/WindowPlacementHelper.cs" />
     <Compile Include="../Snap.Hutao.Remastered/Extension/MemoryPoolExtension.cs" Link="Production/MemoryPoolExtension.cs" />
     <Compile Include="../Snap.Hutao.Remastered/Core/IO/StallGuardStream.cs" Link="Production/StallGuardStream.cs" />
     <Compile Include="../Snap.Hutao.Remastered/Core/IO/StallDetectedException.cs" Link="Production/StallDetectedException.cs" />

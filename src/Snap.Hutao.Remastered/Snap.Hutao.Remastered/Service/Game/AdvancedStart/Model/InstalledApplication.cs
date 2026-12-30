@@ -5,12 +5,13 @@ namespace Snap.Hutao.Remastered.Service.Game.AdvancedStart.Model;
 
 public sealed class InstalledApplication
 {
-    public InstalledApplication(string name, string launchTarget, InstalledApplicationKind kind, byte[]? iconData = null)
+    public InstalledApplication(string name, string launchTarget, InstalledApplicationKind kind, byte[]? iconData = null, string? iconSourcePath = null)
     {
         Name = name;
         LaunchTarget = launchTarget;
         Kind = kind;
         IconData = iconData;
+        IconSourcePath = iconSourcePath;
     }
 
     public string Name { get; }
@@ -20,4 +21,6 @@ public sealed class InstalledApplication
     public InstalledApplicationKind Kind { get; }
 
     public byte[]? IconData { get; }
+
+    public string? IconSourcePath { get; }
 }

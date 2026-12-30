@@ -20,6 +20,7 @@ using Snap.Hutao.Remastered.UI.Xaml.Media.Backdrop;
 using Snap.Hutao.Remastered.Win32.UI.Shell;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Windows.Foundation;
 using Windows.Graphics;
 using Windows.UI;
@@ -174,26 +175,100 @@ public sealed class XamlWindowController
     {
         string key = GetWindowPlacementKey(window);
         Rect saved = LocalSetting.Get(key, new Rect(0, 0, 0, 0));
+
+        if (window is IXamlWindowHasInitSize)
+        {
+            DisplayArea displayArea = GetCurrentDisplayArea(window);
+            SizeInt32 currentSize = window.AppWindow.Size;
+            int desiredWidth = saved.Width > 0 ? (int)Math.Round(saved.Width) : currentSize.Width;
+            int desiredHeight = saved.Height > 0 ? (int)Math.Round(saved.Height) : currentSize.Height;
+
+            RectInt32 outerBounds = displayArea.OuterBounds;
+            RectInt32 workArea = displayArea.WorkArea;
+            (int x, int y, int width, int height) = WindowPlacementHelper.CalculateCenteredBounds(
+                outerBounds.X,
+                outerBounds.Y,
+                outerBounds.Width,
+                outerBounds.Height,
+                workArea.X,
+                workArea.Y,
+                workArea.Width,
+                workArea.Height,
+                desiredWidth,
+                desiredHeight);
+
+            window.AppWindow.MoveAndResize(new RectInt32(x, y, width, height));
+
+            // Moving to a display with a different DPI or presenter min-size constraints can adjust the final window size;
+            // re-center once against the actual rendered size so the geometric center stays exact.
+            SizeInt32 actualSize = window.AppWindow.Size;
+            if (actualSize.Width > 0 && actualSize.Height > 0 && (actualSize.Width != width || actualSize.Height != height))
+            {
+                DisplayArea actualDisplay = DisplayArea.GetFromWindowId(window.AppWindow.Id, DisplayAreaFallback.Primary);
+                RectInt32 actualOuter = actualDisplay.OuterBounds;
+                RectInt32 actualWork = actualDisplay.WorkArea;
+                (int finalX, int finalY, _, _) = WindowPlacementHelper.CalculateCenteredBounds(
+                    actualOuter.X,
+                    actualOuter.Y,
+                    actualOuter.Width,
+                    actualOuter.Height,
+                    actualWork.X,
+                    actualWork.Y,
+                    actualWork.Width,
+                    actualWork.Height,
+                    actualSize.Width,
+                    actualSize.Height);
+                window.AppWindow.Move(new PointInt32(finalX, finalY));
+            }
+
+            if (LocalSetting.Get($"{key}::Maximized", false) && window.AppWindow.Presenter is OverlappedPresenter startupPresenter)
+            {
+                startupPresenter.Maximize();
+            }
+
+            return;
+        }
+
         if (saved.Width <= 0 || saved.Height <= 0)
         {
             return;
         }
 
         RectInt32 savedBounds = new((int)Math.Round(saved.X), (int)Math.Round(saved.Y), (int)Math.Round(saved.Width), (int)Math.Round(saved.Height));
-        RectInt32 workArea = DisplayArea.GetFromRect(savedBounds, DisplayAreaFallback.Primary).WorkArea;
-        int width = Math.Clamp(savedBounds.Width, 320, workArea.Width);
-        int height = Math.Clamp(savedBounds.Height, 240, workArea.Height);
-        int x = Math.Clamp(savedBounds.X, workArea.X, workArea.X + workArea.Width - width);
-        int y = Math.Clamp(savedBounds.Y, workArea.Y, workArea.Y + workArea.Height - height);
+        RectInt32 savedWorkArea = DisplayArea.GetFromRect(savedBounds, DisplayAreaFallback.Primary).WorkArea;
+        int restoredWidth = Math.Clamp(savedBounds.Width, 320, savedWorkArea.Width);
+        int restoredHeight = Math.Clamp(savedBounds.Height, 240, savedWorkArea.Height);
+        int restoredX = Math.Clamp(savedBounds.X, savedWorkArea.X, savedWorkArea.X + savedWorkArea.Width - restoredWidth);
+        int restoredY = Math.Clamp(savedBounds.Y, savedWorkArea.Y, savedWorkArea.Y + savedWorkArea.Height - restoredHeight);
 
-        window.AppWindow.Move(new PointInt32(x, y));
-        window.AppWindow.Resize(new SizeInt32(width, height));
+        window.AppWindow.Move(new PointInt32(restoredX, restoredY));
+        window.AppWindow.Resize(new SizeInt32(restoredWidth, restoredHeight));
 
         if (LocalSetting.Get($"{key}::Maximized", false) && window.AppWindow.Presenter is OverlappedPresenter presenter)
         {
             presenter.Maximize();
         }
     }
+
+    private static DisplayArea GetCurrentDisplayArea(Window window)
+    {
+        if (GetCursorPos(out NativePoint cursor) != 0)
+        {
+            return DisplayArea.GetFromPoint(new PointInt32(cursor.X, cursor.Y), DisplayAreaFallback.Primary);
+        }
+
+        return DisplayArea.GetFromWindowId(window.AppWindow.Id, DisplayAreaFallback.Primary);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X;
+        public int Y;
+    }
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern int GetCursorPos(out NativePoint lpPoint);
 
     private static void SaveWindowPlacement(Window window)
     {
