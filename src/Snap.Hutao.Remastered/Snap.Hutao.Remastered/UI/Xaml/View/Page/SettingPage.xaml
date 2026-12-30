@@ -375,13 +375,6 @@
                                             SelectedItem="{x:Bind DataContext.Appearance.SelectedElementTheme, Mode=TwoWay}"/>
                                     </shuxc:SizeRestrictedContentControl>
                                 </cwc:SettingsCard>
-                                
-                                
-                                
-                                
-
-                                <!--  Background Video  -->
-                                
                                 <InfoBar
                                     Title="{shuxm:ResourceString Name=ViewPageSettingCloseButtonBehaviorNotifyIconFailedToCreateWarning}"
                                     IsClosable="False"
@@ -406,26 +399,6 @@
                                     HeaderIcon="{shuxm:FontIcon Glyph=&#xE946;}"
                                     IsEnabled="{x:Bind shs:AppOptions.NotifyIconCreated, Mode=OneWay}">
                                     <ToggleSwitch IsOn="{x:Bind DataContext.Appearance.AppOptions.IsNotifyIconBackgroundHintEnabled.Value, Mode=TwoWay}"/>
-                                </cwc:SettingsCard>
-                            </StackPanel>
-                        </Border>
-                    </Border>
-
-                    <!--  服务器域名  -->
-                    <Border cw:Effects.Shadow="{ThemeResource CompatCardShadow}">
-                        <Border Padding="16" Style="{ThemeResource AcrylicBorderCardStyle}">
-                            <StackPanel Spacing="{ThemeResource SettingsCardSpacing}">
-                                <TextBlock Style="{StaticResource SettingsCardHeaderTextBlockStyle}" Text="{shuxm:ResourceString Name=ViewPageSettingNetworkHeader}"/>
-                                <cwc:SettingsCard
-                                    Description="{shuxm:ResourceString Name=ViewPageSettingServerDomainModeDescription}"
-                                    Header="{shuxm:ResourceString Name=ViewPageSettingServerDomainModeHeader}"
-                                    HeaderIcon="{shuxm:FontIcon Glyph=&#xE774;}">
-                                    <shuxc:SizeRestrictedContentControl>
-                                        <ComboBox
-                                            ItemTemplate="{StaticResource NameValueItemTemplate}"
-                                            ItemsSource="{x:Bind shux:ItemsSourceHelper.Create(DataContext.AppOptions.ServerDomainModes, DataContext.AppOptions.ServerDomainModes.IsDefaultOrEmpty), Mode=OneWay}"
-                                            SelectedItem="{x:Bind DataContext.SelectedServerDomainMode, Mode=TwoWay}"/>
-                                    </shuxc:SizeRestrictedContentControl>
                                 </cwc:SettingsCard>
                             </StackPanel>
                         </Border>

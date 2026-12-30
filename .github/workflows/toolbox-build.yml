@@ -35,6 +35,12 @@ jobs:
       - name: Restore Cake tools
         run: dotnet tool restore
 
+      - name: Run unit tests
+        shell: pwsh
+        run: |
+          dotnet test src/Snap.Hutao.Remastered/Snap.Hutao.Remastered.Test/Snap.Hutao.Remastered.Test.csproj -c Release -- RunConfiguration.TreatNoTestsAsError=true
+          if ($LASTEXITCODE -ne 0) { throw 'Unit tests failed.' }
+
       - name: Build self-contained Windows installer
         shell: pwsh
         run: |

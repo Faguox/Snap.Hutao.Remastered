@@ -2,10 +2,11 @@
 // Windows-bound models, HTTP endpoints and the generated constructor are supplied
 // here; no initialization, response ordering or UI publication logic is copied.
 global using Snap.Hutao.Remastered.Core.Threading;
-global using Snap.Hutao.Remastered.Service.Job;
 global using Snap.Hutao.Remastered.Service.SignIn;
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Collections;
 using System.Runtime.CompilerServices;
 
@@ -221,6 +222,27 @@ namespace Snap.Hutao.Remastered.Service.User
         public const string ModelBindingUserInitializationFailed = "Initialization failed";
     }
 
+    [AttributeUsage(AttributeTargets.Class)]
+    public sealed class ServiceAttribute : Attribute
+    {
+        public ServiceAttribute(ServiceLifetime lifetime, Type serviceType) { }
+    }
+
+    [AttributeUsage(AttributeTargets.Constructor)]
+    public sealed class GeneratedConstructorAttribute : Attribute;
+
+    public static class UserInitializationTestTaskExtension
+    {
+        public static void SafeForget(this Task task)
+        {
+            _ = task.ContinueWith(
+                static completed => _ = completed.Exception,
+                CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
+        }
+    }
+
     public sealed partial class UserInitializationService
     {
         public partial UserInitializationService(IServiceProvider serviceProvider)
@@ -230,6 +252,7 @@ namespace Snap.Hutao.Remastered.Service.User
             userFingerprintService = serviceProvider.GetRequiredService<IUserFingerprintService>();
             profilePictureService = serviceProvider.GetRequiredService<IProfilePictureService>();
             autoSignInService = serviceProvider.GetRequiredService<IAutoSignInService>();
+            logger = serviceProvider.GetService<ILogger<UserInitializationService>>() ?? NullLogger<UserInitializationService>.Instance;
         }
     }
 }
