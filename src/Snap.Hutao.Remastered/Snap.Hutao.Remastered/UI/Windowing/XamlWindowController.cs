@@ -250,9 +250,10 @@ public sealed class XamlWindowController
         }
     }
 
-    private static DisplayArea GetCurrentDisplayArea(Window window)
+    private static unsafe DisplayArea GetCurrentDisplayArea(Window window)
     {
-        if (GetCursorPos(out NativePoint cursor) != 0)
+        NativePoint cursor = default;
+        if (GetCursorPos(&cursor) != 0)
         {
             return DisplayArea.GetFromPoint(new PointInt32(cursor.X, cursor.Y), DisplayAreaFallback.Primary);
         }
@@ -268,7 +269,7 @@ public sealed class XamlWindowController
     }
 
     [DllImport("user32.dll", ExactSpelling = true)]
-    private static extern int GetCursorPos(out NativePoint lpPoint);
+    private static extern unsafe int GetCursorPos(NativePoint* lpPoint);
 
     private static void SaveWindowPlacement(Window window)
     {
