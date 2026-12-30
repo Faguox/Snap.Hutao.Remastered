@@ -5,10 +5,10 @@ namespace Snap.Hutao.Remastered.Core.ExceptionService;
 
 public readonly struct CapturedException
 {
-    public readonly SentryId Id;
+    public readonly Guid Id;
     public readonly Exception Exception;
 
-    public CapturedException(SentryId id, Exception exception)
+    public CapturedException(Guid id, Exception exception)
     {
         Id = id;
         Exception = exception;

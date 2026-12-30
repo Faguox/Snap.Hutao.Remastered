@@ -4,7 +4,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Snap.Hutao.Remastered.Core.IO;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Setting;
 using Snap.Hutao.Remastered.Core.Text.Json;
 using Snap.Hutao.Remastered.Factory.ContentDialog;
@@ -144,7 +143,6 @@ public sealed partial class LaunchGameInstallGameDialog : ContentDialog
     [Command("PickGameDirectoryCommand")]
     private void PickGameDirectory()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Pick game directory", "LaunchGameInstallGameDialog.Command"));
 
         if (fileSystemPickerInteraction.PickFolder(SH.ViewDialogLaunchGameInstallGamePickDirectoryTitle) is (true, { } gameDirectory))
         {

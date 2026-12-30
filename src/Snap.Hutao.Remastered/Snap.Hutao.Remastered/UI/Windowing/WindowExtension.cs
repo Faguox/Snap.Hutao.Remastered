@@ -98,7 +98,7 @@ public static class WindowExtension
         }
         catch (Exception exception)
         {
-            SentrySdk.CaptureException(exception);
+            System.Diagnostics.Trace.WriteLine(exception);
         }
     }
 

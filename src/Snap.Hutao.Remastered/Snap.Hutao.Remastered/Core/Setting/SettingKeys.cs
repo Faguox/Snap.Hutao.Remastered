@@ -47,6 +47,7 @@ public static class SettingKeys
     public const string IsLastWindowCloseBehaviorSet = "Snap::Hutao::UI::Windowing::LastWindowCloseBehavior::Set";
     public const string IsNavPaneOpen                = "Snap::Hutao::UI::Windowing::MainWindow::NavigationView::IsPaneOpen";
     public const string IsNotifyIconBackgroundHintEnabled = "Snap::Hutao::UI::Windowing::NotifyIcon::BackgroundHint::Enabled";
+    public const string WindowPlacementPrefix = "Snap::Hutao::UI::Windowing::Placement::";
 
     // HomeCard
     public const string HomeCardAchievementOrder           = "Snap::Hutao::UI::Home::Card::Achievement::Order";
@@ -210,4 +211,7 @@ public static class SettingKeys
     public const string MetadataSource                          = "Snap::Hutao::Metadata::Source";
     
     public const string MetadataBundlePath                      = "Snap::Hutao::Metadata::BundlePath";
+
+    // Home
+    public const string HomePortraitPath                        = "Snap::Hutao::Home::PortraitPath";
 }

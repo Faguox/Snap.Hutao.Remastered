@@ -9,7 +9,6 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.Web.WebView2.Core;
 using Snap.Hutao.Remastered.Core;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Setting;
 using Snap.Hutao.Remastered.UI.Input.LowLevel;
 using Snap.Hutao.Remastered.UI.Windowing;
@@ -247,7 +246,6 @@ public sealed partial class CompactWebView2Window : Microsoft.UI.Xaml.Window,
     [Command("GoBackCommand")]
     private void GoBack()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Go back", "CompactWebView2Window.Command"));
 
         if (WebView?.CoreWebView2 is { CanGoBack: true })
         {
@@ -258,21 +256,18 @@ public sealed partial class CompactWebView2Window : Microsoft.UI.Xaml.Window,
     [Command("RefreshCommand")]
     private void Refresh()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Refresh", "CompactWebView2Window.Command"));
         WebView?.CoreWebView2?.Reload();
     }
 
     [Command("StopRefreshCommand")]
     private void StopRefresh()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Stop refresh", "CompactWebView2Window.Command"));
         WebView.CoreWebView2.Stop();
     }
 
     [Command("ToggleLockCommand")]
     private void ToggleLock()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Toggle lock", "CompactWebView2Window.Command"));
 
         isLocked = !isLocked;
         ToggleLockButton.Content = isLocked ? "\uE72E" : "\uE785";
@@ -283,7 +278,6 @@ public sealed partial class CompactWebView2Window : Microsoft.UI.Xaml.Window,
     [Command("CloseCommand")]
     private void CloseWindow()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Close window", "CompactWebView2Window.Command"));
         Close();
     }
 
@@ -370,7 +364,7 @@ public sealed partial class CompactWebView2Window : Microsoft.UI.Xaml.Window,
                 }
                 catch (SEHException ex)
                 {
-                    SentrySdk.CaptureException(ex);
+                    System.Diagnostics.Trace.WriteLine(ex);
                     return;
                 }
 

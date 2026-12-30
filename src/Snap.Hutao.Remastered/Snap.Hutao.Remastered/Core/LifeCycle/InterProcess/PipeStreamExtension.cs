@@ -3,7 +3,6 @@
 
 using Snap.Hutao.Remastered.Core.ExceptionService;
 using Snap.Hutao.Remastered.Core.LifeCycle.InterProcess.BetterGenshinImpact;
-using Snap.Hutao.Remastered.Core.LifeCycle.InterProcess.BetterGenshinImpact.Cultivation;
 using Snap.Hutao.Remastered.Core.Text.Json;
 using System.Buffers;
 using System.IO;
@@ -112,7 +111,6 @@ public static class PipeStreamExtension
             byte[] content = response switch
             {
                 PipeResponse<Void> value => JsonSerialize.SerializeToUtf8Bytes(value, JsonOptions.Default),
-                PipeResponse<AutomationCultivationProject> value => JsonSerialize.SerializeToUtf8Bytes(value, JsonOptions.Default),
                 _ => throw new NotSupportedException($"The pipe response type '{response.GetType()}' is not registered."),
             };
 

@@ -4,7 +4,6 @@
 using Microsoft.EntityFrameworkCore;
 using Snap.Hutao.Remastered.Core.Database;
 using Snap.Hutao.Remastered.Core.Database.Abstraction;
-using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Model.Entity.Database;
 using System.Runtime.CompilerServices;
 
@@ -23,11 +22,6 @@ public static class RepositoryExtension
     {
         public TResult Execute<TResult>(Func<DbSet<TEntity>, TResult> func, [CallerMemberName] string caller = "")
         {
-            using SentrySpanScope span = SentrySpanScope.StartChild("db.repository", $"{typeof(TEntity).Name}.{caller}");
-            span
-                .SetData("db.entity", typeof(TEntity).FullName ?? typeof(TEntity).Name)
-                .SetData("db.repository_operation", caller);
-
             using (IServiceScope scope = repository.ServiceProvider.CreateScope())
             {
                 AppDbContext appDbContext = scope.GetAppDbContext();

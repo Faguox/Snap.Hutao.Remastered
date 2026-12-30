@@ -14,7 +14,7 @@ public static class PrivateNamedPipe
     private const string PrivateNamePrefix = "Snap.Hutao.Remastered.PrivateNamedPipe";
 
     public static readonly string PrivateName = PrivateNamePrefix + AppDataPaths.InstanceSuffix;
-    public const string FullTrustName = "Snap.Hutao.Remastered.PrivateFullTrustNamedPipe";
+    public static readonly string FullTrustName = "Snap.Hutao.Remastered.PrivateFullTrustNamedPipe" + AppDataPaths.InstanceSuffix;
 
     internal static string ActivationName { get; } = StartupPipeName.ForUser(SecurityIdentifiers.CurrentUser.Value, AppDataPaths.InstanceSuffix);
 

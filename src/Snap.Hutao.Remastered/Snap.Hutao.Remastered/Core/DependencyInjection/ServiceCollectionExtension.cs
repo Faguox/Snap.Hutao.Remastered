@@ -1,10 +1,9 @@
-﻿// Copyright (c) DGP Studio. All rights reserved.
+// Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Snap.Hutao.Remastered.Core.Database;
-using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Core.Text.Json;
 using Snap.Hutao.Remastered.Factory.Process;
 using Snap.Hutao.Remastered.Model.Entity.Database;
@@ -37,8 +36,6 @@ public static partial class ServiceCollectionExtension
 
                 try
                 {
-                    using SentrySpanScope migration = SentrySpanScope.StartOperation("db.migration", "db.migration");
-                    migration.SetData("db.file", Path.GetFileName(dbFile));
                     try
                     {
                         DatabaseSchema.ApplyPendingUserDatabaseImport(dbFile);
@@ -50,7 +47,6 @@ public static partial class ServiceCollectionExtension
                     }
 
                     int applied = DatabaseSchema.Upgrade(sqlConnectionString);
-                    migration.SetData("db.applied_migrations", applied);
                     if (applied > 0)
                     {
                         serviceProvider.GetRequiredService<ILogger<AppDbContext>>().LogInformation("[Database] Applied {Count} schema migrations", applied);
@@ -75,7 +71,6 @@ public static partial class ServiceCollectionExtension
 #if DEBUG
                     .EnableSensitiveDataLogging()
 #endif
-                    .AddInterceptors(SentryDbCommandInterceptor.Instance)
                     .UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking)
                     .UseLoggerFactory(serviceProvider.GetRequiredService<ILoggerFactory>())
                     .UseSqlite(sqlConnectionString);

@@ -88,7 +88,7 @@ public sealed partial class ProfilePictureService : IProfilePictureService
             return false;
         }
 
-        if (!await metadataService.InitializeAsync().ConfigureAwait(false))
+        if (!await metadataService.InitializeInternalAsync(token).ConfigureAwait(false))
         {
             return false;
         }

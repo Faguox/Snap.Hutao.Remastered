@@ -22,4 +22,7 @@ public sealed class SignInResult
 
     [JsonPropertyName("is_risk")]
     public bool IsRisk { get; set; }
+
+    [JsonIgnore]
+    public bool IsRiskBlocked { get => IsRisk || Success != 0 || RiskCode != 0; }
 }

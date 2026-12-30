@@ -3,12 +3,10 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml.Controls;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Factory.ContentDialog;
 using Snap.Hutao.Remastered.Factory.Picker;
 using Snap.Hutao.Remastered.Model.InterChange.GachaLog;
 using Snap.Hutao.Remastered.Service;
-using Snap.Hutao.Remastered.Service.GachaLog;
 using Snap.Hutao.Remastered.Service.Notification;
 using Snap.Hutao.Remastered.Service.UIGF;
 using Snap.Hutao.Remastered.UI.Xaml.View.Dialog;
@@ -22,9 +20,8 @@ namespace Snap.Hutao.Remastered.ViewModel.Setting;
 public sealed partial class SettingGachaLogViewModel : Abstraction.ViewModel
 {
     private readonly IFileSystemPickerInteraction fileSystemPickerInteraction;
+    private readonly IUIGFExportInteraction uigfExportInteraction;
     private readonly IContentDialogFactory contentDialogFactory;
-    private readonly IGachaLogRepository gachaLogRepository;
-    private readonly JsonSerializerOptions jsonOptions;
     private readonly IServiceProvider serviceProvider;
     private readonly IUIGFService uigfService;
     private readonly IMessenger messenger;
@@ -53,7 +50,6 @@ public sealed partial class SettingGachaLogViewModel : Abstraction.ViewModel
     [Command("ImportUIGFJsonCommand")]
     private async Task ImportUIGFJsonAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Import UIGF file", "SettingGachaLogViewModel.Command"));
 
         FileSystemPickerOptions pickerOptions = new()
         {
@@ -125,44 +121,6 @@ public sealed partial class SettingGachaLogViewModel : Abstraction.ViewModel
     [Command("ExportUIGFJsonCommand")]
     private async Task ExportUIGFJsonAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Export UIGF file", "SettingGachaLogViewModel.Command"));
-
-        FileSystemPickerOptions pickerOptions = new()
-        {
-            Title = SH.ViewModelGachaLogUIGFExportPickerTitle,
-            DefaultFileName = $"Snap Hutao Remastered {SelectedUIGFVersion.ToString()}.json",
-            FilterName = SH.ViewModelGachaLogExportFileType,
-            FilterType = "*.json",
-        };
-
-        if (fileSystemPickerInteraction.SaveFile(pickerOptions) is not (true, { HasValue: true } file))
-        {
-            return;
-        }
-
-        ImmutableArray<uint> allUids = gachaLogRepository.GetGachaArchiveUidImmutableArray().SelectAsArray(uint.Parse);
-        bool isLegacyVersion = SelectedUIGFVersion is UIGFVersion.UIGF22 or UIGFVersion.UIGF23 or UIGFVersion.UIGF24 or UIGFVersion.UIGF30;
-        UIGFExportDialog exportDialog = await contentDialogFactory.CreateInstanceAsync<UIGFExportDialog>(serviceProvider, allUids, isLegacyVersion).ConfigureAwait(false);
-        if (await exportDialog.GetSelectedUidsAsync().ConfigureAwait(false) is not (true, { } uids))
-        {
-            return;
-        }
-
-        UIGFExportOptions options = new()
-        {
-            FilePath = file,
-            GachaArchiveUids = uids,
-            Version = SelectedUIGFVersion,
-        };
-
-        try
-        {
-            await uigfService.ExportAsync(options).ConfigureAwait(false);
-            messenger.Send(InfoBarMessage.Success(SH.ViewModelUIGFExportSuccess));
-        }
-        catch (Exception ex)
-        {
-            messenger.Send(InfoBarMessage.Error(SH.ViewModelUIGFExportError, ex));
-        }
+        await uigfExportInteraction.ExportAsync(SelectedUIGFVersion, preselectedUid: null, CancellationToken).ConfigureAwait(false);
     }
 }

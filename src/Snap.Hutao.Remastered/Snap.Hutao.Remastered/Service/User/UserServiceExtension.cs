@@ -98,9 +98,9 @@ public static class UserServiceExtension
             return true;
         }
 
-        public async ValueTask<BindingUser?> GetUserByMidAsync(string mid)
+        public async ValueTask<BindingUser?> GetUserByMidAsync(string mid, CancellationToken token = default)
         {
-            AdvancedDbCollectionView<BindingUser, EntityUser> users = await userService.GetUsersAsync().ConfigureAwait(false);
+            AdvancedDbCollectionView<BindingUser, EntityUser> users = await userService.GetUsersAsync(token).ConfigureAwait(false);
             foreach (BindingUser user in users.Source)
             {
                 if (user.Entity.Mid == mid)

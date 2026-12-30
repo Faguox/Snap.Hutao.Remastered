@@ -7,15 +7,11 @@ using Microsoft.Windows.AppLifecycle;
 using Snap.Hutao.Remastered.Core;
 using Snap.Hutao.Remastered.Core.Caching;
 using Snap.Hutao.Remastered.Core.IO;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Setting;
 using Snap.Hutao.Remastered.Factory.ContentDialog;
 using Snap.Hutao.Remastered.Factory.Picker;
 using Snap.Hutao.Remastered.Factory.Progress;
 using Snap.Hutao.Remastered.Service.Notification;
-using Snap.Hutao.Remastered.ViewModel.Guide;
-using Snap.Hutao.Remastered.Win32;
-using Snap.Hutao.Remastered.Win32.Foundation;
 using System.IO;
 using System.Runtime.InteropServices;
 using Windows.System;
@@ -48,7 +44,6 @@ public sealed partial class SettingStorageViewModel : Abstraction.ViewModel
     [Command("OpenBackgroundImageFolderCommand")]
     private static async Task OpenBackgroundImageFolderAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Open background image folder", "SettingStorageViewModel.Command"));
         string folder = LocalSetting.Get(SettingKeys.BackgroundImagePath, string.Empty);
         if (string.IsNullOrEmpty(folder))
         {
@@ -61,7 +56,6 @@ public sealed partial class SettingStorageViewModel : Abstraction.ViewModel
     [Command("OpenBackgroundVideoFolderCommand")]
     private static async Task OpenBackgroundVideoFolderAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Open background video folder", "SettingStorageViewModel.Command"));
         string folder = HutaoRuntime.GetDataBackgroundDirectory();
         await Launcher.LaunchFolderPathAsync(folder);
     }
@@ -75,7 +69,6 @@ public sealed partial class SettingStorageViewModel : Abstraction.ViewModel
         }
 
         IsDataTransferEnabled = false;
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Set data folder path", "SettingStorageViewModel.Command"));
 
         try
         {
@@ -96,7 +89,7 @@ public sealed partial class SettingStorageViewModel : Abstraction.ViewModel
                 }
                 catch (COMException ex)
                 {
-                    SentrySdk.CaptureException(ex);
+                    System.Diagnostics.Trace.WriteLine(ex);
                     messenger.Send(InfoBarMessage.Warning(SH.ViewModelSettingStorageRestartFailed));
                     return;
                 }
@@ -160,7 +153,6 @@ public sealed partial class SettingStorageViewModel : Abstraction.ViewModel
     [Command("DeleteServerCacheFolderCommand")]
     private async Task DeleteServerCacheFolderAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Delete server cache folder", "SettingStorageViewModel.Command"));
 
         ContentDialogResult result = await contentDialogFactory.CreateForConfirmCancelAsync(
             SH.ViewModelSettingDeleteServerCacheFolderTitle,
@@ -211,60 +203,6 @@ public sealed partial class SettingStorageViewModel : Abstraction.ViewModel
             catch (Exception ex)
             {
                 messenger.Send(InfoBarMessage.Error(ex));
-            }
-        }
-    }
-
-    [Command("ResetStaticResourceCommand")]
-    private async Task ResetStaticResource()
-    {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Reset static resource", "SettingStorageViewModel.Command"));
-
-        ContentDialog dialog = await contentDialogFactory
-            .CreateForIndeterminateProgressAsync(SH.ViewModelSettingResetStaticResourceProgress)
-            .ConfigureAwait(false);
-
-        using (await contentDialogFactory.BlockAsync(dialog).ConfigureAwait(false))
-        {
-            await taskContext.SwitchToBackgroundAsync();
-            StaticResource.FailAll();
-            try
-            {
-                Directory.Delete(Path.Combine(HutaoRuntime.LocalCacheDirectory, nameof(ImageCache)), true);
-            }
-            catch (DirectoryNotFoundException ex)
-            {
-                // Could not find a part of the path '.*?'.
-                if (HutaoNative.IsWin32(ex.HResult, WIN32_ERROR.ERROR_PATH_NOT_FOUND))
-                {
-                    return;
-                }
-
-                SentrySdk.CaptureException(ex);
-            }
-            catch (IOException ex)
-            {
-                if (HutaoNative.IsWin32(ex.HResult, WIN32_ERROR.ERROR_SHARING_VIOLATION))
-                {
-                    return;
-                }
-
-                SentrySdk.CaptureException(ex);
-            }
-
-            UnsafeLocalSetting.Set(SettingKeys.GuideState, GuideState.StaticResourceBegin);
-        }
-
-        // TODO: prompt user that restart will be non-elevated
-        try
-        {
-            AppInstance.Restart(string.Empty);
-        }
-        catch (COMException ex)
-        {
-            if (HutaoNative.IsWin32(ex.HResult, WIN32_ERROR.ERROR_PACKAGE_UPDATING))
-            {
-                messenger.Send(InfoBarMessage.Error(SH.ViewModelSettingStorageRestartFailed));
             }
         }
     }

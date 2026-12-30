@@ -6,10 +6,8 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Snap.Hutao.Remastered.Core.ExceptionService;
 using Snap.Hutao.Remastered.Core.Graphics;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Factory.Process;
 using Snap.Hutao.Remastered.Service;
-using Snap.Hutao.Remastered.Service.Hutao;
 using Snap.Hutao.Remastered.UI.Windowing;
 using System.Runtime.CompilerServices;
 using Windows.Foundation;
@@ -19,10 +17,10 @@ namespace Snap.Hutao.Remastered.UI.Xaml.View.Window;
 
 public sealed partial class ExceptionWindow : Microsoft.UI.Xaml.Window, INotifyPropertyChanged
 {
-    private readonly SentryId associatedEventId;
+    private readonly Guid associatedEventId;
 
     [WinRT.DynamicWindowsRuntimeCast(typeof(global::Microsoft.UI.Xaml.FrameworkElement))]
-    public ExceptionWindow(SentryId associatedEventId, Exception ex)
+    public ExceptionWindow(Guid associatedEventId, Exception ex)
     {
         // Message pump will die if we introduce XamlWindowController
         InitializeComponent();
@@ -61,7 +59,7 @@ public sealed partial class ExceptionWindow : Microsoft.UI.Xaml.Window, INotifyP
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public string TraceId { get => $"trace.id: {associatedEventId}"; }
+    public string TraceId { get => $"trace.id: {associatedEventId:N}"; }
 
     public string Exception { get; }
 
@@ -72,7 +70,7 @@ public sealed partial class ExceptionWindow : Microsoft.UI.Xaml.Window, INotifyP
         Show(capturedException.Id, capturedException.Exception);
     }
 
-    public static void Show(SentryId id, Exception ex)
+    public static void Show(Guid id, Exception ex)
     {
         ExceptionWindow window = new(id, ex);
         window.AppWindow.Show(true);
@@ -80,18 +78,9 @@ public sealed partial class ExceptionWindow : Microsoft.UI.Xaml.Window, INotifyP
     }
 
     [Command("CloseCommand")]
-    private async Task CloseWindow()
+    private void CloseWindow()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Close Window", "ExceptionWindow.Command"));
-
         Bindings.Update();
-        if (!string.IsNullOrWhiteSpace(Comment))
-        {
-            string? email = await Ioc.Default.GetRequiredService<HutaoUserOptions>().GetActualUserNameAsync().ConfigureAwait(true);
-            SentrySdk.CaptureFeedback(Comment, contactEmail: email, associatedEventId: associatedEventId);
-        }
-
-        await SentrySdk.FlushAsync().ConfigureAwait(true);
         Close();
     }
 

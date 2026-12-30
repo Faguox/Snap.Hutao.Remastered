@@ -1,9 +1,7 @@
 // Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
-using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Core.LifeCycle.InterProcess.Model;
-using Snap.Hutao.Remastered.Core.Logging;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
@@ -51,8 +49,6 @@ internal static class PrivateNamedPipeClient
     {
         HutaoActivationArguments hutaoArgs = HutaoActivationArguments.FromCommandLine(args, isRedirected: true);
 
-        using SentrySpanScope span = SentrySpanScope.StartOperation("pipe.redirect_activation", "app.activation");
-        span.SetData("activation.kind", hutaoArgs.Kind.ToString());
         bool activationSent = false;
 
         try
@@ -60,7 +56,6 @@ internal static class PrivateNamedPipeClient
             using NamedPipeClientStream clientStream = new(".", PrivateNamedPipe.ActivationName, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.WriteThrough, TokenImpersonationLevel.Identification);
             clientStream.Connect(ConnectTimeoutMilliseconds);
             PrivateNamedPipe.VerifyCurrentUserServer(clientStream);
-            span.SetData("pipe.connected", true);
 
             clientStream.WritePacket(PrivateNamedPipe.PrivateVersion, PipePacketType.Request, PipePacketCommand.RequestElevationStatus);
             clientStream.Flush();
@@ -74,11 +69,9 @@ internal static class PrivateNamedPipeClient
                 || response is null
                 || response.ProcessId <= 0)
             {
-                span.SetData("pipe.status", "invalid");
                 return PrivatePipeActivationResult.Unavailable;
             }
 
-            span.SetData("pipe.peer_elevated", response.IsElevated);
 
             // An elevated launch must replace the unelevated instance instead of activating it,
             // exactly like ElevationInstanceHandoff does for the AppInstance key owner.
@@ -87,13 +80,11 @@ internal static class PrivateNamedPipeClient
                 clientStream.WritePacket(PrivateNamedPipe.PrivateVersion, PipePacketType.SessionTermination, PipePacketCommand.Exit);
                 clientStream.Flush();
                 bool exited = WaitForProcessExit(response.ProcessId);
-                span.SetData("pipe.previous_instance_terminated", exited);
                 return exited ? PrivatePipeActivationResult.TookOver : PrivatePipeActivationResult.Unconfirmed;
             }
 
             activationSent = true;
             bool accepted = SendActivation(clientStream, hutaoArgs);
-            span.SetData("pipe.redirected", accepted);
             return accepted ? PrivatePipeActivationResult.Redirected : PrivatePipeActivationResult.Unconfirmed;
         }
         catch (Exception ex)
@@ -101,24 +92,21 @@ internal static class PrivateNamedPipeClient
             // TimeoutException: nothing is listening. UnauthorizedAccessException: the pipe is
             // owned by an elevated instance and was created without the medium integrity label
             // (for example by an older version). Neither case may prevent startup.
-            span.SetData("pipe.error", ex.GetType().Name);
 
             // A missing acknowledgement leaves delivery uncertain. Resending may handle the
             // same activation twice if only the reply was lost.
             if (activationSent)
             {
-                SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateInfo("Private pipe did not confirm activation", "Application"));
                 return PrivatePipeActivationResult.Unconfirmed;
             }
 
             if (ex is UnauthorizedAccessException)
             {
                 // An instance exists, but this process may not talk to it.
-                SentrySdk.CaptureException(ex);
+                System.Diagnostics.Trace.WriteLine(ex);
                 return PrivatePipeActivationResult.Inaccessible;
             }
 
-            SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateInfo($"Private pipe redirect unavailable: {ex.GetType().Name}", "Application"));
             return PrivatePipeActivationResult.Unavailable;
         }
     }
@@ -147,12 +135,11 @@ internal static class PrivateNamedPipeClient
             }
             catch (Exception ex) when (ex is IOException or OperationCanceledException or UnauthorizedAccessException)
             {
-                SentrySdk.CaptureException(ex);
+                System.Diagnostics.Trace.WriteLine(ex);
                 return false;
             }
         }
 
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateError("Activation could not be handed to the running instance", "Application"));
         return false;
     }
 
@@ -186,7 +173,7 @@ internal static class PrivateNamedPipeClient
         }
         catch (Exception ex) when (ex is InvalidOperationException or Win32Exception)
         {
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
             return false;
         }
     }

@@ -12,7 +12,7 @@ public sealed partial class StartAnimationActionNoThrow : DependencyObject, IAct
 {
     /// <inheritdoc/>
     [WinRT.DynamicWindowsRuntimeCast(typeof(global::Microsoft.UI.Xaml.UIElement))]
-    public object Execute(object sender, object parameter)
+    public object? Execute(object? sender, object? parameter)
     {
         if (Animation is not null)
         {
@@ -20,12 +20,12 @@ public sealed partial class StartAnimationActionNoThrow : DependencyObject, IAct
             {
                 Animation.Start(TargetObject);
             }
-            else
+            else if (sender is UIElement element)
             {
-                Animation.Start(sender as UIElement);
+                Animation.Start(element);
             }
         }
 
-        return default!;
+        return default;
     }
 }

@@ -4,9 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:shuxcth="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
-    xmlns:wl="using:WinUI.LiquidGlass"
     Title="{shuxm:ResourceString Name=ViewDialogLaunchGamePresetTitle}"
     CloseButtonText="{shuxm:ResourceString Name=ContentDialogCancelCloseButtonText}"
     DefaultButton="Primary"
@@ -21,11 +19,9 @@
                 <ColumnDefinition/>
                 <ColumnDefinition Width="auto"/>
             </Grid.ColumnDefinitions>
-            <wl:LiquidGlassComboBox
+            <ComboBox
                 x:Name="PresetComboBox"
                 Grid.Column="0"
-                shuxcth:ComboBoxPopupLifetime.IsManaged="True"
-                shuxcth:ControlMaterialState.IsManaged="True"
                 Header="{shuxm:ResourceString Name=ViewDialogLaunchGamePresetHeader}"
                 ItemTemplate="{StaticResource LaunchGamePresetNameTemplate}"
                 PlaceholderText="{shuxm:ResourceString Name=ViewDialogLaunchGamePresetCurrent}"
@@ -35,13 +31,11 @@
                 VerticalAlignment="Bottom"
                 Orientation="Horizontal"
                 Spacing="8">
-                <wl:LiquidGlassButton
-                    shuxcth:ControlMaterialState.IsManaged="True"
+                <Button
                     Click="OnNewConfigClick"
                     Content="{shuxm:ResourceString Name=ViewDialogLaunchGamePresetNewConfig}"/>
-                <wl:LiquidGlassButton
+                <Button
                     x:Name="DeleteButton"
-                    shuxcth:ControlMaterialState.IsManaged="True"
                     Background="{ThemeResource SystemFillColorCriticalBrush}"
                     Click="OnDeleteConfigClick"
                     Content="{shuxm:ResourceString Name=ViewDialogLaunchGamePresetDeleteConfig}"
@@ -51,9 +45,8 @@
         </Grid>
 
         <!--  Name  -->
-        <wl:LiquidGlassTextBox
+        <TextBox
             x:Name="NameTextBox"
-            shuxcth:ControlMaterialState.IsManaged="True"
             Header="{shuxm:ResourceString Name=ViewDialogLaunchGamePresetNameHeader}"
             TextChanged="OnNameTextChanged"/>
 

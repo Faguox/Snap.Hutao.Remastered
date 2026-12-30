@@ -5,9 +5,9 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml.Controls;
 using Snap.Hutao.Remastered.Core.Database;
 using Snap.Hutao.Remastered.Core.ExceptionService;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Factory.ContentDialog;
 using Snap.Hutao.Remastered.Factory.Progress;
+using Snap.Hutao.Remastered.Factory.Picker;
 using Snap.Hutao.Remastered.Model.Entity;
 using Snap.Hutao.Remastered.Service;
 using Snap.Hutao.Remastered.Service.GachaLog;
@@ -18,11 +18,12 @@ using Snap.Hutao.Remastered.Service.Navigation;
 using Snap.Hutao.Remastered.Service.Notification;
 using Snap.Hutao.Remastered.UI.Xaml.Data;
 using Snap.Hutao.Remastered.UI.Xaml.View.Dialog;
-using Snap.Hutao.Remastered.UI.Xaml.View.Window;
 using Snap.Hutao.Remastered.UI.Xaml.View.Page;
 using Snap.Hutao.Remastered.ViewModel.Setting;
 using Snap.Hutao.Remastered.Win32.Foundation;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.IO;
 
 namespace Snap.Hutao.Remastered.ViewModel.GachaLog;
 
@@ -33,31 +34,22 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
     private readonly IContentDialogFactory contentDialogFactory;
     private readonly IServiceProvider serviceProvider;
     private readonly IProgressFactory progressFactory;
+    private readonly IFileSystemPickerInteraction fileSystemPickerInteraction;
+    private readonly IGachaLogRepository gachaLogRepository;
     private readonly IGachaLogService gachaLogService;
     private readonly IMetadataService metadataService;
     private readonly ITaskContext taskContext;
     private readonly IMessenger messenger;
+    private readonly ILogger<GachaLogViewModel> logger;
 
     private bool suppressCurrentItemChangedHandling;
     private GachaLogServiceMetadataContext? metadataContext;
     private AppOptions? appOptions;
 
-    private readonly AccountInsightsWindows accountInsightsWindows;
-
-    [Command("OpenAccountInsightsCommand")]
-    private Task OpenAccountInsights()
-    {
-        return accountInsightsWindows.OpenAsync();
-    }
-
     [GeneratedConstructor]
     public partial GachaLogViewModel(IServiceProvider serviceProvider);
 
-    public partial HutaoCloudStatisticsViewModel HutaoCloudStatisticsViewModel { get; }
-
     public partial WishCountdownViewModel WishCountdownViewModel { get; }
-
-    public partial HutaoCloudViewModel HutaoCloudViewModel { get; }
 
     public IAdvancedDbCollectionView<GachaArchive>? Archives
     {
@@ -86,9 +78,6 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
     [ObservableProperty]
     public partial bool IsAggressiveRefresh { get; set; }
 
-    [ObservableProperty]
-    public partial bool IsBeyondMode { get; set; }
-
     private AppOptions AppOptions => appOptions ??= serviceProvider.GetRequiredService<AppOptions>();
 
     [ObservableProperty]
@@ -106,47 +95,116 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
     [ObservableProperty]
     public partial bool IsNoviceWishCardVisible { get; set; } = true;
 
-    [ObservableProperty]
-    public partial bool IsBeyondStandardWishCardVisible { get; set; } = true;
-
-    [ObservableProperty]
-    public partial bool IsBeyondEventWishCardVisible { get; set; } = true;
-
     protected override async ValueTask<bool> LoadOverrideAsync(CancellationToken token)
     {
+        long loadStart = Stopwatch.GetTimestamp();
+        logger.LogInformation("GachaLogPage LoadOverrideAsync started");
+
+        AppOptions.IsEmptyOverviewVisible.PropertyChanged -= OnIsEmptyOverviewVisibleChanged;
+        AppOptions.IsEmptyOverviewVisible.PropertyChanged += OnIsEmptyOverviewVisibleChanged;
+
+        using CancellationTokenSource metadataTimeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        metadataTimeout.CancelAfter(TimeSpan.FromSeconds(45));
+
         try
         {
-            if (!await metadataService.InitializeAsync().ConfigureAwait(false))
+            long metadataStart = Stopwatch.GetTimestamp();
+            logger.LogInformation("GachaLogPage stage [MetadataInit] starting");
+
+            // Enforce the caller timeout with WaitAsync so an in-flight attempt or blocking
+            // native git clone cannot keep StandardView hidden indefinitely.
+            bool metadataReady = await metadataService
+                .InitializeInternalAsync(metadataTimeout.Token)
+                .AsTask()
+                .WaitAsync(metadataTimeout.Token)
+                .ConfigureAwait(false);
+
+            logger.LogInformation(
+                "GachaLogPage stage [MetadataInit] finished: Ready={Ready}, ElapsedMs={ElapsedMs:F0}",
+                metadataReady,
+                Stopwatch.GetElapsedTime(metadataStart).TotalMilliseconds);
+
+            if (!metadataReady)
             {
-                return false;
+                await taskContext.SwitchToMainThreadAsync();
+                IsInitialized = true;
+                messenger.Send(InfoBarMessage.Warning("祈愿记录所需的游戏数据初始化失败。请检查网络后重新进入此页面。"));
+                return true;
             }
 
-            metadataContext = await metadataService.GetContextAsync<GachaLogServiceMetadataContext>(token).ConfigureAwait(false);
+            long contextStart = Stopwatch.GetTimestamp();
+            metadataContext = await metadataService
+                .GetContextAsync<GachaLogServiceMetadataContext>(metadataTimeout.Token)
+                .AsTask()
+                .WaitAsync(metadataTimeout.Token)
+                .ConfigureAwait(false);
+            logger.LogInformation(
+                "GachaLogPage stage [MetadataContext] loaded in {ElapsedMs:F0} ms (Events={Events}, Avatars={Avatars}, Weapons={Weapons})",
+                Stopwatch.GetElapsedTime(contextStart).TotalMilliseconds,
+                metadataContext.GachaEvents.Length,
+                metadataContext.IdAvatarMap.Count,
+                metadataContext.IdWeaponMap.Count);
+
+            long dbStart = Stopwatch.GetTimestamp();
             using (await EnterCriticalSectionAsync().ConfigureAwait(false))
             {
                 IAdvancedDbCollectionView<GachaArchive> archives = await gachaLogService.GetArchiveCollectionAsync().ConfigureAwait(false);
+                logger.LogInformation(
+                    "GachaLogPage stage [Archives] loaded {Count} archives in {ElapsedMs:F0} ms",
+                    archives.Source.Count,
+                    Stopwatch.GetElapsedTime(dbStart).TotalMilliseconds);
                 await taskContext.SwitchToMainThreadAsync();
-                Archives = archives;
-                HutaoCloudViewModel.RetrieveCommand = RetrieveFromCloudCommand;
-                Archives.MoveCurrentTo(Archives.Source.SelectedOrFirstOrDefault());
+
+                // Selecting the initial archive may not raise CurrentChanged when the selected
+                // item is already current. Suppress the event and initialize statistics explicitly.
+                suppressCurrentItemChangedHandling = true;
+                try
+                {
+                    Archives = archives;
+                    Archives.MoveCurrentTo(Archives.Source.SelectedOrFirstOrDefault());
+                }
+                finally
+                {
+                    suppressCurrentItemChangedHandling = false;
+                }
             }
 
-            // When `Archives.CurrentItem` is not null, the `Initialization` actually completed in
-            // `UpdateStatisticsAsync`, so we return false to make the view hide until the actual
-            // initialization is complete. But we return true when no archives are available,
-            // so that the empty view can show up.
-            if (Archives.CurrentItem is null)
+            if (Archives.CurrentItem is not { } currentArchive)
             {
+                // No local archive is a valid empty state, not an unfinished page load.
+                logger.LogInformation("GachaLogPage loaded empty state (no local archives) in {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(loadStart).TotalMilliseconds);
+                IsInitialized = true;
                 return true;
             }
+
+            await UpdateStatisticsAsync(currentArchive).ConfigureAwait(false);
+            logger.LogInformation("GachaLogPage loaded archive statistics in {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(loadStart).TotalMilliseconds);
+            return IsInitialized;
+        }
+        catch (OperationCanceledException) when (metadataTimeout.IsCancellationRequested && !token.IsCancellationRequested)
+        {
+            // Do not leave StandardView hidden when metadata initialization or category mapping stalls.
+            logger.LogWarning("GachaLogPage initialization timed out after {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(loadStart).TotalMilliseconds);
+            await taskContext.SwitchToMainThreadAsync();
+            IsInitialized = true;
+            messenger.Send(InfoBarMessage.Warning("祈愿记录初始化超时。请检查网络连接后重试。"));
+            return true;
         }
         catch (OperationCanceledException)
         {
+            logger.LogInformation("GachaLogPage initialization cancelled by navigation after {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(loadStart).TotalMilliseconds);
+            // Navigation cancellation should leave initialization pending for the next visit.
+            return false;
         }
-
-        AppOptions.IsEmptyOverviewVisible.PropertyChanged += OnIsEmptyOverviewVisibleChanged;
-
-        return false;
+        catch (Exception ex)
+        {
+            // A metadata/database/network failure must not leave StandardView hidden forever.
+            logger.LogError(ex, "GachaLogPage initialization failed after {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(loadStart).TotalMilliseconds);
+            await taskContext.SwitchToMainThreadAsync();
+            IsInitialized = true;
+            messenger.Send(InfoBarMessage.Error(ex));
+            return true;
+        }
     }
 
     protected override void UninitializeOverride()
@@ -175,45 +233,8 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
     [Command("RefreshByWebCacheCommand")]
     private async Task RefreshByWebCacheAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Refresh gachalog", "GachaLogViewModel.Command", [("source", "WebCache")]));
 
         await PrivateRefreshAsync(RefreshOptionKind.WebCache).ConfigureAwait(false);
-    }
-
-    [Command("RefreshBySTokenCommand")]
-    private async Task RefreshBySTokenAsync()
-    {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Refresh gachalog", "GachaLogViewModel.Command", [("source", "SToken")]));
-
-        await PrivateRefreshAsync(RefreshOptionKind.SToken).ConfigureAwait(false);
-    }
-
-    [Command("RefreshByManualInputCommand")]
-    private async Task RefreshByManualInputAsync()
-    {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Refresh gachalog", "GachaLogViewModel.Command", [("source", "Manual Input")]));
-
-        await PrivateRefreshAsync(RefreshOptionKind.ManualInput).ConfigureAwait(false);
-    }
-
-    [Command("SwitchToBeyondModeCommand")]
-    private void SwitchToBeyondMode()
-    {
-        IsBeyondMode = true;
-        UpdateStatisticsAsync(Archives?.CurrentItem).SafeForget();
-    }
-
-    [Command("SwitchToNormalModeCommand")]
-    private void SwitchToNormalMode()
-    {
-        IsBeyondMode = false;
-        UpdateStatisticsAsync(Archives?.CurrentItem).SafeForget();
-    }
-
-    partial void OnIsBeyondModeChanged(bool value)
-    {
-        UpdateCardVisibility();
-        UpdateStatisticsAsync(Archives?.CurrentItem).SafeForget();
     }
 
     private void OnIsEmptyOverviewVisibleChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -233,18 +254,61 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
 
         bool showEmpty = AppOptions.IsEmptyOverviewVisible.Value;
 
-        IsAvatarWishCardVisible = !IsBeyondMode && (showEmpty || Statistics.AvatarWish.TotalCount > 0);
-        IsWeaponWishCardVisible = !IsBeyondMode && (showEmpty || Statistics.WeaponWish.TotalCount > 0);
-        IsStandardWishCardVisible = !IsBeyondMode && (showEmpty || Statistics.StandardWish.TotalCount > 0);
-        IsChronicledWishCardVisible = !IsBeyondMode && (showEmpty || Statistics.ChronicledWish.TotalCount > 0);
-        IsNoviceWishCardVisible = !IsBeyondMode && (showEmpty || Statistics.NoviceWish.TotalCount > 0);
+        IsAvatarWishCardVisible = (showEmpty || Statistics.AvatarWish.TotalCount > 0);
+        IsWeaponWishCardVisible = (showEmpty || Statistics.WeaponWish.TotalCount > 0);
+        IsStandardWishCardVisible = (showEmpty || Statistics.StandardWish.TotalCount > 0);
+        IsChronicledWishCardVisible = (showEmpty || Statistics.ChronicledWish.TotalCount > 0);
+        IsNoviceWishCardVisible = (showEmpty || Statistics.NoviceWish.TotalCount > 0);
 
-        IsBeyondStandardWishCardVisible = IsBeyondMode && (showEmpty || Statistics.BeyondStandardWish.TotalCount > 0);
-        IsBeyondEventWishCardVisible = IsBeyondMode && (showEmpty || Statistics.BeyondEventWish.TotalCount > 0);
     }
 
     private async ValueTask PrivateRefreshAsync(RefreshOptionKind optionKind)
     {
+        if (metadataContext is null)
+        {
+            using CancellationTokenSource metadataTimeout = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+            metadataTimeout.CancelAfter(TimeSpan.FromSeconds(45));
+            try
+            {
+                if (!await metadataService.InitializeInternalAsync(metadataTimeout.Token).AsTask().WaitAsync(metadataTimeout.Token).ConfigureAwait(false))
+                {
+                    await taskContext.SwitchToMainThreadAsync();
+                    messenger.Send(InfoBarMessage.Warning("游戏元数据尚未就绪，无法刷新祈愿记录。请检查网络后重试。"));
+                    return;
+                }
+
+                metadataContext = await metadataService.GetContextAsync<GachaLogServiceMetadataContext>(metadataTimeout.Token).AsTask().WaitAsync(metadataTimeout.Token).ConfigureAwait(false);
+                if (Archives is null)
+                {
+                    IAdvancedDbCollectionView<GachaArchive> archives = await gachaLogService.GetArchiveCollectionAsync().ConfigureAwait(false);
+                    await taskContext.SwitchToMainThreadAsync();
+                    suppressCurrentItemChangedHandling = true;
+                    try
+                    {
+                        Archives = archives;
+                        Archives.MoveCurrentTo(Archives.Source.SelectedOrFirstOrDefault());
+                    }
+                    finally
+                    {
+                        suppressCurrentItemChangedHandling = false;
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (metadataTimeout.IsCancellationRequested && !CancellationToken.IsCancellationRequested)
+            {
+                await taskContext.SwitchToMainThreadAsync();
+                messenger.Send(InfoBarMessage.Warning("初始化游戏元数据超时，无法刷新祈愿记录。请检查网络后重试。"));
+                return;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                logger.LogError(ex, "On-demand metadata initialization failed before wish refresh");
+                await taskContext.SwitchToMainThreadAsync();
+                messenger.Send(InfoBarMessage.Error(ex));
+                return;
+            }
+        }
+
         GachaLogQuery query;
         using (IServiceScope scope = serviceProvider.CreateScope())
         {
@@ -272,7 +336,7 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
         catch (ObjectDisposedException)
         {
             // Previous query provider operation toke too long, and the service provider is disposed.
-            // For example, the SToken query provider can take a long time to perform a network request.
+            // The cache query provider may take time to scan a large local WebView2 cache.
             return;
         }
 
@@ -306,14 +370,7 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
                         suppressCurrentItemChangedHandling = true;
                         ArgumentNullException.ThrowIfNull(metadataContext);
                         
-                        if (IsBeyondMode)
-                        {
-                            authkeyValid = await gachaLogService.RefreshBeyondGachaLogAsync(metadataContext, query, strategy, progress, CancellationToken).ConfigureAwait(false);
-                        }
-                        else
-                        {
-                            authkeyValid = await gachaLogService.RefreshGachaLogAsync(metadataContext, query, strategy, progress, CancellationToken).ConfigureAwait(false);
-                        }
+                        authkeyValid = await gachaLogService.RefreshGachaLogAsync(metadataContext, query, strategy, progress, CancellationToken).ConfigureAwait(false);
                     }
                     finally
                     {
@@ -324,6 +381,12 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
                 catch (HutaoException ex)
                 {
                     authkeyValid = false;
+                    messenger.Send(InfoBarMessage.Error(ex));
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    authkeyValid = false;
+                    logger.LogError(ex, "Wish log refresh failed unexpectedly");
                     messenger.Send(InfoBarMessage.Error(ex));
                 }
             }
@@ -352,7 +415,6 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
     [Command("RemoveArchiveCommand")]
     private async Task RemoveArchiveAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Remove archive", "GachaLogViewModel.Command"));
 
         if (Archives?.CurrentItem is null)
         {
@@ -376,43 +438,53 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
         }
     }
 
-    [Command("RetrieveFromCloudCommand")]
-    private async Task RetrieveAsync(string? uid)
+    [Command("ExportExcelCommand")]
+    private async Task ExportExcelAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Retrive records from hutao cloud", "GachaLogViewModel.Command"));
+        if (Archives?.CurrentItem is not { } archive)
+        {
+            return;
+        }
 
-        if (uid is null)
+        FileSystemPickerOptions pickerOptions = new()
+        {
+            Title = "导出祈愿记录",
+            DefaultFileName = $"GenshinWish-{archive.Uid}.xlsx",
+            FilterName = "Excel 工作簿",
+            FilterType = "*.xlsx",
+        };
+
+        if (fileSystemPickerInteraction.SaveFile(pickerOptions) is not (true, { HasValue: true } file))
         {
             return;
         }
 
         try
         {
-            suppressCurrentItemChangedHandling = true;
-            ValueResult<bool, Guid> result = await HutaoCloudViewModel.RetrieveAsync(uid).ConfigureAwait(false);
+            GachaLogServiceMetadataContext context = metadataContext
+                ?? await metadataService.GetContextAsync<GachaLogServiceMetadataContext>(CancellationToken).ConfigureAwait(false);
+            byte[] workbook = GachaLogExcelExporter.CreateWorkbook(
+                gachaLogRepository.GetGachaItemImmutableArrayByArchiveId(archive.InnerId),
+                context);
 
-            if (result.TryGetValue(out Guid archiveId))
-            {
-                GachaArchive archive = await gachaLogService.EnsureArchiveInCollectionAsync(archiveId).ConfigureAwait(false);
-
-                await taskContext.SwitchToMainThreadAsync();
-                Archives?.MoveCurrentTo(archive);
-            }
-        }
-        finally
-        {
-            suppressCurrentItemChangedHandling = false;
-            await UpdateStatisticsAsync(Archives?.CurrentItem).ConfigureAwait(false);
+            await File.WriteAllBytesAsync(file, workbook, CancellationToken).ConfigureAwait(false);
             await taskContext.SwitchToMainThreadAsync();
-            IsInitialized = false;
-            IsInitialized = true;
+            messenger.Send(InfoBarMessage.Success("祈愿记录已导出为 Excel。"));
+        }
+        catch (OperationCanceledException) when (CancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            await taskContext.SwitchToMainThreadAsync();
+            messenger.Send(InfoBarMessage.Error("Excel 导出失败", exception));
         }
     }
 
     [Command("ImportExportCommand")]
     private void ImportExport()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Navigate (Import/Export)", "GachaLogViewModel.Command"));
 
         INavigationCompletionSource navigationAwaiter = new NavigationExtraData(SettingViewModel.UIGFImportExport);
         serviceProvider.GetRequiredService<INavigationService>().Navigate<SettingPage>(navigationAwaiter, true);
@@ -430,23 +502,16 @@ public sealed partial class GachaLogViewModel : Abstraction.ViewModel
         {
             ArgumentNullException.ThrowIfNull(metadataContext);
             
-            GachaStatistics statistics;
-            if (IsBeyondMode)
-            {
-                statistics = await gachaLogService.GetBeyondStatisticsAsync(metadataContext, archive).ConfigureAwait(false);
-            }
-            else
-            {
-                statistics = await gachaLogService.GetStatisticsAsync(metadataContext, archive).ConfigureAwait(false);
-            }
-            
+            GachaStatistics statistics = await gachaLogService.GetStatisticsAsync(metadataContext, archive).ConfigureAwait(false);
             await taskContext.SwitchToMainThreadAsync();
             Statistics = statistics;
             IsInitialized = true;
         }
-        catch (HutaoException ex)
+        catch (Exception ex)
         {
+            await taskContext.SwitchToMainThreadAsync();
             messenger.Send(InfoBarMessage.Error(ex));
+            IsInitialized = true;
         }
     }
 }

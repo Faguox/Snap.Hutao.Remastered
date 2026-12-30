@@ -67,7 +67,7 @@ public sealed class BeyondGachaLogFetchContext
 
     public bool HasReachCurrentTypeEnd(ImmutableArray<BeyondGachaLogItem> items)
     {
-        return CurrentTypeAddingCompleted || items.Length < GachaLogTypedQueryOptions.BeyondSize;
+        return CurrentTypeAddingCompleted || items.Length < GachaLogTypedQueryOptions.Size;
     }
 
     public void AddItem(BeyondGachaLogItem item)

@@ -29,6 +29,7 @@ public sealed class UserInitializationThreadingTest
         Assert.AreSame(user, await operation.WaitAsync(TimeSpan.FromSeconds(5)));
         Assert.AreEqual("updated nickname", user.UserInfo?.Nickname);
         Assert.IsTrue(user.IsInitialized);
+        await scenario.Dependencies.TwoSignInsCompleted.WaitAsync(TimeSpan.FromSeconds(5));
         CollectionAssert.AreEqual(new[] { "10001", "10002" }, scenario.Dependencies.SignedInUids);
         CollectionAssert.Contains(scenario.Notifications, nameof(BindingUser.UserInfo));
         CollectionAssert.Contains(scenario.Notifications, nameof(BindingUser.UserGameRoles));
@@ -250,7 +251,13 @@ public sealed class UserInitializationThreadingTest
 
     private sealed class TestDependencies(UiThread ui) : IUserFingerprintService, IProfilePictureService, IAutoSignInService
     {
+        private readonly TaskCompletionSource twoSignInsCompleted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         public List<string> SignedInUids { get; } = [];
+
+        public bool IsEnabled => true;
+
+        public Task TwoSignInsCompleted => twoSignInsCompleted.Task;
 
         public async ValueTask TryInitializeAsync(BindingUser user, CancellationToken token)
         {
@@ -266,6 +273,10 @@ public sealed class UserInitializationThreadingTest
             Assert.AreNotEqual(ui.ThreadId, Environment.CurrentManagedThreadId);
             await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
             SignedInUids.Add(userAndUid.Uid);
+            if (SignedInUids.Count >= 2)
+            {
+                twoSignInsCompleted.TrySetResult();
+            }
         }
     }
 

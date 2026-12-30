@@ -2,13 +2,13 @@
 // Licensed under the MIT license.
 
 using Snap.Hutao.Remastered.Core.DependencyInjection.Annotation.HttpClient;
-using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Service.BackgroundActivity;
 using Snap.Hutao.Remastered.Service.Metadata.Provider.Proto.Wire;
 using Snap.Hutao.Remastered.Web.Endpoint.Hutao;
 using Snap.Hutao.Remastered.Web.Request.Builder;
 using Snap.Hutao.Remastered.Web.Request.Builder.Abstraction;
 using System.Buffers;
+using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -69,7 +69,6 @@ public sealed partial class HttpMetadataBundleSource : IMetadataBundleSource
 
     public async ValueTask<MetadataBundleSyncResult> SynchronizeAsync(bool reportActivity, CancellationToken token = default)
     {
-        using SentrySpanScope span = SentrySpanScope.StartOperation("metadata.bundle.synchronize", "metadata");
 
         // A background refresh can overlap a provider reset/reinitialization; serialize both the
         // conditional request and the atomic file replacement.
@@ -77,7 +76,6 @@ public sealed partial class HttpMetadataBundleSource : IMetadataBundleSource
         {
             if (bundleOptions.OverrideBundlePath is { } overridePath)
             {
-                span.SetData("metadata.bundle.override", true);
                 if (File.Exists(overridePath))
                 {
                     return new(overridePath, false);
@@ -97,14 +95,19 @@ public sealed partial class HttpMetadataBundleSource : IMetadataBundleSource
                     : MetadataBundleConstants.DownloadTimeout);
 
             Uri bundleUri = BuildUri(hutaoEndpointsFactory.Create().MetadataBundle(cultureOptions.LocaleName));
+            logger.LogInformation("Synchronizing metadata bundle from {Host}{Path} (HasFreshCache={HasFreshCache})", bundleUri.Host, bundleUri.AbsolutePath, hasFreshCachedBundle);
+            long start = Stopwatch.GetTimestamp();
             BundleDownloadResult result = await TryDownloadAsync(bundleUri, bundlePath, timeout.Token, token, reportActivity).ConfigureAwait(false);
+            logger.LogInformation(
+                "Metadata bundle sync completed in {ElapsedMs:F0} ms: HasPath={HasPath}, Downloaded={Downloaded}",
+                Stopwatch.GetElapsedTime(start).TotalMilliseconds,
+                result.Path is not null,
+                result.Downloaded);
             if (result.Path is not null)
             {
-                span.SetData("metadata.bundle.downloaded", result.Downloaded);
                 return new(result.Path, result.Downloaded);
             }
 
-            span.SetData("metadata.bundle.downloaded", false);
             RemoveExpiredCache(bundlePath);
             return IsCacheFresh(bundlePath) ? new(bundlePath, false) : default;
         }

@@ -4,124 +4,295 @@
 using Snap.Hutao.Remastered.Core.IO;
 using Snap.Hutao.Remastered.Factory.IO;
 using Snap.Hutao.Remastered.Service.Game;
+using Snap.Hutao.Remastered.Web.Hoyolab.Hk4e.Event.GachaInfo;
+using Snap.Hutao.Remastered.Web.Response;
 using System.Buffers;
-using System.Collections.Specialized;
 using System.IO;
-using System.Text;
-using System.Text.RegularExpressions;
-using System.Web;
 
 namespace Snap.Hutao.Remastered.Service.GachaLog.QueryProvider;
 
+/// <summary>
+/// Multi-source wish URL provider aligned with biuuu/genshin-wish-export:
+/// 1. Configured game path webCaches/**/Cache/Cache_Data/data_2 (sorted newest first)
+/// 2. Unity output_log.txt discovery for CN (原神) and Oversea (Genshin Impact)
+/// 3. Cloud Genshin MiHoYoSDK.log fallback
+/// Candidate URLs are normalized (authkey encoding repair + host/region detection) and
+/// lightly validated before returning so stale cache entries do not shadow a fresher valid link.
+/// </summary>
 [Service(ServiceLifetime.Transient, typeof(IGachaLogQueryProvider), Key = RefreshOptionKind.WebCache)]
 public sealed partial class GachaLogQueryWebCacheProvider : IGachaLogQueryProvider
 {
     private readonly IMemoryStreamFactory memoryStreamFactory;
+    private readonly IServiceProvider serviceProvider;
     private readonly IGameService gameService;
     private readonly CultureOptions cultureOptions;
+    private readonly ILogger<GachaLogQueryWebCacheProvider> logger;
 
     [GeneratedConstructor]
     public partial GachaLogQueryWebCacheProvider(IServiceProvider serviceProvider);
 
-    [GeneratedRegex("^[1-9]+?\\.[0-9]+?\\.[0-9]+?\\.[0-9]+?$")]
-    private static partial Regex VersionRegex { get; }
-
     public static string GetCacheFile(string path)
     {
         string exeName = Path.GetFileName(path);
-        string dataFolder = exeName is GameConstants.GenshinImpactFileName
+        string dataFolderName = exeName is GameConstants.GenshinImpactFileName
             ? GameConstants.GenshinImpactData
             : GameConstants.YuanShenData;
 
         string? directory = Path.GetDirectoryName(path);
         ArgumentNullException.ThrowIfNull(directory);
-        DirectoryInfo webCacheFolder = new(Path.Combine(directory, dataFolder, "webCaches"));
-        if (webCacheFolder.Exists)
-        {
-            DirectoryInfo? latestVersionCacheFolder = webCacheFolder
-                .EnumerateDirectories()
-                .Where(dir => VersionRegex.IsMatch(dir.Name))
-                .MaxBy(dir => new Version(dir.Name));
-
-            latestVersionCacheFolder ??= webCacheFolder;
-            return Path.Combine(latestVersionCacheFolder.FullName, @"Cache\Cache_Data\data_2");
-        }
-
-        return string.Empty;
+        return GetNewestCacheFileFromDataFolder(Path.Combine(directory, dataFolderName)) ?? string.Empty;
     }
 
     public async ValueTask<ValueResult<bool, GachaLogQuery>> GetQueryAsync()
     {
-        (bool isOk, string path) = await gameService.GetGamePathAsync().ConfigureAwait(false);
-        if (!isOk || string.IsNullOrEmpty(path))
+        List<FileInfo> cacheFiles = [];
+        HashSet<string> seenCachePaths = new(StringComparer.OrdinalIgnoreCase);
+
+        // Source 1: Configured game path in toolbox
+        (bool hasGamePath, string gamePath) = await gameService.GetGamePathAsync().ConfigureAwait(false);
+        if (hasGamePath && !string.IsNullOrEmpty(gamePath))
         {
-            return new(false, GachaLogQuery.Invalid(SH.ServiceGachaLogUrlProviderCachePathInvalid));
+            string? directory = Path.GetDirectoryName(gamePath);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                string exeName = Path.GetFileName(gamePath);
+                string dataFolderName = exeName is GameConstants.GenshinImpactFileName
+                    ? GameConstants.GenshinImpactData
+                    : GameConstants.YuanShenData;
+                CollectCacheFilesFromDataFolder(Path.Combine(directory, dataFolderName), cacheFiles, seenCachePaths);
+            }
         }
 
-        string cacheFile = GetCacheFile(path);
-        if (!File.Exists(cacheFile))
+        // Source 2: Unity output_log.txt fallback (GWE pattern, works even before game path is configured)
+        foreach (string dataFolder in DiscoverDataFoldersFromOutputLogs())
         {
-            return new(false, GachaLogQuery.Invalid(SH.FormatServiceGachaLogUrlProviderCachePathNotFound(cacheFile)));
+            CollectCacheFilesFromDataFolder(dataFolder, cacheFiles, seenCachePaths);
         }
 
-        // Must copy the file to avoid the following exception:
-        // System.IO.IOException: The process cannot access the file
-        TempFileStream fileStream;
+        // Newest data_2 first
+        cacheFiles.Sort(static (left, right) => right.LastWriteTimeUtc.CompareTo(left.LastWriteTimeUtc));
+
+        List<GachaLogQuery> candidates = [];
+        HashSet<string> seenQueries = new(StringComparer.Ordinal);
+        bool hadUnauthorizedAccess = false;
+
+        foreach (FileInfo cacheFile in cacheFiles)
+        {
+            try
+            {
+                using TempFileStream fileStream = TempFileStream.CopyFrom(cacheFile.FullName, FileMode.Open, FileAccess.Read);
+                using MemoryStream memoryStream = await memoryStreamFactory.GetStreamAsync(fileStream).ConfigureAwait(false);
+                if (memoryStream.Length is <= 0 or > int.MaxValue)
+                {
+                    continue;
+                }
+
+                using IMemoryOwner<byte> memoryOwner = MemoryPool<byte>.Shared.RentExactly((int)memoryStream.Length);
+
+                Span<byte> span = memoryOwner.Memory.Span;
+                memoryStream.ReadExactly(span);
+
+                foreach (string rawUrl in GachaLogUrlParser.ExtractUrlsFromCacheBytes(span))
+                {
+                    if (GachaLogUrlParser.TryNormalizeQuery(rawUrl, cultureOptions.LanguageCode, out GachaLogQuery normalized)
+                        && seenQueries.Add(normalized.Query))
+                    {
+                        candidates.Add(normalized);
+                    }
+                }
+            }
+            catch (UnauthorizedAccessException)
+            {
+                hadUnauthorizedAccess = true;
+            }
+            catch (IOException ex)
+            {
+                logger.LogDebug(ex, "Skipped unreadable webCache file {Path}", cacheFile.FullName);
+            }
+        }
+
+        // Source 3: Cloud Genshin MiHoYoSDK.log fallback (GWE pattern)
+        foreach (string rawUrl in ReadCloudGenshinLogUrls())
+        {
+            if (GachaLogUrlParser.TryNormalizeQuery(rawUrl, cultureOptions.LanguageCode, out GachaLogQuery normalized)
+                && seenQueries.Add(normalized.Query))
+            {
+                candidates.Add(normalized);
+            }
+        }
+
+        if (candidates.Count is 0)
+        {
+            if (hadUnauthorizedAccess)
+            {
+                return new(false, GachaLogQuery.Invalid(SH.ServiceGachaLogUrlProviderCopyWebCacheUnauthorizedAccess));
+            }
+
+            if (cacheFiles.Count is 0)
+            {
+                return new(false, GachaLogQuery.Invalid(SH.ServiceGachaLogUrlProviderCachePathInvalid));
+            }
+
+            return new(false, GachaLogQuery.Invalid(SH.ServiceGachaLogUrlProviderCacheUrlNotFound));
+        }
+
+        if (candidates.Count is 1)
+        {
+            return new(true, candidates[0]);
+        }
+
+        // Multiple candidates discovered across cache versions / logs: lightly probe up to 3 freshest URLs
+        // so an expired link in an unused cache does not shadow a fresh valid link.
+        GachaLogQuery? validated = await SelectFirstValidCandidateAsync(candidates).ConfigureAwait(false);
+        return new(true, validated ?? candidates[0]);
+    }
+
+    private async ValueTask<GachaLogQuery?> SelectFirstValidCandidateAsync(List<GachaLogQuery> candidates)
+    {
+        using IServiceScope scope = serviceProvider.CreateScope();
+        GachaInfoClient client = scope.ServiceProvider.GetRequiredService<GachaInfoClient>();
+
+        int probeLimit = Math.Min(candidates.Count, 3);
+        for (int i = 0; i < probeLimit; i++)
+        {
+            GachaLogQuery candidate = candidates[i];
+            try
+            {
+                GachaLogTypedQueryOptions probeOptions = new(candidate, GachaType.ActivityAvatar)
+                {
+                    EndId = 0,
+                };
+                Response<GachaLogPage> response = await client.GetGachaLogPageAsync(probeOptions).ConfigureAwait(false);
+                if (response.ReturnCode is (int)KnownReturnCode.RET_SUCCESS)
+                {
+                    return candidate;
+                }
+
+                if (response.ReturnCode is (int)KnownReturnCode.VisitTooFrequently)
+                {
+                    // Rate-limited implies authkey is still live; avoid burning extra probes.
+                    return candidate;
+                }
+            }
+            catch
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private static string? GetNewestCacheFileFromDataFolder(string dataFolderPath)
+    {
+        List<FileInfo> files = [];
+        CollectCacheFilesFromDataFolder(dataFolderPath, files, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        return files.MaxBy(static file => file.LastWriteTimeUtc)?.FullName;
+    }
+
+    private static void CollectCacheFilesFromDataFolder(string dataFolderPath, List<FileInfo> results, HashSet<string> seenPaths)
+    {
+        DirectoryInfo webCacheFolder = new(Path.Combine(dataFolderPath, "webCaches"));
+        if (!webCacheFolder.Exists)
+        {
+            return;
+        }
+
+        TryAddCacheFile(Path.Combine(webCacheFolder.FullName, "Cache", "Cache_Data", "data_2"), results, seenPaths);
+
         try
         {
-            fileStream = TempFileStream.CopyFrom(cacheFile, FileMode.Open, FileAccess.Read);
+            foreach (DirectoryInfo versionFolder in webCacheFolder.EnumerateDirectories())
+            {
+                TryAddCacheFile(Path.Combine(versionFolder.FullName, "Cache", "Cache_Data", "data_2"), results, seenPaths);
+            }
+        }
+        catch (IOException)
+        {
         }
         catch (UnauthorizedAccessException)
         {
-            return new(false, GachaLogQuery.Invalid(SH.ServiceGachaLogUrlProviderCopyWebCacheUnauthorizedAccess));
+        }
+    }
+
+    private static void TryAddCacheFile(string filePath, List<FileInfo> results, HashSet<string> seenPaths)
+    {
+        if (File.Exists(filePath) && seenPaths.Add(filePath))
+        {
+            results.Add(new FileInfo(filePath));
+        }
+    }
+
+    private static IEnumerable<string> DiscoverDataFoldersFromOutputLogs()
+    {
+        string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (string.IsNullOrEmpty(userProfile))
+        {
+            yield break;
         }
 
-        using (fileStream)
+        string[] logPaths =
+        [
+            Path.Combine(userProfile, "AppData", "LocalLow", "miHoYo", "原神", "output_log.txt"),
+            Path.Combine(userProfile, "AppData", "LocalLow", "miHoYo", "Genshin Impact", "output_log.txt"),
+        ];
+
+        foreach (string logPath in logPaths)
         {
-            using (MemoryStream memoryStream = await memoryStreamFactory.GetStreamAsync(fileStream).ConfigureAwait(false))
+            if (!File.Exists(logPath))
             {
-                string? url = Match(memoryStream, cacheFile.Contains(GameConstants.GenshinImpactData, StringComparison.OrdinalIgnoreCase));
-                if (string.IsNullOrEmpty(url))
-                {
-                    return new(false, GachaLogQuery.Invalid(SH.ServiceGachaLogUrlProviderCacheUrlNotFound));
-                }
+                continue;
+            }
 
-                if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
-                {
-                    return new(false, GachaLogQuery.Invalid(SH.ServiceGachaLogUrlProviderCacheUrlNotFound));
-                }
+            string? dataFolder = null;
+            try
+            {
+                using FileStream stream = new(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using StreamReader reader = new(stream);
+                string text = reader.ReadToEnd();
+                GachaLogUrlParser.TryExtractGameDataFolderFromOutputLog(text, out dataFolder);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
 
-                NameValueCollection query = HttpUtility.ParseQueryString(uri.Query);
-                if (query["authkey"] is not { Length: > 0 })
-                {
-                    return new(false, GachaLogQuery.Invalid(SH.ServiceGachaLogUrlProviderCacheUrlNotFound));
-                }
-
-                query.Set("lang", cultureOptions.LanguageCode);
-                return new(true, new(query.ToString()!));
+            if (!string.IsNullOrEmpty(dataFolder))
+            {
+                yield return dataFolder;
             }
         }
     }
 
-    private static string? Match(MemoryStream stream, bool isOversea)
+    private static IReadOnlyList<string> ReadCloudGenshinLogUrls()
     {
-        using (IMemoryOwner<byte> memoryOwner = MemoryPool<byte>.Shared.RentExactly((int)stream.Length))
+        string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (string.IsNullOrEmpty(localAppData))
         {
-            Span<byte> span = memoryOwner.Memory.Span;
-            stream.ReadExactly(span);
+            return [];
+        }
 
-            ReadOnlySpan<byte> match = isOversea
-                ? "https://gs.hoyoverse.com/genshin/event/e20190909gacha"u8
-                : "https://webstatic.mihoyo.com/hk4e/event/e20190909gacha"u8;
+        string cloudLogPath = Path.Combine(localAppData, "miHoYo", "GenshinImpactCloudGame", "config", "logs", "MiHoYoSDK.log");
+        if (!File.Exists(cloudLogPath))
+        {
+            return [];
+        }
 
-            int index = span.LastIndexOf(match);
-            if (index >= 0)
-            {
-                ReadOnlySpan<byte> target = span[index..];
-                int terminator = target.IndexOf((byte)0);
-                return terminator < 0 ? null : Encoding.UTF8.GetString(target[..terminator]);
-            }
-            return null;
+        try
+        {
+            using FileStream stream = new(cloudLogPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using StreamReader reader = new(stream);
+            return GachaLogUrlParser.ExtractUrlsFromText(reader.ReadToEnd());
+        }
+        catch (IOException)
+        {
+            return [];
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return [];
         }
     }
 }

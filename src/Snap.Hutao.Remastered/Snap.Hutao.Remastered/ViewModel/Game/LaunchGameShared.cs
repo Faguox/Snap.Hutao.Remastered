@@ -1,10 +1,9 @@
-﻿// Copyright (c) DGP Studio. All rights reserved.
+// Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 // Copyright (c) Millennium-Science-Technology-R-D-Inst. All rights reserved.
 // Licensed under the MIT license.
 
 using Snap.Hutao.Remastered.Core.ExceptionService;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Factory.ContentDialog;
 using Snap.Hutao.Remastered.Service.Game;
 using Snap.Hutao.Remastered.Service.Game.AdvancedStart;
@@ -17,6 +16,7 @@ using Snap.Hutao.Remastered.Service.Game.Launching.Invoker;
 using Snap.Hutao.Remastered.Service.Game.Scheme;
 using Snap.Hutao.Remastered.Service.Navigation;
 using Snap.Hutao.Remastered.Service.Notification;
+using Snap.Hutao.Remastered.Service.User;
 using Snap.Hutao.Remastered.UI.Xaml.View.Dialog;
 using Snap.Hutao.Remastered.UI.Xaml.View.Page;
 using Snap.Hutao.Remastered.ViewModel.User;
@@ -36,6 +36,8 @@ public sealed partial class LaunchGameShared
     private readonly IAdvancedStartProgramLauncher advancedStartProgramLauncher;
 
     private bool resuming;
+    private int isLaunchingGameProcess;
+    private int isKillingGameProcess;
 
     [GeneratedConstructor]
     public partial LaunchGameShared(IServiceProvider serviceProvoder);
@@ -93,6 +95,92 @@ public sealed partial class LaunchGameShared
         }
 
         return default;
+    }
+
+    public async ValueTask TryKillGameProcessAsync()
+    {
+        if (!LaunchOptions.CanKillGameProcess.Value)
+        {
+            return;
+        }
+
+        await GameLifeCycle.TryKillGameProcessAsync(taskContext, allowElevationFallback: true).ConfigureAwait(false);
+    }
+
+    public void LaunchOrKillGameProcess(
+        IViewModelSupportLaunchExecution viewModel,
+        Func<ValueTask<UserAndUid?>>? userAndUidProvider = null,
+        Func<ValueTask>? afterLaunchAsync = null)
+    {
+        // Keep the unified button enabled while the game process runs: awaiting launch
+        // inside an AsyncRelayCommand would hold CanExecute() == false until the game exits,
+        // graying out the "结束游戏" button for the entire session.
+        if (LaunchOptions.IsGameRunning.Value)
+        {
+            if (!LaunchOptions.CanKillGameProcess.Value)
+            {
+                messenger.Send(InfoBarMessage.Warning("当前权限不足，无法结束游戏进程。请以管理员身份运行工具箱后重试。"));
+                return;
+            }
+
+            if (Interlocked.CompareExchange(ref isKillingGameProcess, 1, 0) is not 0)
+            {
+                return;
+            }
+
+            KillGameProcessFromUnifiedButtonAsync().SafeForget();
+            return;
+        }
+
+        if (AbstractLaunchExecutionInvoker.Invoking() || Interlocked.CompareExchange(ref isLaunchingGameProcess, 1, 0) is not 0)
+        {
+            return;
+        }
+
+        LaunchFromUnifiedButtonAsync(viewModel, userAndUidProvider, afterLaunchAsync).SafeForget();
+    }
+
+    private async Task LaunchFromUnifiedButtonAsync(
+        IViewModelSupportLaunchExecution viewModel,
+        Func<ValueTask<UserAndUid?>>? userAndUidProvider,
+        Func<ValueTask>? afterLaunchAsync)
+    {
+        try
+        {
+            if (launchOptions.AdvancedStartDelayedOnGameLaunch.Value)
+            {
+                LaunchAdvancedDelayedAsync().SafeForget();
+            }
+
+            UserAndUid? userAndUid = userAndUidProvider is not null
+                ? await userAndUidProvider().ConfigureAwait(false)
+                : launchOptions.UsingHoyolabAccount.Value
+                    ? await serviceProvider.GetRequiredService<IUserService>().GetCurrentUserAndUidAsync().ConfigureAwait(false)
+                    : null;
+
+            await DefaultLaunchExecutionAsync(viewModel, userAndUid).ConfigureAwait(false);
+
+            if (afterLaunchAsync is not null)
+            {
+                await afterLaunchAsync().ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            Volatile.Write(ref isLaunchingGameProcess, 0);
+        }
+    }
+
+    private async Task KillGameProcessFromUnifiedButtonAsync()
+    {
+        try
+        {
+            await TryKillGameProcessAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            Volatile.Write(ref isKillingGameProcess, 0);
+        }
     }
 
     public async ValueTask DefaultLaunchExecutionAsync(IViewModelSupportLaunchExecution viewModel, UserAndUid? userAndUid)
@@ -253,7 +341,6 @@ public sealed partial class LaunchGameShared
     [Command("HandleConfigurationFileNotFoundCommand")]
     private async Task HandleConfigurationFileNotFoundAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Generate config file", "LaunchGameShared.Command"));
 
         const string LockTrace = $"{nameof(LaunchGameShared)}.{nameof(HandleConfigurationFileNotFoundAsync)}";
         GameFileSystemErrorKind errorKind = launchOptions.TryGetGameFileSystem(LockTrace, out IGameFileSystem? gameFileSystem);
@@ -300,7 +387,6 @@ public sealed partial class LaunchGameShared
     [Command("HandleGamePathNullOrEmptyCommand")]
     private void HandleGamePathNullOrEmpty()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Navigate to LaunchGamePage", "LaunchGameShared.Command"));
         navigationService.Navigate<LaunchGamePage>(NavigationExtraData.Default, true);
     }
 }

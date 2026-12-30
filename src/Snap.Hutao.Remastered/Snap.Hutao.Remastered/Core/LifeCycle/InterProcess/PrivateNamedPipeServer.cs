@@ -63,7 +63,7 @@ public sealed partial class PrivateNamedPipeServer : IDisposable
             {
                 // The label could not be applied; keep the pipe usable within one integrity
                 // level instead of failing startup.
-                SentrySdk.CaptureException(ex);
+                System.Diagnostics.Trace.WriteLine(ex);
                 return NamedPipeServerStreamAcl.Create(
                     pipeName,
                     PipeDirection.InOut,
@@ -244,7 +244,7 @@ public sealed partial class PrivateNamedPipeServer : IDisposable
         catch (Exception ex)
         {
             // Without the client's identity the request is not trusted.
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
             return false;
         }
     }

@@ -1,7 +1,6 @@
 // Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
-using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
 using Snap.Hutao.Remastered.Factory.Picker;
@@ -10,7 +9,6 @@ using Snap.Hutao.Remastered.Model;
 using Snap.Hutao.Remastered.Service;
 using Snap.Hutao.Remastered.Service.BackgroundImage;
 using Snap.Hutao.Remastered.Service.BackgroundMediaPlayer;
-using Snap.Hutao.Remastered.UI.Xaml.Control.Theme;
 using Snap.Hutao.Remastered.UI.Xaml.Media.Backdrop;
 
 namespace Snap.Hutao.Remastered.ViewModel.Setting;
@@ -30,34 +28,10 @@ public sealed partial class SettingAppearanceViewModel : Abstraction.ViewModel
 
     public partial IMessenger Messenger { get; }
 
-    public int ControlMaterialState => (int)AppOptions.ControlMaterial.Value;
-
-    public bool IsBackdropSelectionEnabled => AppOptions.ControlMaterial.Value is not ControlMaterial.LiquidGlass;
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ControlMaterialState))]
-    public partial NameValue<ControlMaterial>? SelectedControlMaterial { get; set; }
-
     partial void PostConstruct(IServiceProvider serviceProvider)
     {
-        SelectedControlMaterial = AppOptions.ControlMaterials.Single(material => material.Value == AppOptions.ControlMaterial.Value);
-        AppOptions.ControlMaterial.PropertyChanged += OnControlMaterialChanged;
         AppOptions.BackdropType.PropertyChanged += OnBackdropTypeChanged;
         AppOptions.ElementTheme.PropertyChanged += OnElementThemeChanged;
-    }
-
-    partial void OnSelectedControlMaterialChanged(NameValue<ControlMaterial>? value)
-    {
-        if (value is null || AppOptions.ControlMaterial.Value == value.Value) return;
-        AppOptions.ControlMaterial.Value = value.Value;
-        MaterialTheme.Apply(value.Value);
-    }
-
-    private void OnControlMaterialChanged(object? sender, PropertyChangedEventArgs args)
-    {
-        SelectedControlMaterial = AppOptions.ControlMaterials.Single(material => material.Value == AppOptions.ControlMaterial.Value);
-        OnPropertyChanged(nameof(ControlMaterialState));
-        OnPropertyChanged(nameof(IsBackdropSelectionEnabled));
     }
 
     private void OnBackdropTypeChanged(object? sender, PropertyChangedEventArgs args)
@@ -72,7 +46,6 @@ public sealed partial class SettingAppearanceViewModel : Abstraction.ViewModel
 
     public override void Dispose()
     {
-        AppOptions.ControlMaterial.PropertyChanged -= OnControlMaterialChanged;
         AppOptions.BackdropType.PropertyChanged -= OnBackdropTypeChanged;
         AppOptions.ElementTheme.PropertyChanged -= OnElementThemeChanged;
         base.Dispose();
@@ -193,11 +166,6 @@ public sealed partial class SettingAppearanceViewModel : Abstraction.ViewModel
         get => field ??= AppOptions.BackdropTypes.Single(t => t.Value == AppOptions.BackdropType.Value);
         set
         {
-            if (!IsBackdropSelectionEnabled && value?.Value is not BackdropType.None)
-            {
-                return;
-            }
-
             if (SetProperty(ref field, value) && value is not null)
             {
                 AppOptions.BackdropType.Value = value.Value;

@@ -8,5 +8,7 @@ namespace Snap.Hutao.Remastered.Service.Game.AdvancedStart;
 
 public interface IInstalledApplicationService
 {
-    ValueTask<ImmutableArray<InstalledApplication>> GetInstalledApplicationsAsync();
+    ValueTask<ImmutableArray<InstalledApplication>> GetInstalledApplicationsAsync(CancellationToken token = default);
+
+    ValueTask<byte[]?> TryLoadIconAsync(InstalledApplication application, CancellationToken token = default);
 }

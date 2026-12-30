@@ -35,6 +35,12 @@ public interface IMetadataService : IMetadataServiceInitialization
     ValueTask<bool> InitializeAsync();
 
     /// <summary>
+    /// Initializes bundled offline metadata (<see cref="MetadataSourceKind.Embedded"/>) directly
+    /// without issuing any network requests. Idempotent if metadata is already initialized.
+    /// </summary>
+    ValueTask<bool> InitializeOfflineAsync(CancellationToken token = default);
+
+    /// <summary>
     /// Activates <paramref name="kind"/> using the same candidate and fallback rules as startup.
     /// <see cref="MetadataSourceKind.Auto"/> restores automatic selection. This does not persist the
     /// preference; the owner of <see cref="MetadataSourceOptions"/> does.

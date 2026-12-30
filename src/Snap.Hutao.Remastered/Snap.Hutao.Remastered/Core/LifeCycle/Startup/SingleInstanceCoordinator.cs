@@ -3,9 +3,7 @@
 
 using Microsoft.Windows.AppLifecycle;
 using Microsoft.Windows.AppNotifications;
-using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Core.LifeCycle.InterProcess;
-using Snap.Hutao.Remastered.Core.Logging;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Win32Handle = global::Windows.Win32.Foundation.HANDLE;
@@ -134,10 +132,7 @@ internal sealed class SingleInstanceCoordinator : IDisposable
             }
         }
 
-        using SentrySpanScope redirect = SentrySpanScope.StartTransaction("app.startup.redirect", "app.startup");
-        redirect.SetData("startup.has_running_instance", probe is not InstanceKeyProbe.Unavailable);
-
-        if (TryHandOffActivation(args, redirect, out bool inaccessible))
+        if (TryHandOffActivation(args, out bool inaccessible))
         {
             return IsOwner;
         }
@@ -152,7 +147,7 @@ internal sealed class SingleInstanceCoordinator : IDisposable
         // first seconds after the owner starts (its pipe server is created after the container),
         // and starting another process in that window would let two instances write the same
         // database. Wait for the channel - or for the owner to exit - instead.
-        if (probe is not InstanceKeyProbe.Unavailable && TryWaitForOwner(args, redirect))
+        if (probe is not InstanceKeyProbe.Unavailable && TryWaitForOwner(args))
         {
             return IsOwner;
         }
@@ -168,7 +163,7 @@ internal sealed class SingleInstanceCoordinator : IDisposable
     }
 
     /// <summary>One redirect attempt; false means the caller must decide whether to wait.</summary>
-    private bool TryHandOffActivation(string[] args, SentrySpanScope redirect, out bool inaccessible)
+    private bool TryHandOffActivation(string[] args, out bool inaccessible)
     {
         inaccessible = false;
 
@@ -178,7 +173,6 @@ internal sealed class SingleInstanceCoordinator : IDisposable
             {
                 case ActivationRedirectResult.Redirected:
                     State = SingleInstanceState.Redirected;
-                    redirect.SetData("startup.redirected", true);
                     return true;
 
                 case ActivationRedirectResult.Unconfirmed:
@@ -193,7 +187,6 @@ internal sealed class SingleInstanceCoordinator : IDisposable
         {
             case PrivatePipeActivationResult.Redirected:
                 State = SingleInstanceState.Redirected;
-                redirect.SetData("startup.redirected", true);
                 return true;
 
             case PrivatePipeActivationResult.Inaccessible:
@@ -205,14 +198,12 @@ internal sealed class SingleInstanceCoordinator : IDisposable
                 if (ProbeKey(out keyInstance) is InstanceKeyProbe.Owner)
                 {
                     State = SingleInstanceState.Owner;
-                    redirect.SetData("startup.redirected", false);
                     return true;
                 }
 
                 break;
         }
 
-        redirect.SetData("startup.redirected", false);
         return false;
     }
 
@@ -220,7 +211,7 @@ internal sealed class SingleInstanceCoordinator : IDisposable
     /// Waits for the known owner's pipe to start serving, re-probing the key so a dead owner
     /// turns this process into the owner instead of leaving it stuck.
     /// </summary>
-    private bool TryWaitForOwner(string[] args, SentrySpanScope redirect)
+    private bool TryWaitForOwner(string[] args)
     {
         DateTime deadline = DateTime.UtcNow.AddMilliseconds(OwnerChannelWaitMilliseconds);
 
@@ -236,7 +227,6 @@ internal sealed class SingleInstanceCoordinator : IDisposable
             {
                 case PrivatePipeActivationResult.Redirected:
                     State = SingleInstanceState.Redirected;
-                    redirect.SetData("startup.redirected", true);
                     return true;
 
                 case PrivatePipeActivationResult.Inaccessible:
@@ -276,10 +266,9 @@ internal sealed class SingleInstanceCoordinator : IDisposable
             bool accessDenied = ex is UnauthorizedAccessException
                 || (ex is COMException { HResult: unchecked((int)0x80070005) });
 
-            SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateInfo($"AppInstance key unavailable: {ex.GetType().Name}", "Application"));
             if (!accessDenied)
             {
-                SentrySdk.CaptureException(ex);
+                System.Diagnostics.Trace.WriteLine(ex);
             }
 
             return accessDenied ? InstanceKeyProbe.AccessDenied : InstanceKeyProbe.Unavailable;
@@ -294,7 +283,7 @@ internal sealed class SingleInstanceCoordinator : IDisposable
         }
         catch (Exception ex)
         {
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
         }
     }
 
@@ -315,7 +304,7 @@ internal sealed class SingleInstanceCoordinator : IDisposable
                 {
                     // Failed notification registration must not prevent the redirection of
                     // ordinary launches or URI activations.
-                    SentrySdk.CaptureException(ex);
+                    System.Diagnostics.Trace.WriteLine(ex);
                 }
             }
 
@@ -323,7 +312,7 @@ internal sealed class SingleInstanceCoordinator : IDisposable
         }
         catch (Exception ex)
         {
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
             return ActivationRedirectResult.Failed;
         }
 
@@ -346,7 +335,7 @@ internal sealed class SingleInstanceCoordinator : IDisposable
             }
             catch (Exception ex)
             {
-                SentrySdk.CaptureException(ex);
+                System.Diagnostics.Trace.WriteLine(ex);
             }
             finally
             {
@@ -370,12 +359,10 @@ internal sealed class SingleInstanceCoordinator : IDisposable
             if (!IsOwnerAlive(target))
             {
                 // The pending redirect can no longer be delivered; the caller may use the pipe.
-                SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateError($"Activation redirect failed: 0x{hr:X8}", "Application"));
                 return ActivationRedirectResult.Failed;
             }
 
             // The operation can finish later, even though this wait did not confirm it.
-            SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateInfo($"Activation redirect did not complete in time: 0x{hr:X8}", "Application"));
             return ActivationRedirectResult.Unconfirmed;
         }
 
@@ -397,7 +384,6 @@ internal sealed class SingleInstanceCoordinator : IDisposable
         {
             // The owner may be inaccessible; assume it is alive so the activation is not
             // delivered a second time over another channel.
-            SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateInfo($"Could not inspect the owner process: {ex.GetType().Name}", "Application"));
             return true;
         }
     }

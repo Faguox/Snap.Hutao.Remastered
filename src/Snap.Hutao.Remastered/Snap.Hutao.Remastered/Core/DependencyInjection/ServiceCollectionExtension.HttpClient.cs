@@ -5,7 +5,6 @@ using JetBrains.Annotations;
 using Snap.Hutao.Remastered.Core.IO.Http;
 using Snap.Hutao.Remastered.Core.IO.Http.Proxy;
 using Snap.Hutao.Remastered.Service.Game.Package.Advanced;
-using Snap.Hutao.Remastered.Service.Update;
 using Snap.Hutao.Remastered.Web.Hoyolab;
 using Snap.Hutao.Remastered.Web.MirrorChyan;
 using Snap.Hutao.Remastered.Win32;
@@ -40,7 +39,6 @@ public static partial class ServiceCollectionExtension
                             typedHandler.Proxy = HttpProxyUsingSystemProxy.Instance;
                             typedHandler.AllowAutoRedirect = false;
                         })
-                        .AddHttpMessageHandler<SentryTracingHttpMessageHandler>()
                         .AddHttpMessageHandler<ServerDomainRedirectHandler>()
                         .AddHttpMessageHandler<RetryHttpHandler>();
                 })
@@ -50,14 +48,6 @@ public static partial class ServiceCollectionExtension
             // requests out of automatic retries, domain rewriting and request logging.
             AddMirrorChyanHttpClient(services, MirrorChyanClient.ApiClientName, TimeSpan.FromSeconds(15), allowAutoRedirect: false);
             AddMirrorChyanHttpClient(services, MirrorChyanClient.DownloadClientName, Timeout.InfiniteTimeSpan, allowAutoRedirect: true);
-
-            services.AddHttpClient(AlphaUpdateHistoryClient.HttpClientName, client =>
-            {
-                client.BaseAddress = new($"https://api.github.com/{AlphaUpdateHistoryClient.RepositoryPath}/");
-                client.Timeout = TimeSpan.FromSeconds(15);
-                client.DefaultRequestHeaders.UserAgent.ParseAdd("Snap.Hutao.Remastered");
-                client.DefaultRequestHeaders.Add("X-GitHub-Api-Version", "2022-11-28");
-            });
 
             services
                 .AddHttpClient(GamePackageService.HttpClientName)
@@ -93,7 +83,7 @@ public static partial class ServiceCollectionExtension
     {
         for (int i = handlers.Count - 1; i >= 0; i--)
         {
-            if (handlers[i] is RetryHttpHandler or ServerDomainRedirectHandler or SentryTracingHttpMessageHandler)
+            if (handlers[i] is RetryHttpHandler or ServerDomainRedirectHandler)
             {
                 handlers.RemoveAt(i);
             }

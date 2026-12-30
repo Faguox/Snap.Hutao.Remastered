@@ -8,19 +8,13 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml.Controls;
 using Snap.Hutao.Remastered.Core;
-using Snap.Hutao.Remastered.Core.Diagnostics;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Setting;
 using Snap.Hutao.Remastered.Core.Shell;
 using Snap.Hutao.Remastered.Factory.ContentDialog;
 using Snap.Hutao.Remastered.Factory.Process;
 using Snap.Hutao.Remastered.Service;
-using Snap.Hutao.Remastered.Model;
 using Snap.Hutao.Remastered.Service.Navigation;
 using Snap.Hutao.Remastered.Service.Notification;
-using Snap.Hutao.Remastered.Service.Update;
-using Snap.Hutao.Remastered.UI.Xaml.View.Window;
-using Snap.Hutao.Remastered.Web;
 using Snap.Hutao.Remastered.Win32;
 using Snap.Hutao.Remastered.Win32.Foundation;
 using System.Diagnostics;
@@ -36,17 +30,7 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
 
     private readonly IContentDialogFactory contentDialogFactory;
     private readonly IServiceProvider serviceProvider;
-
-    private readonly AccountInsightsWindows accountInsightsWindows;
-
-    [Command("OpenAccountInsightsCommand")]
-    private Task OpenAccountInsights()
-    {
-        return accountInsightsWindows.OpenAsync();
-    }
-
     private readonly IShellLinkInterop shellLinkInterop;
-    private readonly IUpdateService updateService;
     private readonly ITaskContext taskContext;
     private readonly IMessenger messenger;
     private readonly IToastNotificationService toastNotificationService;
@@ -64,8 +48,6 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
     public partial SettingStorageViewModel Storage { get; }
 
     public partial SettingHotKeyViewModel HotKey { get; }
-
-    public partial SettingHomeViewModel Home { get; }
 
     public partial SettingGameViewModel Game { get; }
 
@@ -99,27 +81,11 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
     }
 
     [ObservableProperty]
-    public partial string? UpdateInfo { get; set; }
-
-    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsStartupSettingsEnabled))]
     [NotifyPropertyChangedFor(nameof(IsStartupAsAdminCardEnabled))]
     public partial bool IsStartupUpdating { get; private set; }
 
     public bool IsStartupSettingsEnabled => Environment.IsPrivilegedProcess && !IsStartupUpdating;
-
-    // TODO: Replace with IObservableProperty
-    public NameValue<ServerDomainMode>? SelectedServerDomainMode
-    {
-        get => field ??= AppOptions.ServerDomainModes.Single(t => t.Value == AppOptions.ServerDomainMode.Value);
-        set
-        {
-            if (SetProperty(ref field, value) && value is not null)
-            {
-                AppOptions.ServerDomainMode.Value = value.Value;
-            }
-        }
-    }
 
     public bool AutoRestartAsAdminEnabled
     {
@@ -237,12 +203,10 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
 
     protected override async ValueTask<bool> LoadOverrideAsync(CancellationToken token)
     {
-        MakeSubViewModel([Geetest, Appearance, Storage, HotKey, Home, Game, GachaLog, WebView]);
+        MakeSubViewModel([Geetest, Appearance, Storage, HotKey, Game, GachaLog, WebView]);
 
         Storage.CacheFolderView = new(taskContext, HutaoRuntime.LocalCacheDirectory);
         Storage.DataFolderView = new(taskContext, HutaoRuntime.DataDirectory);
-
-        UpdateInfo = updateService.UpdateInfo;
 
         // Read the actual task, not a value left behind by a failed registration
         // or by an external disable/delete in Task Scheduler.
@@ -269,7 +233,7 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
         catch (Exception ex)
         {
             await taskContext.SwitchToMainThreadAsync();
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
             messenger.Send(InfoBarMessage.Error(SH.ViewModelSettingStartupRegistrationFailed, ex));
         }
 
@@ -285,32 +249,9 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
         return true;
     }
 
-    [Command("CheckUpdateCommand")]
-    private async Task CheckUpdateAsync()
-    {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Check update", "SettingViewModel.Command"));
-
-        using SentrySpanScope span = SentrySpanScope.StartCommand(nameof(SettingViewModel));
-
-        await taskContext.SwitchToBackgroundAsync();
-
-        CheckUpdateResult result = await updateService.CheckUpdateAsync().ConfigureAwait(false);
-        await taskContext.InvokeOnMainThreadAsync(() => UpdateInfo = result.Kind switch
-        {
-            CheckUpdateResultKind.UpdateAvailable => SH.FormatViewModelSettingUpdateAvailable(result.PackageInformation?.Version.ToString()),
-            CheckUpdateResultKind.AlreadyUpdated => SH.ViewModelSettingAlreadyUpdated,
-            CheckUpdateResultKind.VersionApiInvalidResponse or CheckUpdateResultKind.VersionApiInvalidSha256 => SH.ViewModelSettingCheckUpdateFailed,
-            CheckUpdateResultKind.AppInstallerUnavailable => SH.ServiceUpdateAppInstallerUnavailable,
-            _ => default!,
-        }).ConfigureAwait(false);
-
-        await updateService.TriggerUpdateAsync(result).ConfigureAwait(false);
-    }
-
     [Command("RestartAsElevatedCommand")]
     private void RestartAsElevated()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Restart as elevated", "NotifyIconViewModel.Command"));
 
         try
         {
@@ -346,7 +287,6 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
     [Command("CreateDesktopShortcutCommand")]
     private void CreateDesktopShortcutForElevatedLaunchAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Create desktop shortcut for elevated launch", "SettingViewModel.Command"));
 
         _ = shellLinkInterop.TryCreateDesktopShortcut()
             ? messenger.Send(InfoBarMessage.Success(SH.ViewModelSettingActionComplete))
@@ -356,7 +296,6 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
     [Command("CreateGameLaunchShortcutCommand")]
     private void CreateGameLaunchShortcut()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Create game launch shortcut", "SettingViewModel.Command"));
 
         _ = shellLinkInterop.TryCreateGameLaunchShortcut()
             ? messenger.Send(InfoBarMessage.Success(SH.ViewModelSettingActionComplete))
@@ -427,7 +366,7 @@ public sealed partial class SettingViewModel : Abstraction.ViewModel, INavigatio
         catch (Exception ex)
         {
             await taskContext.SwitchToMainThreadAsync();
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
             messenger.Send(InfoBarMessage.Error(SH.ViewModelSettingStartupRegistrationFailed, ex));
         }
         finally

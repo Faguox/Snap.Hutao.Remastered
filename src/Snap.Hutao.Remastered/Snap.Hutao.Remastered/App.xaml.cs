@@ -5,18 +5,15 @@ using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
 using Microsoft.Windows.AppNotifications;
 using Snap.Hutao.Remastered.Core;
+using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Core.ExceptionService;
 using Snap.Hutao.Remastered.Core.IO;
 using Snap.Hutao.Remastered.Core.LifeCycle;
 using Snap.Hutao.Remastered.Core.LifeCycle.Startup;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Setting;
 using Snap.Hutao.Remastered.Factory.Process;
 using Snap.Hutao.Remastered.Service;
 using Snap.Hutao.Remastered.UI.Windowing;
-using Snap.Hutao.Remastered.Service.Job;
-using Snap.Hutao.Remastered.Service.Plugin;
-using Snap.Hutao.Remastered.Service.Update;
 using Snap.Hutao.Remastered.UI.Xaml.Behavior;
 using System.Diagnostics;
 using System.IO;
@@ -44,7 +41,6 @@ public sealed partial class App : Application
         ----------------------------------------------------------------
         """;
 
-    private readonly IServiceProvider serviceProvider;
     private readonly IAppActivation activation;
     private readonly ILogger<App> logger;
     private bool exitRequested;
@@ -65,11 +61,6 @@ public sealed partial class App : Application
     /// </summary>
     public partial AppOptions Options { get; }
 
-    partial void PreConstruct(IServiceProvider serviceProvider)
-    {
-        ResourceManagerRequested += OnPluginResourceManagerRequested;
-    }
-
     partial void PostConstruct(IServiceProvider serviceProvider)
     {
         ExceptionHandling.Initialize(serviceProvider, this);
@@ -82,18 +73,12 @@ public sealed partial class App : Application
         exitRequested = true;
         XamlApplicationLifetime.Exiting = true;
         FlyoutOpenStateBinding.CancelPendingSwitches();
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateInfo("Application exiting", "Hutao"));
+        logger.LogInformation("Application exiting");
         SpinWait.SpinUntil(ShouldExitNow);
         ExitAfterContentDetachedAsync().SafeForget();
     }
     private async Task ExitAfterContentDetachedAsync()
     {
-        await serviceProvider.GetRequiredService<MsixUpdateProgress>().StopAsync().ConfigureAwait(true);
-        try { await serviceProvider.GetRequiredService<PluginService>().ShutdownAsync().ConfigureAwait(true); }
-        catch (Exception error) { SentrySdk.CaptureException(error); }
-        // Shutdown must happen before Application.Start returns. Quartz job setup
-        // and running jobs may otherwise await a dispatcher already destroyed.
-        await serviceProvider.GetRequiredService<IQuartzService>().ShutdownAsync().ConfigureAwait(true);
         await WindowExtension.DetachAllContentAsync().ConfigureAwait(true);
         // Leave the final Window.Closed callback before stopping its dispatcher.
         Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread().TryEnqueue(() => base.Exit());
@@ -101,6 +86,7 @@ public sealed partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        StartupDiagnostics.Write("App.OnLaunched entered");
         // DebugPatchXamlDiagnosticsRemoveRootObjectFromLVT();
 
         try
@@ -122,7 +108,7 @@ public sealed partial class App : Application
                 {
                     // The AppInstance state is unreachable when another instance owns it at a
                     // different integrity level. The command line still carries the activation.
-                    SentrySdk.CaptureException(ex);
+                    logger.LogWarning(ex, "AppInstance activation arguments unavailable; falling back to command line");
                     activationArgs = HutaoActivationArguments.FromCommandLine(Environment.GetCommandLineArgs().Skip(1).ToArray());
                 }
             }
@@ -150,6 +136,7 @@ public sealed partial class App : Application
                     catch
                     {
                         // Notification registration is best-effort in unpackaged mode.
+                        StartupDiagnostics.Write("Unpackaged notification registration failed; continuing without it");
                     }
                 }
 
@@ -171,19 +158,20 @@ public sealed partial class App : Application
 
             activationArgs ??= new() { Kind = HutaoActivationKind.Launch, LaunchActivatedArguments = string.Empty };
             activationArgs.IsRedirectTo = false;
+            StartupDiagnostics.Write($"Activation arguments ready: {activationArgs.Kind}");
 
             logger.LogInformation($"{ConsoleBanner}");
-            SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateInfo("Activate and Initialize", "Application"));
 
             // Schedule first activation before draining any redirections which arrived
             // while DI and the XAML dispatcher were starting.
             activation.ActivateAndInitialize(activationArgs);
             StartupActivation.SetHandler(activation);
+            StartupDiagnostics.Write("Activation pipeline scheduled");
         }
         catch (Exception ex)
         {
-            SentrySdk.CaptureException(ex);
-            SentrySdk.Flush();
+            StartupDiagnostics.WriteException("Unhandled package activation failure", ex);
+            logger.LogCritical(ex, "Unhandled package activation failure");
             ProcessFactory.KillCurrent();
         }
     }
@@ -212,12 +200,12 @@ public sealed partial class App : Application
             return null;
         }
 
-        if (arg.StartsWith("hutao://", StringComparison.OrdinalIgnoreCase))
+        if (HutaoActivationArguments.TryGetProtocolUri(arg, out Uri? uri))
         {
             return new()
             {
                 Kind = HutaoActivationKind.Protocol,
-                ProtocolActivatedUri = new Uri(arg),
+                ProtocolActivatedUri = uri,
                 IsRedirectTo = true,
             };
         }
@@ -240,7 +228,7 @@ public sealed partial class App : Application
         // associate the process with a toast activator AUMID.
         string shortcutPath = System.IO.Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.Programs),
-            "Snap.Hutao.Remastered.lnk");
+            "Genshin Mini Toolbox Test.lnk");
 
         string? exePath = Environment.ProcessPath;
         if (string.IsNullOrEmpty(exePath))
@@ -264,8 +252,9 @@ public sealed partial class App : Application
             LocalSetting.Set(SettingKeys.IsUnpackagedNotificationRegistered, true);
             return true;
         }
-        catch
+        catch (Exception ex)
         {
+            StartupDiagnostics.WriteException("Unpackaged notification shortcut registration failed", ex);
             return false;
         }
     }

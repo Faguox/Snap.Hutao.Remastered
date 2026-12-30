@@ -38,11 +38,11 @@ public static class HutaoRuntime
     /// </summary>
     public static string LocalFolderDirectory { get; } = RuntimeEnvironment.IsPackaged
         ? ApplicationData.Current.LocalFolder.Path
-        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"SnapHutaoRemastered\LocalFolder");
+        : Path.Combine(AppDataPaths.UnpackagedRoot, "LocalFolder");
 
     public static string FamilyName { get; } = RuntimeEnvironment.IsPackaged
         ? Package.Current.Id.FamilyName
-        : "Snap.Hutao.Remastered";
+        : "Faguox.GenshinMiniToolbox.Test";
 
     public static string DeviceId { get; } = InitializeDeviceId();
 
@@ -50,8 +50,10 @@ public static class HutaoRuntime
 
     public static bool IsProcessElevated { get; } = LocalSetting.Get(SettingKeys.OverrideElevationRequirement, false) || Environment.IsPrivilegedProcess;
 
-    // Requires main thread
-    public static bool IsAppNotificationEnabled { get; } = AppNotificationManager.Default.Setting is AppNotificationSetting.Enabled or AppNotificationSetting.Unsupported;
+    // Requires main thread. Notification support is optional: querying the platform
+    // can fail for an unpackaged or newly registered process, and that must not abort
+    // startup before the first window can be created.
+    public static bool IsAppNotificationEnabled { get; } = InitializeAppNotificationEnabled();
 
     public static string? GetDisplayName()
     {
@@ -233,6 +235,18 @@ public static class HutaoRuntime
         catch (FileNotFoundException)
         {
             return new(string.Empty, SH.CoreWebView2HelperVersionUndetected, false);
+        }
+    }
+
+    private static bool InitializeAppNotificationEnabled()
+    {
+        try
+        {
+            return AppNotificationManager.Default.Setting is AppNotificationSetting.Enabled or AppNotificationSetting.Unsupported;
+        }
+        catch (Exception)
+        {
+            return false;
         }
     }
 }

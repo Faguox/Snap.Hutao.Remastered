@@ -4,7 +4,6 @@
 // Licensed under the MIT license.
 
 using Snap.Hutao.Remastered.Core.Database;
-using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.ViewModel.User;
 using Snap.Hutao.Remastered.Web.Hoyolab.Takumi.Binding;
 using System.Collections.Immutable;
@@ -22,7 +21,7 @@ public sealed partial class UserCollectionService : IUserCollectionService, IDis
     private readonly ITaskContext taskContext;
     private readonly IMessenger messenger;
 
-    private readonly AsyncLock collectionLocker = new();
+    private readonly SemaphoreSlim collectionGate = new(1, 1);
     private readonly SemaphoreSlim retryGate = new(1, 1);
 
     private AdvancedDbCollectionView<BindingUser, EntityUser>? users;
@@ -39,7 +38,8 @@ public sealed partial class UserCollectionService : IUserCollectionService, IDis
         // Force run in background thread, otherwise will cause re-entrance
         await Task.CompletedTask.ConfigureAwait(ConfigureAwaitOptions.ForceYielding);
         token.ThrowIfCancellationRequested();
-        using (await collectionLocker.LockAsync().ConfigureAwait(false))
+        await collectionGate.WaitAsync(token).ConfigureAwait(false);
+        try
         {
             token.ThrowIfCancellationRequested();
             if (users is null)
@@ -82,6 +82,10 @@ public sealed partial class UserCollectionService : IUserCollectionService, IDis
 
             return users;
         }
+        finally
+        {
+            collectionGate.Release();
+        }
     }
 
     public async ValueTask RemoveUserAsync(BindingUser user)
@@ -99,10 +103,10 @@ public sealed partial class UserCollectionService : IUserCollectionService, IDis
         messenger.Send(new UserRemovedMessage(user));
     }
 
-    public async ValueTask<ValueResult<UserOptionResultKind, string?>> TryCreateAndAddUserFromInputCookieAsync(InputCookie inputCookie)
+    public async ValueTask<ValueResult<UserOptionResultKind, string?>> TryCreateAndAddUserFromInputCookieAsync(InputCookie inputCookie, CancellationToken token = default)
     {
         await taskContext.SwitchToBackgroundAsync();
-        BindingUser? newUser = await userInitializationService.CreateUserFromInputCookieOrDefaultAsync(inputCookie).ConfigureAwait(false);
+        BindingUser? newUser = await userInitializationService.CreateUserFromInputCookieOrDefaultAsync(inputCookie, token).ConfigureAwait(false);
 
         if (newUser is null)
         {
@@ -114,7 +118,7 @@ public sealed partial class UserCollectionService : IUserCollectionService, IDis
             return new(UserOptionResultKind.GameRoleNotFound, SH.ServiceUserUserInfoContainsNoGameRole);
         }
 
-        await GetUsersAsync().ConfigureAwait(false);
+        await GetUsersAsync(token).ConfigureAwait(false);
         ArgumentNullException.ThrowIfNull(users);
 
         // Sync cache
@@ -136,7 +140,6 @@ public sealed partial class UserCollectionService : IUserCollectionService, IDis
 
     private async ValueTask<bool> RetryResumeUninitializedUsersCoreAsync(CancellationToken token)
     {
-        using SentrySpanScope span = SentrySpanScope.StartOperation("user.resume_uninitialized", "user");
         AdvancedDbCollectionView<BindingUser, EntityUser> users = await GetUsersAsync(token).ConfigureAwait(false);
         await taskContext.SwitchToMainThreadAsync();
         token.ThrowIfCancellationRequested();

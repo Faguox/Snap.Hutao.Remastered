@@ -7,6 +7,4 @@ public enum RefreshOptionKind
 {
     None,
     WebCache,
-    SToken,
-    ManualInput,
 }

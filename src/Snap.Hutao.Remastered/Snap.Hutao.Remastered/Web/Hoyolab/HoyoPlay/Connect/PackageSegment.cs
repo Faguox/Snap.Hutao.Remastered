@@ -3,7 +3,6 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using Snap.Hutao.Remastered.Core.DataTransfer;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Service.Notification;
 
 namespace Snap.Hutao.Remastered.Web.Hoyolab.HoyoPlay.Connect;
@@ -33,7 +32,6 @@ public partial class PackageSegment : ObservableObject
     [Command("CopyPathCommand")]
     private async Task CopyPathToClipboardAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Copy url to ClipBoard", "PackageSegment.Command"));
 
         IServiceProvider serviceProvider = Ioc.Default;
         await serviceProvider.GetRequiredService<IClipboardProvider>().SetTextAsync(Url).ConfigureAwait(false);

@@ -7,7 +7,6 @@ using Snap.Hutao.Remastered.Model.Metadata.Item;
 using Snap.Hutao.Remastered.Model.Metadata.Monster;
 using Snap.Hutao.Remastered.Model.Metadata.Reliquary;
 using Snap.Hutao.Remastered.Model.Metadata.Tower;
-using Snap.Hutao.Remastered.Model.Metadata.Weapon;
 using System.Collections.Immutable;
 using AchievementModel = Snap.Hutao.Remastered.Model.Metadata.Achievement.Achievement;
 using AchievementGoalModel = Snap.Hutao.Remastered.Model.Metadata.Achievement.AchievementGoal;

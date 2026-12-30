@@ -48,7 +48,7 @@ internal static class AdministratorRestart
         }
         catch (Exception ex)
         {
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
             return false;
         }
     }
@@ -71,7 +71,7 @@ internal static class AdministratorRestart
         }
         catch (Exception ex)
         {
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
             return string.Empty;
         }
     }

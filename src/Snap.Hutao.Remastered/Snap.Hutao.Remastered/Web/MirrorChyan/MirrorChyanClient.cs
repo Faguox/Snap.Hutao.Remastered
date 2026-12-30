@@ -3,7 +3,6 @@
 
 using Snap.Hutao.Remastered.Core;
 using Snap.Hutao.Remastered.Core.ExceptionService;
-using Snap.Hutao.Remastered.Core.Logging;
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -51,7 +50,6 @@ internal static class MirrorChyanClient
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException)
         {
-            SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateDebug("MirrorChyan launch statistics request failed", "update"));
         }
     }
 

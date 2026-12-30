@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Snap.Hutao.Remastered.Core.Database;
 using Snap.Hutao.Remastered.Model.Entity;
 using Snap.Hutao.Remastered.Model.Entity.Database;
-using Snap.Hutao.Remastered.Service.Backpack;
 using Snap.Hutao.Remastered.Service.Cultivation;
 using Snap.Hutao.Remastered.Service.GachaLog;
 using Snap.Hutao.Remastered.Web.Hoyolab.Hk4e.Event.GachaInfo;
@@ -78,7 +77,7 @@ internal static partial class DatabaseVerification
             && AppDbQueries.CultivateEntriesWithLevels(context, project.InnerId).Single().LevelInformation is not null
             && AppDbQueries.CultivateItemsByEntry(context, entry.InnerId).Length == 1
             && AppDbQueries.InventoryByProject(context, project.InnerId).Length == 1, "Rollback restores cascade and related rows");
-        VerifyRepositories(context.Database.GetConnectionString()!, backpackArchive, gachaArchive, project);
+        VerifyRepositories(context.Database.GetConnectionString()!, gachaArchive, project);
         Console.WriteLine("PASS: 69 query terminals, Include, aggregates, parameters, bulk commands, rollback and real repositories.");
     }
 
@@ -109,35 +108,15 @@ internal static partial class DatabaseVerification
         transaction.Rollback();
     }
 
-    private static void VerifyRepositories(string connectionString, BackpackArchive archive, GachaArchive gachaArchive, CultivateProject project)
+    private static void VerifyRepositories(string connectionString, GachaArchive gachaArchive, CultivateProject project)
     {
         ServiceCollection services = new();
         services.AddDbContextPool<AppDbContext>(options => options.UseSqlite(connectionString).UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking));
         using ServiceProvider provider = services.BuildServiceProvider();
-        BackpackRepository backpack = new(provider);
         CultivationRepository cultivation = new(provider);
         GachaLogRepository gacha = new(provider);
-        Require(backpack.GetBackpackItemImmutableArrayByArchiveId(archive.InnerId).Single().Count == 5, "Real backpack repository");
-        try
-        {
-            backpack.ReplaceBackpackItemRangeByArchiveId(archive.InnerId,
-                [new BackpackItem { ArchiveId = Guid.NewGuid(), ItemId = 1, Count = 99 }]);
-            throw new InvalidOperationException("Invalid FK replacement unexpectedly succeeded");
-        }
-        catch (DbUpdateException)
-        {
-            Require(backpack.GetBackpackItemImmutableArrayByArchiveId(archive.InnerId).Single().Count == 5, "Failed replacement rolls back original backpack");
-        }
         Require(cultivation.GetCultivateEntryImmutableArrayIncludingLevelInformationByProjectId(project.InnerId).Single().LevelInformation!.AvatarLevelTo == 90, "Real cultivate Include");
         Require(gacha.GetNewestGachaItemIdByArchiveIdAndQueryType(gachaArchive.InnerId, default) == 123 && gacha.GetNewestGachaItemIdByArchiveIdAndQueryType(Guid.NewGuid(), default) == 0 && gacha.GetOldestGachaItemIdByArchiveId(Guid.NewGuid()) == long.MaxValue, "Gacha missing sentinels");
-        BackpackReliquaryScoreConfig config = new() { InnerId = Guid.NewGuid(), Name = "AOT repository config", IsActive = true, CritWeight = 2.5 };
-        backpack.SaveReliquaryScoreConfig(config);
-        Require(backpack.GetActiveReliquaryScoreConfig()?.InnerId == config.InnerId, "Config activation");
-        config.CritWeight = 3.5;
-        backpack.SaveReliquaryScoreConfig(config);
-        Require(backpack.GetAllReliquaryScoreConfigs().Single(value => value.InnerId == config.InnerId).CritWeight == 3.5, "Tracked config update");
-        backpack.DeleteReliquaryScoreConfigById(config.InnerId);
-        Require(backpack.GetAllReliquaryScoreConfigs().All(value => value.InnerId != config.InnerId), "Transactional config delete");
         CultivateProject disposable = new() { Name = "AOT disposable" };
         cultivation.AddCultivateProject(disposable);
         Require(disposable.InnerId != Guid.Empty, "Generic insertion generates key");

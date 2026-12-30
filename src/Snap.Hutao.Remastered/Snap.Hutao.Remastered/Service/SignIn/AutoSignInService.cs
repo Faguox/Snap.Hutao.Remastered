@@ -59,6 +59,10 @@ public sealed partial class AutoSignInService : IAutoSignInService
         {
             await TrySignInAsync(userAndUid, fallbackToWebView2, token).ConfigureAwait(false);
         }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (OperationCanceledException)
         {
             // ignore
@@ -66,7 +70,7 @@ public sealed partial class AutoSignInService : IAutoSignInService
         catch (Exception ex)
         {
             logger.LogError(ex, "Auto sign-in failed for uid {Uid}", userAndUid.Uid.Value);
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
         }
     }
 
@@ -158,8 +162,16 @@ public sealed partial class AutoSignInService : IAutoSignInService
                 }
             }
 
-            bool success = await signInService.ClaimSignInRewardAsync(userAndUid, fallbackToWebView2, token).ConfigureAwait(false);
-            if (success)
+            SignInStatus status = await signInService
+                .ClaimSignInRewardDetailedAsync(
+                    userAndUid,
+                    fallbackToWebView2: fallbackToWebView2,
+                    showNotification: true,
+                    showAlreadySignedNotification: false,
+                    token: token)
+                .ConfigureAwait(false);
+
+            if (status.IsSignedIn)
             {
                 SetSettingValue(appDbContext, completedDayKeySetting, serverDayKey);
                 SetSettingValue(appDbContext, lastFailureTicksKey, 0L.ToString());
@@ -171,7 +183,7 @@ public sealed partial class AutoSignInService : IAutoSignInService
                 SetSettingValue(appDbContext, lastRegionSettingKey, currentRegion);
             }
 
-            return success;
+            return status.IsSignedIn;
         }
     }
 

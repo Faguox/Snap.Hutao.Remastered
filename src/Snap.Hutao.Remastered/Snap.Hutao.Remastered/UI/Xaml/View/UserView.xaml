@@ -11,13 +11,11 @@
     xmlns:shuxb="using:Snap.Hutao.Remastered.UI.Xaml.Behavior"
     xmlns:shuxba="using:Snap.Hutao.Remastered.UI.Xaml.Behavior.Action"
     xmlns:shuxci="using:Snap.Hutao.Remastered.UI.Xaml.Control.Image"
-    xmlns:shuxcth="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"
     xmlns:shuxdcs="using:Snap.Hutao.Remastered.UI.Xaml.Data.Converter.Specialized"
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
     xmlns:shuxvww="using:Snap.Hutao.Remastered.UI.Xaml.View.Window.WebView2"
     xmlns:shvu="using:Snap.Hutao.Remastered.ViewModel.User"
     xmlns:shwhtb="using:Snap.Hutao.Remastered.Web.Hoyolab.Takumi.Binding"
-    xmlns:wl="using:WinUI.LiquidGlass"
     d:DataContext="{d:DesignInstance shvu:UserViewModel}"
     mc:Ignorable="d">
 
@@ -178,10 +176,9 @@
                     Grid.Column="3"
                     Orientation="Horizontal"
                     Visibility="Collapsed">
-                    <wl:LiquidGlassButton
+                    <Button
                         Margin="12,0,0,0"
                         VerticalAlignment="Stretch"
-                        shuxcth:ControlMaterialState.IsManaged="True"
                         Background="Transparent"
                         Command="{x:Bind ((shvu:UserViewModel)ViewContent.DataContext).CopyCookieCommand, Mode=OneWay}"
                         CommandParameter="{x:Bind Mode=OneWay}"
@@ -189,11 +186,10 @@
                         FontFamily="{StaticResource SymbolThemeFontFamily}"
                         Style="{StaticResource ButtonRevealStyle}"
                         ToolTipService.ToolTip="{shuxm:ResourceString Name=ViewUserCopyCookieAction}"/>
-                    <wl:LiquidGlassButton
+                    <Button
                         Margin="6,0,0,0"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Stretch"
-                        shuxcth:ControlMaterialState.IsManaged="True"
                         Background="Transparent"
                         Command="{x:Bind ((shvu:UserViewModel)ViewContent.DataContext).RemoveUserCommand, Mode=OneWay}"
                         CommandParameter="{x:Bind Mode=OneWay}"
@@ -268,11 +264,10 @@
             </ResourceDictionary>
         </StackPanel.Resources>
 
-        <wl:LiquidGlassButton
+        <Button
             MaxHeight="40"
-            Margin="4,0"
-            shuxcth:ControlMaterialState.IsManaged="True">
-            <wl:LiquidGlassButton.Content>
+            Margin="4,0">
+            <Button.Content>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="auto"/>
@@ -302,8 +297,8 @@
                         FontSize="12"
                         Glyph="{StaticResource FontIconContentChevronRight}"/>
                 </Grid>
-            </wl:LiquidGlassButton.Content>
-            <wl:LiquidGlassButton.Flyout>
+            </Button.Content>
+            <Button.Flyout>
                 <Flyout
                     x:Name="AccountFlyout"
                     essential:FlyoutHelper.AcrylicWorkaround="True"
@@ -319,8 +314,7 @@
                             Grid.Column="0"
                             Margin="0,0"
                             Padding="0,2"
-                            shuxcth:MaterialBackground.GlassBrush="{ThemeResource HutaoCardBrush}"
-                            shuxcth:MaterialBackground.NativeBrush="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                             BorderThickness="0,0,1,0">
                             <!--  米游社 登录  -->
@@ -498,16 +492,16 @@
                         </Grid>
                     </Grid>
                 </Flyout>
-            </wl:LiquidGlassButton.Flyout>
-            <wl:LiquidGlassButton.Style>
+            </Button.Flyout>
+            <Button.Style>
                 <Style BasedOn="{StaticResource DefaultButtonStyle}" TargetType="Button">
                     <Setter Property="BorderThickness" Value="0"/>
                     <Setter Property="HorizontalAlignment" Value="Stretch"/>
                     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
                     <Setter Property="Padding" Value="0"/>
                 </Style>
-            </wl:LiquidGlassButton.Style>
-        </wl:LiquidGlassButton>
+            </Button.Style>
+        </Button>
 
         <NavigationViewItemSeparator/>
     </StackPanel>

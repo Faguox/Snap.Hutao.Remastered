@@ -20,6 +20,9 @@ public sealed class SignInRewardInfo
     [JsonPropertyName("is_sub")]
     public bool IsSub { get; set; }
 
+    [JsonPropertyName("first_bind")]
+    public bool FirstBind { get; set; }
+
     public string Region { get; set; } = default!;
 
     [JsonPropertyName("sign_cnt_missed")]

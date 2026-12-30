@@ -2,7 +2,6 @@
 // Licensed under the MIT license.
 
 using CommunityToolkit.Mvvm.ComponentModel;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Service.User;
 using Snap.Hutao.Remastered.UI.Xaml.Data;
 
@@ -59,7 +58,6 @@ public sealed partial class UserGameRole : ObservableObject, IPropertyValuesProv
     [Command("RefreshProfilePictureCommand")]
     private async Task RefreshProfilePictureAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Refresh profile picture", "UserGameRole.Command"));
         await Ioc.Default.GetRequiredService<IUserService>().RefreshProfilePictureAsync(this).ConfigureAwait(false);
     }
 }

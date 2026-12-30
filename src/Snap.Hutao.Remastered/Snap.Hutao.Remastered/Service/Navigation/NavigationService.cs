@@ -49,7 +49,7 @@ public sealed partial class NavigationService : INavigationService
             }
             catch (Exception ex)
             {
-                SentrySdk.CaptureException(ex);
+                System.Diagnostics.Trace.WriteLine(ex);
                 return NavigationResult.Failed;
             }
         }

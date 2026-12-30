@@ -49,22 +49,10 @@
     <MvvmToolkitEnableINotifyPropertyChangingSupport>false</MvvmToolkitEnableINotifyPropertyChangingSupport>
     <EnforceCodeStyleInBuild>True</EnforceCodeStyleInBuild>
     <WarningsAsErrors>$(WarningsAsErrors);SYSLIB1030;SYSLIB1031;SYSLIB1034</WarningsAsErrors>
-    <GenerateDocumentationFile>True</GenerateDocumentationFile>
+    <GenerateDocumentationFile>False</GenerateDocumentationFile>
     <AppxPackageSigningEnabled>False</AppxPackageSigningEnabled>
     <AppxPackageSigningTimestampDigestAlgorithm>SHA256</AppxPackageSigningTimestampDigestAlgorithm>
   </PropertyGroup>
-
-  <ItemGroup>
-    <Compile Remove="App.PluginXaml.MetadataProvider.cs" />
-    <UpToDateCheckInput Include="App.PluginXaml.MetadataProvider.cs" />
-  </ItemGroup>
-
-  <!-- App's generated metadata methods do not exist in the intermediate XamlPreCompile assembly. -->
-  <Target Name="IncludePluginXamlMetadataProvider" AfterTargets="MarkupCompilePass2">
-    <ItemGroup>
-      <Compile Include="App.PluginXaml.MetadataProvider.cs" />
-    </ItemGroup>
-  </Target>
 
   <!-- Direct main-assembly Authoring migration. CsWinRT 2.x rejects the whole public
        surface on an invalid declaration; do not turn off its diagnostics. Keep the
@@ -74,11 +62,6 @@
     <CsWinRTEnableLogging>true</CsWinRTEnableLogging>
     <CsWinRTAotWarningLevel>3</CsWinRTAotWarningLevel>
   </PropertyGroup>
-
-  <ItemGroup Condition="'$(CsWinRTComponent)' == 'true'">
-    <CsWinRTInputs Include="$(MSBuildThisFileDirectory)..\..\Snap.Hutao.Plugin.SDK\artifacts\metadata\Snap.Hutao.Plugin.Contracts.winmd" />
-    <CsWinRTInputs Include="$(MSBuildThisFileDirectory)..\..\Snap.Hutao.Plugin.SDK\artifacts\metadata\Snap.Hutao.Plugin.Services.winmd" />
-  </ItemGroup>
 
   <!-- Report future Native AOT blockers without trimming, disabling features, or changing runtime behavior. -->
   <PropertyGroup Condition="'$(AotAnalysis)' == 'true'">
@@ -198,7 +181,6 @@
     <Content Include="Resource\GuideLocalization\crowdin-symbol-cWhite-64.png" />
     <Content Include="Resource\GuideLocalization\DGP-v3-white-64.png" />
     <Content Include="Resource\GuideLocalization\Gemini-64.png" />
-    <Content Include="Resource\GuideStaticResourceQualityComparison.png" />
     <Content Include="Resource\HutaoIconSourceTransparentBackgroundGradient1.png" />
     <Content Include="Resource\Icon\Icon_Common_Cook.png" />
     <Content Include="Resource\Icon\Icon_Good_Cook.png" />
@@ -270,29 +252,8 @@
     <Content Include="Resource\ItemIcon\UI_QUALITY_PURPLE.png" />
     <Content Include="Resource\ItemIcon\UI_QUALITY_RED.png" />
     <Content Include="Resource\ItemIcon\UI_QUALITY_WHITE.png" />
-    <Content Include="Resource\Navigation\Achievement.png" />
-    <Content Include="Resource\Navigation\Announcement.png" />
-    <Content Include="Resource\Navigation\AvatarProperty.png" />
-    <Content Include="Resource\Navigation\Backpack.png" />
-    <Content Include="Resource\Navigation\CheckIn.png" />
-    <Content Include="Resource\Navigation\Cultivation.png" />
-    <Content Include="Resource\Navigation\DailyNote.png" />
-    <Content Include="Resource\Navigation\Database.png" />
-    <Content Include="Resource\Navigation\Documentation.png" />
-    <Content Include="Resource\Navigation\Feedback.png" />
     <Content Include="Resource\Navigation\GachaLog.png" />
-    <Content Include="Resource\Navigation\HardChallenge.png" />
     <Content Include="Resource\Navigation\LaunchGame.png" />
-    <Content Include="Resource\Navigation\Passport.png" />
-    <Content Include="Resource\Navigation\Plugin.png" />
-    <Content Include="Resource\Navigation\RoleCombat.png" />
-    <Content Include="Resource\Navigation\SpiralAbyss.png" />
-    <Content Include="Resource\Navigation\WikiAvatar.png" />
-    <Content Include="Resource\Navigation\WikiMonster.png" />
-    <Content Include="Resource\Navigation\WikiWeapon.png" />
-    <Content Include="Resource\TeachingTip\LaunchGameIslandHideQuestBanner.png" />
-    <Content Include="Resource\TeachingTip\LaunchGameIslandRedirectCatherine.gif" />
-    <Content Include="Resource\TeachingTip\LaunchGameIslandRedirectCombineEntry.gif" />
     <Content Include="Resource\ThirdParty\Apple.png" />
     <Content Include="Resource\ThirdParty\Facebook.png" />
     <Content Include="Resource\ThirdParty\Google.png" />
@@ -303,11 +264,13 @@
     <Content Include="Resource\WelcomeView_Background.png" />
   </ItemGroup>
 
-  <!-- Plugin contracts and package validation are shared with developer tools; hosting is implemented in Service/Plugin. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Service\Metadata\Provider\Embedded\WishMetadata_CHS.zip" LogicalName="Snap.Hutao.Remastered.Metadata.WishMetadata_CHS.zip" WithCulture="false" />
+    <EmbeddedResource Include="Service\Metadata\Provider\Embedded\WishMetadata_EN.zip" LogicalName="Snap.Hutao.Remastered.Metadata.WishMetadata_EN.zip" WithCulture="false" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Snap.Hutao.Database.Model\Snap.Hutao.Database.Model.csproj" ReferenceOutputAssembly="false" Private="false" PrivateAssets="all" ExcludeAssets="all" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishSelfContained;PublishAot;PublishTrimmed;PublishReadyToRun;CsWinRTComponent;GenerateEfModel;GenerateEfQueries;OutDir;OutputPath;IntermediateOutputPath" />
-    <ProjectReference Include="..\..\Snap.Hutao.Plugin.SDK\libraries\Snap.Hutao.Plugin.Projection\Snap.Hutao.Plugin.Projection.csproj" GlobalPropertiesToRemove="CsWinRTComponent" />
-    <ProjectReference Include="..\..\Snap.Hutao.Plugin.SDK\libraries\Snap.Hutao.Plugin.Packaging\Snap.Hutao.Plugin.Packaging.csproj" GlobalPropertiesToRemove="CsWinRTComponent" />
   </ItemGroup>
 
   <!-- Packages -->
@@ -315,7 +278,6 @@
     <!-- https://pkgs.dev.azure.com/dotnet/CommunityToolkit/_packaging/CommunityToolkit-Labs/nuget/v3/index.json -->
     <PackageReference Include="CommunityToolkit.Labs.WinUI.Controls.DataTable" />
     <PackageReference Include="CommunityToolkit.Labs.WinUI.Shimmer" />
-    <PackageReference Include="CommunityToolkit.Labs.WinUI.TokenView" />
     <PackageReference Include="CommunityToolkit.Labs.WinUI.TransitionHelper" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="CommunityToolkit.WinUI.Behaviors" />
@@ -330,9 +292,6 @@
     <PackageReference Include="Google.Protobuf" />
     <PackageReference Include="protobuf-net.Core" />
     <PackageReference Include="JetBrains.Annotations" />
-    <PackageReference Include="Microsoft.Agents.AI.Anthropic" />
-    <PackageReference Include="Microsoft.Agents.AI.Harness" />
-    <PackageReference Include="Microsoft.Agents.AI.OpenAI" />
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -344,7 +303,6 @@
     <PackageReference Include="Microsoft.Extensions.Logging.Console" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
     <PackageReference Include="Microsoft.Extensions.ObjectPool" />
-    <PackageReference Include="Microsoft.Graphics.Win2D" />
     <PackageReference Include="Microsoft.IO.RecyclableMemoryStream" />
     <PackageReference Include="Microsoft.VisualStudio.Validation" />
     <PackageReference Include="Microsoft.Web.WebView2" />
@@ -358,9 +316,6 @@
     </PackageReference>
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <PackageReference Include="QRCoder" />
-    <PackageReference Include="Quartz" />
-    <PackageReference Include="Quartz.Extensions.DependencyInjection" />
-    <PackageReference Include="Sentry.Extensions.Logging" />
     <PackageReference Include="Snap.HPatch" Publish="true">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -378,19 +333,11 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Snap.LibGit2Sharp" />
     <PackageReference Include="Snap.ZStandard" />
     <PackageReference Include="System.Drawing.Common" />
-    <PackageReference Include="System.Formats.Nrbf" />
     <PackageReference Include="System.IO.Hashing" />
     <PackageReference Include="System.Threading.RateLimiting" />
-    <PackageReference Include="WinUI.Composition.Hlsl" />
-    <PackageReference Include="WinUI.LiquidGlass" />
     <PackageReference Include="WinUIEssential.WinUI3" />
-    <PackageReference Include="Yae.Lib" Publish="true">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
   </ItemGroup>
 
   <!-- Defining the "Msix" ProjectCapability here allows the Single-project MSIX Packaging
@@ -408,8 +355,8 @@
        reference resolution because MSBuild may have evaluated the globs earlier. -->
   <Target Name="RefreshDatabaseArtifacts" AfterTargets="ResolveReferences" BeforeTargets="PrepareResourceNames;MarkupCompilePass1;CoreCompile" DependsOnTargets="ResolveProjectReferences" Condition="'$(DesignTimeBuild)' != 'true'">
     <ItemGroup>
-      <Compile Remove="Model/Entity/Database/Compiled/**/*.cs;Core/Database/Schema/DatabaseMigrations.g.cs" />
-      <Compile Include="Model/Entity/Database/Compiled/**/*.cs;Core/Database/Schema/DatabaseMigrations.g.cs" />
+      <Compile Remove="Model\Entity\Database\Compiled\**\*.cs;Model/Entity/Database/Compiled/**/*.cs;Core\Database\Schema\DatabaseMigrations.g.cs;Core/Database/Schema/DatabaseMigrations.g.cs" />
+      <Compile Include="Model\Entity\Database\Compiled\**\*.cs;Core\Database\Schema\DatabaseMigrations.g.cs" />
       <_DatabaseSchemaSql Include="Core/Database/Schema/*.sql" />
       <EmbeddedResource Include="@(_DatabaseSchemaSql)" LogicalName="Hutao.Database.Schema.%(_DatabaseSchemaSql.Filename)%(_DatabaseSchemaSql.Extension)" />
     </ItemGroup>

@@ -3,6 +3,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.UI.Xaml;
+using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Factory.Process;
 using Snap.Hutao.Remastered.UI.Xaml.View.Window;
 using Snap.Hutao.Remastered.Win32;
@@ -82,17 +83,16 @@ public sealed partial class ExceptionHandling
 
         KillProcessOnDbExceptionNoThrow(exception);
 
-        // https://github.com/getsentry/sentry-dotnet/blob/main/src/Sentry/Integrations/WinUIUnhandledExceptionIntegration.cs
-        exception.SetSentryMechanism("Microsoft.UI.Xaml.UnhandledException", handled: false);
-
-        SentryId id = SentrySdk.CaptureException(exception, scope =>
+        Guid id = Guid.NewGuid();
+        StartupDiagnostics.WriteException($"Unhandled XAML exception ({id:N})", exception);
+        try
         {
-            if (ExceptionAttachment.TryGetAttachment(exception, out SentryAttachment? attachment))
-            {
-                scope.AddAttachment(attachment);
-            }
-        });
-        SentrySdk.Flush();
+            logger.LogCritical(exception, "Unhandled XAML exception ({TraceId})", id);
+        }
+        catch (ObjectDisposedException)
+        {
+            Trace.WriteLine($"Unhandled XAML exception ({id}): {exception}");
+        }
 
         // Handled has to be set to true, the control flow is returned after post
         e.Handled = true;

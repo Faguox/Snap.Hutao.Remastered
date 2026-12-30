@@ -55,7 +55,7 @@ public sealed partial class AvatarView : ObservableObject, INameIconSide<Uri>,
     public int ScoreColorValue => (int)Math.Round(Score);
 
     /// <summary>
-    /// 「我的角色」页面切换评分算法后就地重算所需的输入，来自 <see cref="Service.AvatarInfo.Factory.SummaryAvatarFactory"/>
+    /// 切换评分算法后就地重算所需的输入。
     /// </summary>
     [ObservableProperty]
     public partial ImmutableArray<FightProperty> RecommendedSubProperties { get; set; } = [];

@@ -2,7 +2,6 @@
 // Licensed under the MIT license.
 
 using Snap.Hutao.Remastered.Core.Database;
-using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Model.Entity;
 using Snap.Hutao.Remastered.Model.Entity.Database;
 using System.Collections.Immutable;
@@ -33,7 +32,6 @@ public sealed partial class LaunchGamePresetRepository : ILaunchGamePresetReposi
 
     public void SavePresetConfig(LaunchGamePresetConfig config)
     {
-        using SentrySpanScope span = SentrySpanScope.StartChild("db.save_launch_preset", config.Name);
 
         using IServiceScope scope = ServiceProvider.CreateScope();
         AppDbContext appDbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -63,7 +61,6 @@ public sealed partial class LaunchGamePresetRepository : ILaunchGamePresetReposi
 
     public void DeletePresetConfigById(Guid configId)
     {
-        using SentrySpanScope span = SentrySpanScope.StartChild("db.delete_launch_preset", $"{configId}");
         using IServiceScope scope = ServiceProvider.CreateScope();
         AppDbContext appDbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         AppDbQueries.DeleteByInnerId<LaunchGamePresetConfig>(appDbContext, configId);

@@ -27,7 +27,6 @@ internal static class JsonSerializeContexts
         LaunchGameJsonContext.Default,
         BridgeJsonContext.Default,
         CacheJsonContext.Default,
-        AgentJsonContext.Default,
         InfrastructureJsonContext.Default,
         HttpApiJsonContext.Default,
         MetadataFileJsonContext.Default);

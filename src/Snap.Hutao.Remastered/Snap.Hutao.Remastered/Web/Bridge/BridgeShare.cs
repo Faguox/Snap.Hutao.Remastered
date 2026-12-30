@@ -1,7 +1,6 @@
 // Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
-using Snap.Hutao.Remastered.Core.ExceptionService;
 using Snap.Hutao.Remastered.Core.IO;
 using Snap.Hutao.Remastered.Core.Text.Json;
 using Snap.Hutao.Remastered.Service.Notification;
@@ -69,17 +68,7 @@ public static class BridgeShare
 
     private static ValueTask ShareFromImageBase64Async(BridgeShareContext context, string base64ImageData)
     {
-        byte[] data;
-        try
-        {
-            data = Convert.FromBase64String(base64ImageData);
-        }
-        catch (Exception ex)
-        {
-            ExceptionAttachment.SetAttachment(ex, "Image_Base64.txt", base64ImageData);
-            throw;
-        }
-
+        byte[] data = Convert.FromBase64String(base64ImageData);
         return ShareFromRawPixelDataAsync(context, data);
     }
 

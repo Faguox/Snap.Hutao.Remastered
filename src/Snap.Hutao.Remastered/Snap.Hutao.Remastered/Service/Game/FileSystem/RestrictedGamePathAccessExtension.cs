@@ -2,7 +2,6 @@
 // Licensed under the MIT license.
 
 using Snap.Hutao.Remastered.Core.ExceptionService;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Service.Game.PathAbstraction;
 using System.Diagnostics;
 
@@ -19,20 +18,17 @@ public static class RestrictedGamePathAccessExtension
             if (string.IsNullOrEmpty(gamePath))
             {
                 fileSystem = default;
-                SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateDebug($"[{trace}] Error: GamePathNullOrEmpty", "TryGetGameFileSystem"));
                 return GameFileSystemErrorKind.GamePathNullOrEmpty;
             }
 
             if (!access.GamePathLock.TryReaderLock(trace, out AsyncReaderWriterLock.Releaser releaser))
             {
                 fileSystem = default;
-                SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateDebug($"[{trace}] Error: GamePathLocked", "TryGetGameFileSystem"));
                 Debug.WriteLine($"Game path is locked, {access.GamePathLock}");
                 return GameFileSystemErrorKind.GamePathLocked;
             }
 
             fileSystem = GameFileSystem.Create(gamePath, releaser);
-            SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateDebug($"[{trace}] Succeed", "TryGetGameFileSystem"));
             return GameFileSystemErrorKind.None;
         }
 

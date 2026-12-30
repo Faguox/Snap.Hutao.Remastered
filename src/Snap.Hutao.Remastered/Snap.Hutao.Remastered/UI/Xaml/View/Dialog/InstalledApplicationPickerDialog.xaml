@@ -5,9 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:Snap.Hutao.Remastered.UI.Xaml.View.Dialog"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:shuxcth="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"
     xmlns:shuxm="using:Snap.Hutao.Remastered.UI.Xaml.Markup"
-    xmlns:wl="using:WinUI.LiquidGlass"
     Title="{shuxm:ResourceString Name=ViewDialogLaunchGameAdvancedStartProgramPickerTitle}"
     CloseButtonText="{shuxm:ResourceString Name=ContentDialogCancelCloseButtonText}"
     DefaultButton="Primary"
@@ -15,96 +13,101 @@
     Style="{StaticResource DefaultContentDialogStyle}"
     mc:Ignorable="d">
 
-    <Grid Width="460" Height="420">
-        <StackPanel
-            x:Name="ContentPanel"
-            Spacing="8"
-            Visibility="Collapsed">
-            <Grid ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="auto"/>
-                </Grid.ColumnDefinitions>
-                <wl:LiquidGlassTextBox
-                    x:Name="SearchBox"
-                    Grid.Column="0"
-                    VerticalAlignment="Center"
-                    shuxcth:ControlMaterialState.IsManaged="True"
-                    PlaceholderText="{shuxm:ResourceString Name=ViewDialogLaunchGameAdvancedStartProgramPickerSearchPlaceholder}"
-                    TextChanged="OnSearchTextChanged"/>
-                <wl:LiquidGlassButton
-                    Grid.Column="1"
-                    VerticalAlignment="Center"
-                    shuxcth:ControlMaterialState.IsManaged="True"
-                    Click="OnBrowseClick"
-                    Content="{shuxm:ResourceString Name=ViewDialogLaunchGameAdvancedStartProgramPickerBrowse}"/>
-            </Grid>
+    <Grid
+        Width="460"
+        Height="420"
+        RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
 
-            <ListView
-                x:Name="ApplicationsList"
-                Height="360"
-                SelectionChanged="OnSelectionChanged"
-                SelectionMode="Single">
-                <ListView.ItemTemplate>
-                    <DataTemplate x:DataType="local:InstalledApplicationPickerItem">
-                        <Grid Padding="4,6" ColumnSpacing="10">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid
-                                Grid.Column="0"
-                                Width="24"
-                                Height="24"
-                                VerticalAlignment="Center">
-                                <FontIcon
-                                    FontSize="16"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Glyph="&#xE7B8;"
-                                    Visibility="{x:Bind FallbackIconVisibility, Mode=OneWay}"/>
-                                <Image
+        <Grid Grid.Row="0" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBox
+                x:Name="SearchBox"
+                Grid.Column="0"
+                VerticalAlignment="Center"
+                PlaceholderText="{shuxm:ResourceString Name=ViewDialogLaunchGameAdvancedStartProgramPickerSearchPlaceholder}"
+                TextChanged="OnSearchTextChanged"/>
+            <Button
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Click="OnBrowseClick"
+                Content="{shuxm:ResourceString Name=ViewDialogLaunchGameAdvancedStartProgramPickerBrowse}"/>
+        </Grid>
+
+        <Grid Grid.Row="1">
+            <Grid x:Name="ContentPanel" Visibility="Collapsed">
+                <ListView
+                    x:Name="ApplicationsList"
+                    SelectionChanged="OnSelectionChanged"
+                    SelectionMode="Single">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="local:InstalledApplicationPickerItem">
+                            <Grid Padding="4,6" ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid
+                                    Grid.Column="0"
                                     Width="24"
                                     Height="24"
-                                    Source="{x:Bind Icon, Mode=OneWay}"
-                                    Stretch="Uniform"
-                                    Visibility="{x:Bind IconVisibility, Mode=OneWay}"/>
+                                    VerticalAlignment="Center">
+                                    <FontIcon
+                                        FontSize="16"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Glyph="&#xE7B8;"
+                                        Visibility="{x:Bind FallbackIconVisibility, Mode=OneWay}"/>
+                                    <Image
+                                        Width="24"
+                                        Height="24"
+                                        Source="{x:Bind Icon, Mode=OneWay}"
+                                        Stretch="Uniform"
+                                        Visibility="{x:Bind IconVisibility, Mode=OneWay}"/>
+                                </Grid>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock
+                                        FontWeight="SemiBold"
+                                        Text="{x:Bind Name}"
+                                        TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Style="{ThemeResource CaptionTextBlockStyle}"
+                                        Text="{x:Bind LaunchTarget}"
+                                        TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
                             </Grid>
-                            <StackPanel Grid.Column="1">
-                                <TextBlock
-                                    FontWeight="SemiBold"
-                                    Text="{x:Bind Name}"
-                                    TextTrimming="CharacterEllipsis"/>
-                                <TextBlock
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Style="{ThemeResource CaptionTextBlockStyle}"
-                                    Text="{x:Bind LaunchTarget}"
-                                    TextTrimming="CharacterEllipsis"/>
-                            </StackPanel>
-                        </Grid>
-                    </DataTemplate>
-                </ListView.ItemTemplate>
-            </ListView>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
 
-            <TextBlock
-                x:Name="EmptyText"
+                <TextBlock
+                    x:Name="EmptyText"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{shuxm:ResourceString Name=ViewDialogLaunchGameAdvancedStartProgramPickerEmpty}"
+                    Visibility="Collapsed"/>
+            </Grid>
+
+            <StackPanel
+                x:Name="LoadingPanel"
                 HorizontalAlignment="Center"
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Text="{shuxm:ResourceString Name=ViewDialogLaunchGameAdvancedStartProgramPickerEmpty}"
-                Visibility="Collapsed"/>
-        </StackPanel>
-
-        <StackPanel
-            x:Name="LoadingPanel"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            Spacing="12">
-            <ProgressRing
-                Width="32"
-                Height="32"
-                IsActive="True"/>
-            <TextBlock
-                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Text="{shuxm:ResourceString Name=ViewDialogLaunchGameAdvancedStartProgramPickerLoading}"/>
-        </StackPanel>
+                VerticalAlignment="Center"
+                Spacing="12">
+                <ProgressRing
+                    Width="32"
+                    Height="32"
+                    IsActive="True"/>
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{shuxm:ResourceString Name=ViewDialogLaunchGameAdvancedStartProgramPickerLoading}"/>
+            </StackPanel>
+        </Grid>
     </Grid>
 </ContentDialog>

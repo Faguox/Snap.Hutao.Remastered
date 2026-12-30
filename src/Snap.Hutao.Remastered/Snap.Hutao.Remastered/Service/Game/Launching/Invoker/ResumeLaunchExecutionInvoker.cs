@@ -14,8 +14,6 @@ public sealed class ResumeLaunchExecutionInvoker : AbstractLaunchExecutionInvoke
         Handlers =
         [
             new LaunchExecutionGameLifeCycleHandler(resume: true),
-            new LaunchExecutionGameIslandHandler(resume: true),
-            new LaunchExecutionOverlayHandler()
         ];
     }
 

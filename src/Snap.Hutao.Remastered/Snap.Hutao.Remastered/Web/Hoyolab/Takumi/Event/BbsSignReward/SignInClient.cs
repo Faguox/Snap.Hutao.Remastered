@@ -28,11 +28,16 @@ public sealed partial class SignInClient : ISignInClient
     [GeneratedConstructor]
     public partial SignInClient(IServiceProvider serviceProvider, HttpClient httpClient);
 
+    private const string ChineseSignOrigin = "https://act.mihoyo.com";
+    private const string ChineseSignReferer = "https://act.mihoyo.com/";
+
     public async ValueTask<Response<SignInRewardInfo>> GetInfoAsync(UserAndUid userAndUid, CancellationToken token = default)
     {
         HttpRequestMessageBuilder builder = httpRequestMessageBuilderFactory.Create()
             .SetRequestUri(apiEndpoints.LunaSolInfo(userAndUid.Uid, cultureOptions.LanguageCode))
-            .SetUserCookieAndFpHeader(userAndUid, CookieType.CookieToken)
+            .SetUserCookieAndFpHeader(userAndUid, CookieType.Cookie)
+            .SetHeader("Origin", ChineseSignOrigin)
+            .SetReferer(ChineseSignReferer)
             .SetHeader("x-rpc-signgame", "hk4e")
             .Get();
 
@@ -49,7 +54,9 @@ public sealed partial class SignInClient : ISignInClient
     {
         HttpRequestMessageBuilder builder = httpRequestMessageBuilderFactory.Create()
             .SetRequestUri(apiEndpoints.LunaSolResignInfo(userAndUid.Uid, cultureOptions.LanguageCode))
-            .SetUserCookieAndFpHeader(userAndUid, CookieType.CookieToken)
+            .SetUserCookieAndFpHeader(userAndUid, CookieType.Cookie)
+            .SetHeader("Origin", ChineseSignOrigin)
+            .SetReferer(ChineseSignReferer)
             .SetHeader("x-rpc-signgame", "hk4e")
             .Get();
 
@@ -66,7 +73,9 @@ public sealed partial class SignInClient : ISignInClient
     {
         HttpRequestMessageBuilder builder = httpRequestMessageBuilderFactory.Create()
             .SetRequestUri(apiEndpoints.LunaSolHome(cultureOptions.LanguageCode))
-            .SetUserCookieAndFpHeader(user, CookieType.CookieToken)
+            .SetUserCookieAndFpHeader(user, CookieType.Cookie)
+            .SetHeader("Origin", ChineseSignOrigin)
+            .SetReferer(ChineseSignReferer)
             .SetHeader("x-rpc-signgame", "hk4e")
             .Get();
 
@@ -81,7 +90,9 @@ public sealed partial class SignInClient : ISignInClient
     {
         HttpRequestMessageBuilder builder = httpRequestMessageBuilderFactory.Create()
             .SetRequestUri(apiEndpoints.LunaSolReSign(cultureOptions.LanguageCode))
-            .SetUserCookieAndFpHeader(userAndUid, CookieType.CookieToken)
+            .SetUserCookieAndFpHeader(userAndUid, CookieType.Cookie)
+            .SetHeader("Origin", ChineseSignOrigin)
+            .SetReferer(ChineseSignReferer)
             .SetHeader("x-rpc-signgame", "hk4e")
             .PostJson(new SignInData(apiEndpoints, userAndUid.Uid));
 
@@ -93,28 +104,7 @@ public sealed partial class SignInClient : ISignInClient
             .SendAsync<Response<SignInResult>>(httpClient, token)
             .ConfigureAwait(false);
 
-        if (resp is { Data: { Success: 1, Gt: { } gt, Challenge: { } originChallenge } })
-        {
-            if (await geetestService.TryVerifyGtChallengeAsync(gt, originChallenge, false, token).ConfigureAwait(false) is { } data)
-            {
-                builder
-                    .RecreateRequest()
-                    .SetHeader("x-rpc-signgame", "hk4e")
-                    .SetXrpcChallenge(data.Challenge, data.Validate);
-
-                await builder.SignDataAsync(DataSignAlgorithmVersion.Gen1, SaltType.LK2, true).ConfigureAwait(false);
-
-                resp = await builder
-                    .SendAsync<Response<SignInResult>>(httpClient, token)
-                    .ConfigureAwait(false);
-            }
-            else
-            {
-                resp.ReturnCode = resp.Data.RiskCode;
-                resp.Message = SH.ServiceSignInRiskVerificationFailed;
-            }
-        }
-
+        resp = await HandleRiskVerificationAsync(builder, resp, token).ConfigureAwait(false);
         return Response.Response.DefaultIfNull(resp);
     }
 
@@ -122,7 +112,9 @@ public sealed partial class SignInClient : ISignInClient
     {
         HttpRequestMessageBuilder builder = httpRequestMessageBuilderFactory.Create()
             .SetRequestUri(apiEndpoints.LunaSolSign())
-            .SetUserCookieAndFpHeader(userAndUid, CookieType.CookieToken)
+            .SetUserCookieAndFpHeader(userAndUid, CookieType.Cookie)
+            .SetHeader("Origin", ChineseSignOrigin)
+            .SetReferer(ChineseSignReferer)
             .SetHeader("x-rpc-signgame", "hk4e")
             .PostJson(new SignInData(apiEndpoints, userAndUid.Uid));
 
@@ -134,12 +126,22 @@ public sealed partial class SignInClient : ISignInClient
             .SendAsync<Response<SignInResult>>(httpClient, token)
             .ConfigureAwait(false);
 
-        if (resp is { Data: { Success: 1, Gt: { } gt, Challenge: { } originChallenge } })
+        resp = await HandleRiskVerificationAsync(builder, resp, token).ConfigureAwait(false);
+        return Response.Response.DefaultIfNull(resp);
+    }
+
+    private async ValueTask<Response<SignInResult>?> HandleRiskVerificationAsync(HttpRequestMessageBuilder builder, Response<SignInResult>? resp, CancellationToken token)
+    {
+        if (resp is { ReturnCode: 0, Data: { IsRiskBlocked: true } firstRisk })
         {
-            if (await geetestService.TryVerifyGtChallengeAsync(gt, originChallenge, false, token).ConfigureAwait(false) is { } data)
+            if (!string.IsNullOrWhiteSpace(firstRisk.Gt)
+                && !string.IsNullOrWhiteSpace(firstRisk.Challenge)
+                && await geetestService.TryVerifyGtChallengeAsync(firstRisk.Gt, firstRisk.Challenge, false, token).ConfigureAwait(false) is { } data)
             {
                 builder
                     .RecreateRequest()
+                    .SetHeader("Origin", ChineseSignOrigin)
+                    .SetReferer(ChineseSignReferer)
                     .SetHeader("x-rpc-signgame", "hk4e")
                     .SetXrpcChallenge(data.Challenge, data.Validate);
 
@@ -149,13 +151,16 @@ public sealed partial class SignInClient : ISignInClient
                     .SendAsync<Response<SignInResult>>(httpClient, token)
                     .ConfigureAwait(false);
             }
-            else
-            {
-                resp.ReturnCode = resp.Data.RiskCode;
-                resp.Message = SH.ServiceSignInRiskVerificationFailed;
-            }
         }
 
-        return Response.Response.DefaultIfNull(resp);
+        // MiHoYo returns retcode=0 even when risk control rejects sign-in (is_risk=true or success!=0).
+        // Never allow a risk-blocked response to report ReturnCode == 0.
+        if (resp is { ReturnCode: 0, Data: { IsRiskBlocked: true } finalRisk })
+        {
+            resp.ReturnCode = finalRisk.RiskCode != 0 ? finalRisk.RiskCode : -1;
+            resp.Message = SH.ServiceSignInRiskVerificationFailed;
+        }
+
+        return resp;
     }
 }

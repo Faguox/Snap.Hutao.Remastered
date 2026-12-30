@@ -1,7 +1,6 @@
 // Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Setting;
 using Snap.Hutao.Remastered.Service;
 using Snap.Hutao.Remastered.Service.GachaLog.QueryProvider;
@@ -15,6 +14,7 @@ namespace Snap.Hutao.Remastered.ViewModel.Setting;
 [BindableCustomPropertyProvider]
 public sealed partial class SettingGameViewModel : Abstraction.ViewModel
 {
+    private readonly IAutoSignInService autoSignInService;
     private readonly LaunchOptions launchOptions;
     private readonly IMessenger messenger;
 
@@ -46,19 +46,22 @@ public sealed partial class SettingGameViewModel : Abstraction.ViewModel
 
     public bool AutoSignInEnabled
     {
-        get => LocalSetting.Get(SettingKeys.AutoSignInEnabled, true);
+        get => autoSignInService.IsEnabled;
         set
         {
-            if (AutoSignInEnabled == value) return;
-            LocalSetting.Set(SettingKeys.AutoSignInEnabled, value);
+            if (autoSignInService.IsEnabled == value) return;
+            autoSignInService.IsEnabled = value;
             OnPropertyChanged(nameof(AutoSignInEnabled));
+            if (value)
+            {
+                autoSignInService.RunForAllUsersAsync(XamlApplicationLifetime.ShutdownToken).SafeForget();
+            }
         }
     }
 
     [Command("DeleteGameWebCacheCommand")]
     private void DeleteGameWebCache()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Delete game web cache", "SettingGameViewModel.Command"));
 
         string? gamePath = launchOptions.GamePathEntry.Value?.Path;
 

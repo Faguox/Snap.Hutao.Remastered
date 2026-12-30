@@ -1,7 +1,6 @@
 // Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Factory.ContentDialog;
 using Snap.Hutao.Remastered.Service;
 using Snap.Hutao.Remastered.Service.Notification;
@@ -25,7 +24,6 @@ public sealed partial class SettingGeetestViewModel : Abstraction.ViewModel
     [Command("ConfigureGeetestUrlCommand")]
     private async Task ConfigureGeetestUrlAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Config geetest url", "SettingGeetestViewModel.Command"));
 
         GeetestCustomUrlDialog dialog = await contentDialogFactory.CreateInstanceAsync<GeetestCustomUrlDialog>(serviceProvider).ConfigureAwait(false);
         (bool isOk, string template) = await dialog.GetUrlAsync().ConfigureAwait(false);

@@ -10,9 +10,7 @@
     xmlns:shuxc="using:Snap.Hutao.Remastered.UI.Xaml.Control"
     xmlns:shuxcc="using:Snap.Hutao.Remastered.UI.Xaml.Control.Card"
     xmlns:shuxci="using:Snap.Hutao.Remastered.UI.Xaml.Control.Image"
-    xmlns:shuxcth="using:Snap.Hutao.Remastered.UI.Xaml.Control.Theme"
     xmlns:shvg="using:Snap.Hutao.Remastered.ViewModel.GachaLog"
-    xmlns:wl="using:WinUI.LiquidGlass"
     cw:Effects.Shadow="{ThemeResource CompatCardShadow}"
     mc:Ignorable="d">
 
@@ -104,18 +102,17 @@
                         Text="{x:Bind FormattedVersionOrder, Mode=OneWay}"/>
                 </Grid>
 
-                <wl:LiquidGlassButton
+                <Button
                     Grid.Column="2"
                     VerticalAlignment="Bottom"
                     MinWidth="32"
                     MinHeight="32"
                     Padding="0"
-                    shuxcth:ControlMaterialState.IsManaged="True"
                     Content="&#xE81C;"
                     FontFamily="{ThemeResource SymbolThemeFontFamily}"
                     Opacity="0.7"
                     Style="{ThemeResource SettingButtonStyle}">
-                    <wl:LiquidGlassButton.Flyout>
+                    <Button.Flyout>
                         <Flyout
                             essential:FlyoutHelper.AcrylicWorkaround="True"
                             FlyoutPresenterStyle="{ThemeResource FlyoutPresenterPadding0Style}"
@@ -128,8 +125,7 @@
                                 </Grid.RowDefinitions>
                                 <Grid
                                     Grid.Row="0"
-                                    shuxcth:MaterialBackground.GlassBrush="{ThemeResource HutaoSurfaceBrush}"
-                                    shuxcth:MaterialBackground.NativeBrush="{ThemeResource ControlAltFillColorSecondaryBrush}"
+                                    Background="{ThemeResource ControlAltFillColorSecondaryBrush}"
                                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                                     BorderThickness="0,0,0,1">
                                     <TextBlock
@@ -150,8 +146,8 @@
                                     SelectionMode="None"/>
                             </Grid>
                         </Flyout>
-                    </wl:LiquidGlassButton.Flyout>
-                </wl:LiquidGlassButton>
+                    </Button.Flyout>
+                </Button>
             </Grid>
         </DataTemplate>
     </UserControl.Resources>
@@ -163,8 +159,7 @@
                 <RowDefinition/>
             </Grid.RowDefinitions>
             <Border
-                shuxcth:MaterialBackground.GlassBrush="{ThemeResource HutaoCardBrush}"
-                shuxcth:MaterialBackground.NativeBrush="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                 BorderThickness="0,0,0,1">
                 <TextBlock

@@ -6,10 +6,8 @@ using Snap.Hutao.Remastered.Core;
 using Snap.Hutao.Remastered.Core.Database;
 using Snap.Hutao.Remastered.Core.DataTransfer;
 using Snap.Hutao.Remastered.Core.DependencyInjection.Abstraction;
-using Snap.Hutao.Remastered.Core.Diagnostics;
 using Snap.Hutao.Remastered.Core.ExceptionService;
 using Snap.Hutao.Remastered.Core.LifeCycle;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Property;
 using Snap.Hutao.Remastered.Factory.ContentDialog;
 using Snap.Hutao.Remastered.Factory.WindowedContentDialog;
@@ -27,6 +25,7 @@ using Snap.Hutao.Remastered.Web.Hoyolab;
 using Snap.Hutao.Remastered.Web.Hoyolab.Passport;
 using Snap.Hutao.Remastered.Web.Request.Builder;
 using Snap.Hutao.Remastered.Web.Response;
+using System.Diagnostics;
 using System.Net.Http;
 using System.Text;
 using EntityUser = Snap.Hutao.Remastered.Model.Entity.User;
@@ -46,6 +45,7 @@ public sealed partial class UserViewModel : ObservableObject
     private readonly IUserService userService;
     private readonly INetworkRetryCoordinator networkRetryCoordinator;
     private readonly IMessenger messenger;
+    private readonly ILogger<UserViewModel> logger;
 
     private IDisposable? usersRetryRegistration;
 
@@ -97,8 +97,6 @@ public sealed partial class UserViewModel : ObservableObject
     [Command("LoadCommand")]
     private async Task LoadAsync()
     {
-        using SentrySpanScope span = SentrySpanScope.StartTransaction($"{nameof(UserViewModel)}.Load", "ui.load");
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Load", "UserViewModel.Command"));
 
         try
         {
@@ -168,21 +166,18 @@ public sealed partial class UserViewModel : ObservableObject
     [Command("AddUserCommand")]
     private Task AddUserAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Add chinese user", "UserViewModel.Command", [("source", "Manual Input")]));
         return AddUserByManualInputCookieAsync(false).AsTask();
     }
 
     [Command("AddOverseaUserCommand")]
     private Task AddOverseaUserAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Add oversea user", "UserViewModel.Command", [("source", "Manual Input")]));
         return AddUserByManualInputCookieAsync(true).AsTask();
     }
 
     [Command("LoginByPasswordOverseaCommand")]
     private async Task LoginByPasswordOverseaAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Add oversea user", "UserViewModel.Command", [("source", "Password")]));
 
         await taskContext.SwitchToMainThreadAsync();
 
@@ -205,7 +200,6 @@ public sealed partial class UserViewModel : ObservableObject
     [Command("LoginByThirdPartyOverseaCommand")]
     private async Task LoginByThirdPartyOverseaAsync(OverseaThirdPartyKind kind)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Add oversea user", "UserViewModel.Command", [("source", "Third Party"), ("kind", kind.ToString())]));
 
         await taskContext.SwitchToMainThreadAsync();
         if (currentXamlWindowReference.XamlRoot is not { } xamlRoot)
@@ -267,10 +261,29 @@ public sealed partial class UserViewModel : ObservableObject
         }
     }
 
+    public Task EnsureLoadedAsync()
+    {
+        return Users is null ? LoadAsync() : Task.CompletedTask;
+    }
+
+    public Task RefreshUsersFromLaunchPageAsync()
+    {
+        return LoadAsync();
+    }
+
+    public Task RemoveUserFromLaunchPageAsync(User? user)
+    {
+        return RemoveUserAsync(user);
+    }
+
+    public Task LoginByQRCodeFromLaunchPageAsync() => LoginByQRCodeAsync();
+
     [Command("LoginByQRCodeCommand")]
     private async Task LoginByQRCodeAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Add chinese user", "UserViewModel.Command", [("source", "QR Code")]));
+
+        long flowStart = Stopwatch.GetTimestamp();
+        logger.LogInformation("QR login flow started");
 
         using (IServiceScope scope = serviceProvider.CreateScope())
         {
@@ -279,11 +292,61 @@ public sealed partial class UserViewModel : ObservableObject
 
             if (!isOk)
             {
+                logger.LogInformation("QR login flow cancelled before confirmation after {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(flowStart).TotalMilliseconds);
                 return;
             }
 
+            logger.LogInformation("QR login confirmed in {ElapsedMs:F0} ms; processing SToken", Stopwatch.GetElapsedTime(flowStart).TotalMilliseconds);
+
             Cookie sTokenV2 = Cookie.FromQrLoginResult(qrLoginResult);
-            (UserOptionResultKind optionResult, string? uid) = await userService.ProcessInputCookieAsync(InputCookie.CreateForDeviceFpInference(sTokenV2, false)).ConfigureAwait(false);
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(45));
+
+            UserOptionResultKind optionResult;
+            string? uid;
+            try
+            {
+                // Do not block QR display on loading the existing account list.
+                // Bound profile initialization so a stalled HoYoLAB endpoint cannot leave
+                // the progress dialog open forever.
+                (optionResult, uid) = await userService.ProcessInputCookieAsync(
+                    InputCookie.CreateForDeviceFpInference(sTokenV2, false),
+                    timeout.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+            {
+                logger.LogWarning("QR login timed out after {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(flowStart).TotalMilliseconds);
+                await taskContext.SwitchToMainThreadAsync();
+                messenger.Send(InfoBarMessage.Warning("获取米游社用户信息超时。请检查网络代理及 HoYoLAB 连接后重试。"));
+                return;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "QR login failed unexpectedly after {ElapsedMs:F0} ms", Stopwatch.GetElapsedTime(flowStart).TotalMilliseconds);
+                await taskContext.SwitchToMainThreadAsync();
+                messenger.Send(InfoBarMessage.Error(ex));
+                return;
+            }
+
+            if (Users is null)
+            {
+                await LoadAsync().ConfigureAwait(false);
+            }
+
+            // Make the account just authenticated by QR the active account for game launch.
+            if ((optionResult is UserOptionResultKind.Added or UserOptionResultKind.CookieUpdated) && uid is not null && Users is not null)
+            {
+                User? loggedInUser = Users.Source.FirstOrDefault(user => user.UserInfo?.Uid == uid);
+                if (loggedInUser is not null)
+                {
+                    await taskContext.SwitchToMainThreadAsync();
+                    Users.MoveCurrentTo(loggedInUser);
+                }
+            }
+
+            logger.LogInformation(
+                "QR login flow completed in {ElapsedMs:F0} ms with result {Result}",
+                Stopwatch.GetElapsedTime(flowStart).TotalMilliseconds,
+                optionResult);
             HandleUserOptionResult(optionResult, uid);
         }
     }
@@ -291,7 +354,6 @@ public sealed partial class UserViewModel : ObservableObject
     [Command("LoginByMobileCaptchaCommand")]
     private async Task LoginByMobileCaptchaAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Add chinese user", "UserViewModel.Command", [("source", "Mobile Captcha")]));
 
         using (IServiceScope scope = serviceProvider.CreateScope())
         {
@@ -316,7 +378,6 @@ public sealed partial class UserViewModel : ObservableObject
     [Command("RemoveUserCommand")]
     private async Task RemoveUserAsync(User? user)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Remove user", "UserViewModel.Command"));
 
         if (user is null)
         {
@@ -331,6 +392,12 @@ public sealed partial class UserViewModel : ObservableObject
             }
 
             await userService.RemoveUserAsync(user).ConfigureAwait(false);
+            await taskContext.SwitchToMainThreadAsync();
+            if (Users is not null && Users.CurrentItem is null && Users.Count > 0)
+            {
+                Users.MoveCurrentToFirst();
+            }
+
             messenger.Send(InfoBarMessage.Success(SH.FormatViewModelUserRemoved(user.UserInfo?.Nickname)));
         }
         catch (HutaoException ex)
@@ -342,7 +409,6 @@ public sealed partial class UserViewModel : ObservableObject
     [Command("CopyCookieCommand")]
     private async Task CopyCookieAsync(User? user)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Copy cookie", "UserViewModel.Command"));
 
         try
         {
@@ -368,7 +434,6 @@ public sealed partial class UserViewModel : ObservableObject
     [Command("RefreshCookieTokenCommand")]
     private async Task RefreshCookieTokenAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Refresh cookie token", "UserViewModel.Command"));
 
         User? user = Users?.CurrentItem;
         if (user is null)

@@ -4,7 +4,6 @@
 using Microsoft.Web.WebView2.Core;
 using Snap.Hutao.Remastered.Core.DataTransfer;
 using Snap.Hutao.Remastered.Core.DependencyInjection.Abstraction;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Text.Json;
 using Snap.Hutao.Remastered.Factory.Picker;
 using Snap.Hutao.Remastered.Service;
@@ -411,7 +410,6 @@ public class MiHoYoJSBridge
             && uri.Scheme == Uri.UriSchemeHttps
             && (IsTrustedHost(uri.Host, isOversea: false) || IsTrustedHost(uri.Host, isOversea: true)))
         {
-            SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Navigate to uri", "WebView2 MiHoYoJSBridge", [("Uri", uri.GetLeftPart(UriPartial.Path))]));
             coreWebView2.ExecuteScriptAsync(MiHoYoJavaScripts.InitializeJsInterfaceScript).AsTask().SafeForget();
         }
     }
@@ -507,7 +505,7 @@ public class MiHoYoJSBridge
         }
         catch (Exception ex)
         {
-            SentrySdk.CaptureException(ex);
+            System.Diagnostics.Trace.WriteLine(ex);
         }
     }
 

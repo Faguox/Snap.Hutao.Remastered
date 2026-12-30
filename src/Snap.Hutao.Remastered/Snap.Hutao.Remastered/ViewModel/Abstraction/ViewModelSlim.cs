@@ -4,8 +4,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
-using Snap.Hutao.Remastered.Core;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Property;
 using Snap.Hutao.Remastered.Service.Navigation;
 
@@ -39,7 +37,6 @@ public abstract partial class ViewModelSlim<TPage> : ViewModelSlim
     [Command("NavigateCommand")]
     protected virtual void Navigate()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI($"Navigate to {TypeNameHelper.GetTypeDisplayName(typeof(TPage), fullName: false)}", "ViewModelSlim.Command"));
 
         INavigationService navigationService = ServiceProvider.GetRequiredService<INavigationService>();
         navigationService.Navigate<TPage>(new NavigationExtraData(new DrillInNavigationTransitionInfo()), true);

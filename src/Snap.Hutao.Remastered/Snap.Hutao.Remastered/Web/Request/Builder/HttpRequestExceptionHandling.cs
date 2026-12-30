@@ -35,24 +35,6 @@ public static class HttpRequestExceptionHandling
             return true;
         }
 
-        // https://github.com/getsentry/sentry-dotnet/blob/main/src/Sentry/SentryHttpFailedRequestHandler.cs
-        SentryRequest request = new()
-        {
-            QueryString = builder.RequestUri?.Query,
-            Method = builder.Method.Method.ToUpperInvariant(),
-            Url = uri?.GetComponents(UriComponents.HttpRequestUrl, UriFormat.Unescaped),
-        };
-
-        SentrySdk.CaptureException(ex, scope =>
-        {
-            scope.Request = request;
-
-            if (ExceptionAttachment.TryGetAttachment(ex, out SentryAttachment? attachment))
-            {
-                scope.AddAttachment(attachment);
-            }
-        });
-
         return false;
     }
 

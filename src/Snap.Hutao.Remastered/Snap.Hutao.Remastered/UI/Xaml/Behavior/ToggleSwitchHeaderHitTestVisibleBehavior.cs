@@ -14,12 +14,17 @@ public sealed partial class ToggleSwitchHeaderHitTestVisibleBehavior : global::M
 {
     protected override void OnAssociatedObjectLoaded()
     {
+        if (AssociatedObject is not { } element)
+        {
+            return;
+        }
+
         // The native appearance can replace its template after Loaded or on a theme change.
         // Set the value on the switch so every new native header presenter receives it.
-        SetIsHeaderHitTestVisible(AssociatedObject, true);
+        SetIsHeaderHitTestVisible(element, true);
 
         // The library's glass template does not bind the attached property.
-        if (AssociatedObject.FindDescendant("HeaderContentPresenter") is { } presenter)
+        if (element.FindDescendant("HeaderContentPresenter") is { } presenter)
         {
             presenter.IsHitTestVisible = true;
         }

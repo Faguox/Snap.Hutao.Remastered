@@ -4,9 +4,9 @@
 // Licensed under the MIT license.
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using Snap.Hutao.Remastered.Core.Database;
 using Snap.Hutao.Remastered.Core.ExceptionService;
 using Snap.Hutao.Remastered.Core.IO;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Core.Shell;
 using Snap.Hutao.Remastered.Core.Property;
 using Snap.Hutao.Remastered.Core.Setting;
@@ -27,8 +27,10 @@ using Snap.Hutao.Remastered.Service.Game.Scheme;
 using Snap.Hutao.Remastered.Service.Hutao;
 using Snap.Hutao.Remastered.Service.Navigation;
 using Snap.Hutao.Remastered.Service.Notification;
+using Snap.Hutao.Remastered.Service.SignIn;
 using Snap.Hutao.Remastered.Service.User;
 using Snap.Hutao.Remastered.UI.Input.LowLevel;
+using Snap.Hutao.Remastered.UI.Xaml.Data;
 using Snap.Hutao.Remastered.UI.Xaml.View.Dialog;
 using Snap.Hutao.Remastered.UI.Xaml.View.Window;
 using Snap.Hutao.Remastered.ViewModel.User;
@@ -36,17 +38,26 @@ using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.IO;
+using BindingUser = Snap.Hutao.Remastered.ViewModel.User.User;
+using EntityUser = Snap.Hutao.Remastered.Model.Entity.User;
 
 namespace Snap.Hutao.Remastered.ViewModel.Game;
 
 [BindableCustomPropertyProvider]
 [Service(ServiceLifetime.Singleton)]
-public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewModelSupportLaunchExecution, INavigationRecipient
+public sealed partial class LaunchGameViewModel : Abstraction.ViewModel,
+    IViewModelSupportLaunchExecution,
+    INavigationRecipient,
+    IRecipient<UserAndUidChangedMessage>,
+    IRecipient<UserRemovedMessage>,
+    IRecipient<SignInStatusChangedMessage>
 {
     private readonly IGameLocatorFactory gameLocatorFactory;
     private readonly IServiceProvider serviceProvider;
     private readonly IGameService gameService;
     private readonly IUserService userService;
+    private readonly ISignInService signInService;
+    private readonly UserViewModel userViewModel;
     private readonly ITaskContext taskContext;
     private readonly IMessenger messenger;
     private readonly HutaoUserOptions hutaoUserOptions;
@@ -55,6 +66,10 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     private readonly IShellLinkInterop shellLinkInterop;
     private readonly ILaunchGamePresetService launchGamePresetService;
     private readonly IAdvancedStartProgramLauncher advancedStartProgramLauncher;
+
+    private bool isHoyolabAccountSubscribed;
+    private AdvancedDbCollectionView<BindingUser, EntityUser>? observedHoyolabUsers;
+    private CancellationTokenSource? signInQueryCts;
 
     [GeneratedConstructor]
     public partial LaunchGameViewModel(IServiceProvider serviceProvider);
@@ -70,6 +85,38 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     public partial LaunchOptions LaunchOptions { get; }
 
     public partial LaunchGameShared Shared { get; }
+
+    public UserViewModel UserViewModel { get => userViewModel; }
+
+    [ObservableProperty]
+    public partial bool HasHoyolabUsers { get; private set; }
+
+    [ObservableProperty]
+    public partial bool HasCurrentHoyolabAccount { get; private set; }
+
+    [ObservableProperty]
+    public partial bool HasCurrentHoyolabGameRoles { get; private set; }
+
+    [ObservableProperty]
+    public partial string CurrentHoyolabAccountName { get; private set; } = "尚未登录米游社账号";
+
+    [ObservableProperty]
+    public partial string CurrentHoyolabAccountDetail { get; private set; } = "点击上方「登录米游社账号」扫码登录后，即可在此查看当前账号并选择启动登录账号。";
+
+    [ObservableProperty]
+    public partial string CurrentHoyolabAccountStatus { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string SignInStatusText { get; private set; } = "正在等待账号信息…";
+
+    [ObservableProperty]
+    public partial string SignInButtonText { get; private set; } = "立即签到";
+
+    [ObservableProperty]
+    public partial bool CanClaimSignIn { get; private set; }
+
+    [ObservableProperty]
+    public partial bool IsSignInBusy { get; private set; }
 
     public ImmutableArray<LaunchScheme> KnownSchemes
     {
@@ -99,7 +146,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
 
     public IReadOnlyObservableProperty<bool> GamePathEntryValid { get => field ??= Property.Observe(LaunchOptions.GamePathEntry, static entry => !string.IsNullOrEmpty(entry?.Path)).WithValueChangedCallback(static (v, vm) => vm.HandleGamePathEntryChangeAsync().SafeForget(), this); }
 
-    public IReadOnlyObservableProperty<bool> IsIslandConnected { get => GameLifeCycle.IsIslandConnected.AsReadOnly(); }
 
     [ObservableProperty]
     public partial ImmutableArray<LaunchGamePresetConfig> PresetConfigs { get; private set; } = [];
@@ -189,7 +235,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
                     ? [currentScheme, .. KnownLaunchSchemes.SelectableValues]
                     : KnownLaunchSchemes.SelectableValues;
                 await TargetSchemeFilteredGameAccountsView.SetAsync(currentScheme).ConfigureAwait(true);
-                await GamePackageViewModel.ReloadAsync().ConfigureAwait(true);
             }
         }
         catch (HutaoException ex)
@@ -229,9 +274,230 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
 
         await HandleGamePathEntryChangeAsync().ConfigureAwait(false);
         await LoadPresetConfigsAsync().ConfigureAwait(false);
+        await EnsureHoyolabAccountSubscriptionsAsync().ConfigureAwait(false);
+        LoadHoyolabUsersAsync().SafeForget();
         Shared.ResumeLaunchExecutionAsync(this).SafeForget();
 
         return true;
+    }
+
+    public void Receive(UserAndUidChangedMessage message)
+    {
+        ScheduleHoyolabAccountSummaryRefresh();
+    }
+
+    public void Receive(UserRemovedMessage message)
+    {
+        ScheduleHoyolabAccountSummaryRefresh();
+    }
+
+    public void Receive(SignInStatusChangedMessage message)
+    {
+        taskContext.BeginInvokeOnMainThread(() =>
+        {
+            if (userViewModel.Users?.CurrentItem is { } currentUser
+                && currentUser.Entity.InnerId == message.UserAndUid.User.InnerId
+                && currentUser.UserGameRoles?.CurrentItem is { } role
+                && string.Equals(role.GameUid, message.UserAndUid.Uid.Value, StringComparison.Ordinal))
+            {
+                ApplySignInStatusOnMainThread(message.Status);
+            }
+        });
+    }
+
+    private async Task EnsureHoyolabAccountSubscriptionsAsync()
+    {
+        await taskContext.SwitchToMainThreadAsync();
+        if (!isHoyolabAccountSubscribed)
+        {
+            userViewModel.PropertyChanged += OnUserViewModelPropertyChanged;
+            LaunchOptions.UsingHoyolabAccount.PropertyChanged += OnUsingHoyolabAccountChanged;
+            isHoyolabAccountSubscribed = true;
+        }
+
+        AttachObservedHoyolabUsers(userViewModel.Users);
+        UpdateHoyolabAccountSummaryOnMainThread();
+    }
+
+    private async Task LoadHoyolabUsersAsync()
+    {
+        try
+        {
+            await userViewModel.EnsureLoadedAsync().ConfigureAwait(false);
+            await taskContext.SwitchToMainThreadAsync();
+            AttachObservedHoyolabUsers(userViewModel.Users);
+            UpdateHoyolabAccountSummaryOnMainThread();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            messenger.Send(InfoBarMessage.Error(ex));
+        }
+    }
+
+    private void OnUserViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(UserViewModel.Users))
+        {
+            ScheduleHoyolabAccountSummaryRefresh();
+        }
+    }
+
+    private void OnUsingHoyolabAccountChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(IObservableProperty<bool>.Value))
+        {
+            ScheduleHoyolabAccountSummaryRefresh();
+        }
+    }
+
+    private void OnObservedHoyolabUsersCurrentChanged(object? sender, object? e)
+    {
+        ScheduleHoyolabAccountSummaryRefresh();
+    }
+
+    private void AttachObservedHoyolabUsers(AdvancedDbCollectionView<BindingUser, EntityUser>? users)
+    {
+        if (ReferenceEquals(observedHoyolabUsers, users))
+        {
+            return;
+        }
+
+        AdvancedCollectionViewCurrentChanged.Detach(observedHoyolabUsers, OnObservedHoyolabUsersCurrentChanged);
+        observedHoyolabUsers = users;
+        AdvancedCollectionViewCurrentChanged.Attach(observedHoyolabUsers, OnObservedHoyolabUsersCurrentChanged);
+    }
+
+    private void ScheduleHoyolabAccountSummaryRefresh()
+    {
+        taskContext.BeginInvokeOnMainThread(() =>
+        {
+            AttachObservedHoyolabUsers(userViewModel.Users);
+            UpdateHoyolabAccountSummaryOnMainThread();
+        });
+    }
+
+    private void UpdateHoyolabAccountSummaryOnMainThread()
+    {
+        AdvancedDbCollectionView<BindingUser, EntityUser>? users = userViewModel.Users;
+        int userCount = users?.Count ?? 0;
+        BindingUser? currentUser = users?.CurrentItem;
+
+        HasHoyolabUsers = userCount > 0;
+        HasCurrentHoyolabAccount = currentUser is not null;
+        HasCurrentHoyolabGameRoles = currentUser?.UserGameRoles is { Count: > 0 };
+
+        if (currentUser is null)
+        {
+            CurrentHoyolabAccountName = "尚未登录米游社账号";
+            CurrentHoyolabAccountDetail = "点击上方「登录米游社账号」扫码登录后，即可在此查看当前账号并选择启动登录账号。";
+            CurrentHoyolabAccountStatus = LaunchOptions.UsingHoyolabAccount.Value
+                ? "已开启米游社用户登录，但当前没有已登录的账号。"
+                : string.Empty;
+            ResetSignInStatusOnMainThread("请先登录米游社账号");
+            return;
+        }
+
+        string regionTag = currentUser.IsOversea ? "HoYoLAB" : "米游社";
+        CurrentHoyolabAccountName = $"{currentUser.DisplayName}（{regionTag}）";
+
+        string bbsUid = currentUser.UserInfo?.Uid ?? currentUser.Entity.Aid ?? "-";
+        if (currentUser.UserGameRoles?.CurrentItem is { } role)
+        {
+            CurrentHoyolabAccountDetail = $"通行证 UID: {bbsUid} · 当前角色: {role.Nickname}（UID {role.GameUid} · {role.Description}）";
+            if (signInService.TryGetCachedStatus(role.GameUid, out SignInStatus? cachedStatus))
+            {
+                ApplySignInStatusOnMainThread(cachedStatus);
+            }
+            else
+            {
+                IsSignInBusy = false;
+                CanClaimSignIn = true;
+                SignInButtonText = "立即签到";
+                SignInStatusText = "离线未校验（点击右侧刷新或立即签到）";
+            }
+        }
+        else
+        {
+            CurrentHoyolabAccountDetail = $"通行证 UID: {bbsUid} · 共保存 {userCount} 个账号";
+            ResetSignInStatusOnMainThread("当前账号尚未加载游戏角色");
+        }
+
+        CurrentHoyolabAccountStatus = LaunchOptions.UsingHoyolabAccount.Value
+            ? "启动游戏时将使用此账号自动登录"
+            : "已选中账号；开启上方「使用 米游社 / HoYoLAB 用户登录」后将使用此账号启动";
+    }
+
+    private void ResetSignInStatusOnMainThread(string statusText)
+    {
+        signInQueryCts?.Cancel();
+        signInQueryCts?.Dispose();
+        signInQueryCts = null;
+        IsSignInBusy = false;
+        CanClaimSignIn = false;
+        SignInButtonText = "立即签到";
+        SignInStatusText = statusText;
+    }
+
+    private async Task QuerySignInStatusAsync(UserAndUid userAndUid)
+    {
+        signInQueryCts?.Cancel();
+        signInQueryCts?.Dispose();
+        CancellationTokenSource cts = CancellationTokenSource.CreateLinkedTokenSource(CancellationToken);
+        signInQueryCts = cts;
+
+        await taskContext.SwitchToMainThreadAsync();
+        IsSignInBusy = true;
+        CanClaimSignIn = false;
+        SignInStatusText = "正在向米游社服务端查询今日签到状态…";
+
+        try
+        {
+            SignInStatus status = await signInService.GetSignInStatusAsync(userAndUid, cts.Token).ConfigureAwait(false);
+            if (cts.Token.IsCancellationRequested)
+            {
+                return;
+            }
+
+            await taskContext.SwitchToMainThreadAsync();
+            ApplySignInStatusOnMainThread(status);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            await taskContext.SwitchToMainThreadAsync();
+            IsSignInBusy = false;
+            CanClaimSignIn = true;
+            SignInButtonText = "立即签到";
+            SignInStatusText = $"查询签到状态失败：{ex.Message}";
+        }
+    }
+
+    private void ApplySignInStatusOnMainThread(SignInStatus status)
+    {
+        IsSignInBusy = false;
+        if (status.IsSignedIn)
+        {
+            CanClaimSignIn = false;
+            SignInButtonText = "今日已签到";
+            SignInStatusText = status.Message;
+        }
+        else if (status.IsRequestSucceeded)
+        {
+            CanClaimSignIn = true;
+            SignInButtonText = "立即签到";
+            SignInStatusText = status.Message;
+        }
+        else
+        {
+            CanClaimSignIn = true;
+            SignInButtonText = "重试签到";
+            SignInStatusText = string.IsNullOrWhiteSpace(status.Message) ? "未能确认签到状态，可点击重试或使用网页签到" : status.Message;
+        }
     }
 
     private async Task LoadPresetConfigsAsync()
@@ -330,7 +596,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     [Command("ConfigureLaunchPresetCommand")]
     private async Task ConfigureLaunchPresetAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Configure launch preset", "LaunchGameViewModel.Command"));
 
         ImmutableArray<LaunchGamePresetConfig> configs = launchGamePresetService.GetAllPresetConfigs();
         LaunchGamePresetConfig? active = SelectedPresetConfig ?? launchGamePresetService.GetActivePresetConfig();
@@ -451,14 +716,12 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     [Command("IdentifyMonitorsCommand")]
     private static async Task IdentifyMonitorsAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Identify monitors", "LaunchGameViewModel.Command"));
         await IdentifyMonitorWindow.IdentifyAllMonitorsAsync(3).ConfigureAwait(false);
     }
 
     [Command("PickGamePathCommand")]
     private async Task PickGamePathAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Set game path by picker", "LaunchGameViewModel.Command"));
         if (await gameLocatorFactory.LocateSingleAsync(GameLocationSourceKind.Manual).ConfigureAwait(false) is not (true, var path))
         {
             return;
@@ -471,7 +734,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     [Command("ResetGamePathCommand")]
     private void ResetGamePath()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Reset game path", "LaunchGameViewModel.Command"));
         LaunchOptions.GamePathEntry.Value = default;
         _ = 1;
     }
@@ -479,14 +741,12 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     [Command("RemoveGamePathEntryCommand")]
     private void RemoveGamePathEntry(GamePathEntry? entry)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Remove game path", "LaunchGameViewModel.Command"));
         LaunchOptions.RemoveGamePathEntry(entry);
     }
 
     [Command("RemoveAspectRatioCommand")]
     private void RemoveAspectRatio(AspectRatio? aspectRatio)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Remove aspect ratio", "LaunchGameViewModel.Command"));
         if (aspectRatio is null)
         {
             return;
@@ -503,7 +763,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     [Command("LaunchCommand")]
     private async Task LaunchAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Launch game", "LaunchGameViewModel.Command"));
 
         if (LaunchOptions.AdvancedStartDelayedOnGameLaunch.Value)
         {
@@ -518,7 +777,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     [Command("CreateGameLaunchShortcutCommand")]
     private void CreateGameLaunchShortcut()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Create game launch shortcut", "LaunchGameViewModel.Command"));
 
         _ = shellLinkInterop.TryCreateGameLaunchShortcut()
             ? messenger.Send(InfoBarMessage.Success(SH.ViewModelSettingActionComplete))
@@ -528,7 +786,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     [Command("ConvertCommand")]
     private async Task ConvertAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Convert game server", "LaunchGameViewModel.Command"));
         await Shared.ConvertLaunchExecutionAsync(this).ConfigureAwait(false);
         await RemoveConvertedCompatSchemeAsync().ConfigureAwait(false);
     }
@@ -568,10 +825,109 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
         }
     }
 
+    [Command("LoginByHoyolabCommand")]
+    private async Task LoginByHoyolabAsync()
+    {
+        await userViewModel.LoginByQRCodeFromLaunchPageAsync().ConfigureAwait(false);
+        ScheduleHoyolabAccountSummaryRefresh();
+    }
+
+    [Command("RefreshHoyolabUsersCommand")]
+    private async Task RefreshHoyolabUsersAsync()
+    {
+        await userViewModel.RefreshUsersFromLaunchPageAsync().ConfigureAwait(false);
+        ScheduleHoyolabAccountSummaryRefresh();
+    }
+
+    [Command("RemoveHoyolabUserCommand")]
+    private async Task RemoveHoyolabUserAsync(BindingUser? user)
+    {
+        if (user is null)
+        {
+            return;
+        }
+
+        await userViewModel.RemoveUserFromLaunchPageAsync(user).ConfigureAwait(false);
+        ScheduleHoyolabAccountSummaryRefresh();
+    }
+
+    [Command("ClaimSignInCommand")]
+    private async Task ClaimSignInAsync()
+    {
+
+        if (await userService.GetCurrentUserAndUidAsync().ConfigureAwait(false) is not { } userAndUid)
+        {
+            messenger.Send(InfoBarMessage.Warning(SH.MustSelectUserAndUid));
+            return;
+        }
+
+        await taskContext.SwitchToMainThreadAsync();
+        IsSignInBusy = true;
+        CanClaimSignIn = false;
+        SignInButtonText = "签到中…";
+        SignInStatusText = "正在请求米游社签到并向服务端核验结果…";
+
+        try
+        {
+            SignInStatus status = await signInService
+                .ClaimSignInRewardDetailedAsync(
+                    userAndUid,
+                    fallbackToWebView2: true,
+                    showNotification: true,
+                    showAlreadySignedNotification: true,
+                    token: CancellationToken)
+                .ConfigureAwait(false);
+
+            await taskContext.SwitchToMainThreadAsync();
+            ApplySignInStatusOnMainThread(status);
+        }
+        catch (OperationCanceledException)
+        {
+            await taskContext.SwitchToMainThreadAsync();
+            IsSignInBusy = false;
+            CanClaimSignIn = true;
+            SignInButtonText = "立即签到";
+        }
+        catch (Exception ex)
+        {
+            await taskContext.SwitchToMainThreadAsync();
+            IsSignInBusy = false;
+            CanClaimSignIn = true;
+            SignInButtonText = "重试签到";
+            SignInStatusText = $"签到异常：{ex.Message}";
+            messenger.Send(InfoBarMessage.Error(ex));
+        }
+    }
+
+    [Command("RefreshSignInStatusCommand")]
+    private async Task RefreshSignInStatusAsync()
+    {
+
+        if (await userService.GetCurrentUserAndUidAsync().ConfigureAwait(false) is not { } userAndUid)
+        {
+            messenger.Send(InfoBarMessage.Warning(SH.MustSelectUserAndUid));
+            return;
+        }
+
+        await QuerySignInStatusAsync(userAndUid).ConfigureAwait(false);
+    }
+
+    [Command("OpenSignInWebPageCommand")]
+    private async Task OpenSignInWebPageAsync()
+    {
+
+        if (await userService.GetCurrentUserAndUidAsync().ConfigureAwait(false) is null)
+        {
+            messenger.Send(InfoBarMessage.Warning(SH.MustSelectUserAndUid));
+            return;
+        }
+
+        await signInService.OpenWebView2SignInAsync().ConfigureAwait(false);
+    }
+
     [Command("DetectGameAccountCommand")]
     private async Task DetectGameAccountAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Detect registry game account", "LaunchGameViewModel.Command"));
 
         try
         {
@@ -613,7 +969,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     [Command("ModifyGameAccountCommand")]
     private async Task ModifyGameAccountAsync(GameAccount? gameAccount)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Modify registry game account", "LaunchGameViewModel.Command"));
 
         if (gameAccount is null)
         {
@@ -637,7 +992,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     [Command("RemoveGameAccountCommand")]
     private async Task RemoveGameAccountAsync(GameAccount? gameAccount)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Remove registry game account", "LaunchGameViewModel.Command"));
 
         if (gameAccount is null)
         {
@@ -650,7 +1004,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     [Command("OpenScreenshotFolderCommand")]
     private async Task OpenScreenshotFolderAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Open screenshot folder", "LaunchGameViewModel.Command"));
 
         const string LockTrace = $"{nameof(LaunchGameViewModel)}.{nameof(OpenScreenshotFolderAsync)}";
         if (LaunchOptions.TryGetGameFileSystem(LockTrace, out IGameFileSystem? gameFileSystem) is not GameFileSystemErrorKind.None)
@@ -669,18 +1022,21 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     [Command("KillGameProcessCommand")]
     private async Task KillGameProcess()
     {
-        if (!LaunchOptions.CanKillGameProcess.Value)
-        {
-            return;
-        }
+        await Shared.TryKillGameProcessAsync().ConfigureAwait(false);
+    }
 
-        await GameLifeCycle.TryKillGameProcessAsync(taskContext).ConfigureAwait(false);
+    [Command("LaunchOrKillGameProcessCommand")]
+    private void LaunchOrKillGameProcess()
+    {
+        Shared.LaunchOrKillGameProcess(
+            this,
+            userAndUidProvider: () => userService.GetCurrentUserAndUidAsync(),
+            afterLaunchAsync: RemoveConvertedCompatSchemeAsync);
     }
 
     [Command("LaunchAdvancedCommand")]
     private async Task LaunchAdvancedAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Launch advanced start program", "LaunchGameViewModel.Command"));
 
         try
         {
@@ -722,7 +1078,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
     [Command("PickAdvancedStartProgramPathCommand")]
     private async Task PickAdvancedStartProgramPathAsync()
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Pick advanced start program", "LaunchGameViewModel.Command"));
 
         if (await PickAdvancedStartProgramAsync().ConfigureAwait(false) is not (true, { } pick))
         {
@@ -737,30 +1092,6 @@ public sealed partial class LaunchGameViewModel : Abstraction.ViewModel, IViewMo
         messenger.Send(InfoBarMessage.Success(SH.ViewModelLaunchGameAdvancedStartProgramPathSaved));
     }
 
-    [Command("PickBetterGenshinImpactPathCommand")]
-    private async Task PickBetterGenshinImpactPathAsync()
-    {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory.CreateUI("Pick BetterGI program", "LaunchGameViewModel.Command"));
-
-        await taskContext.SwitchToBackgroundAsync();
-        (bool picked, ValueFile file) = fileSystemPickerInteraction.PickFile(
-            "Picker",
-            "program",
-            "*.exe");
-
-        if (!picked)
-        {
-            return;
-        }
-
-        string path = file;
-
-        await taskContext.SwitchToMainThreadAsync();
-        LaunchOptions.BetterGenshinImpactPath.Value = path;
-        messenger.Send(InfoBarMessage.Success(SH.ViewModelLaunchGameBetterGenshinImpactPathSaved));
-    }
-
-    // Delayed Programs Commands
     [Command("AddDelayedProgramCommand")]
     private async Task AddDelayedProgramAsync()
     {

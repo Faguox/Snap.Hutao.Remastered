@@ -42,9 +42,13 @@ public sealed partial class ShowWebView2WindowAction : DependencyObject, IAction
         return action;
     }
 
-    public object? Execute(object sender, object parameter)
+    public object? Execute(object? sender, object? parameter)
     {
-        ShowAt(sender.As<FrameworkElement>().XamlRoot);
+        if (sender is not null)
+        {
+            ShowAt(sender.As<FrameworkElement>().XamlRoot);
+        }
+
         return default;
     }
 

@@ -17,7 +17,7 @@ public static class ProcessExtension
                 }
                 catch (Exception ex)
                 {
-                    SentrySdk.CaptureException(ex);
+                    System.Diagnostics.Trace.WriteLine(ex);
                     return false;
                 }
             }
@@ -31,7 +31,7 @@ public static class ProcessExtension
             }
             catch (Exception e)
             {
-                SentrySdk.CaptureException(e);
+                System.Diagnostics.Trace.WriteLine(e);
             }
         }
     }

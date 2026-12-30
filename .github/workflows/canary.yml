@@ -15,6 +15,10 @@ on:
       - 'LICENSE'
       - '**.yml'
 
+concurrency:
+  group: canary-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   prepare:
     name: Prepare shared Canary source
@@ -123,7 +127,7 @@ jobs:
           path: ${{ github.workspace }}/artifacts/nativeaot-symbols/Snap.Hutao.Remastered.pdb
           if-no-files-found: error
 
-      - name: Upload signed msix
+      - name: Upload msix
         if: ${{ success() && needs.prepare.outputs.continue == 'true' }}
         uses: actions/upload-artifact@v7
         with:
@@ -131,7 +135,7 @@ jobs:
           path: ${{ github.workspace }}/src/output/Snap.Hutao.Remastered.Canary-${{ steps.cake.outputs.version }}.msix
 
       - name: Upload Canary AppPackages (GitHub artifact only)
-        if: ${{ success() && needs.prepare.outputs.continue == 'true' }}
+        if: ${{ success() && needs.prepare.outputs.continue == 'true' && steps.cake.outputs.signed == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: Canary-AppPackages
@@ -139,14 +143,14 @@ jobs:
           if-no-files-found: error
 
       - name: Export sideload trust certificate
-        if: ${{ success() && needs.prepare.outputs.continue == 'true' }}
+        if: ${{ success() && needs.prepare.outputs.continue == 'true' && steps.cake.outputs.signed == 'true' }}
         shell: pwsh
         run: ./scripts/Export-PackageCertificate.ps1 -PfxPath 'temp.pfx' -OutputPath 'temp-code-signing.cer'
         env:
           PW: ${{ secrets.PW }}
 
       - name: Upload code-signing certificate
-        if: ${{ success() && needs.prepare.outputs.continue == 'true' }}
+        if: ${{ success() && needs.prepare.outputs.continue == 'true' && steps.cake.outputs.signed == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           name: Snap.Hutao.Remastered.Canary-SnapHutaoRemasteringProject-${{ steps.cake.outputs.version }}
@@ -156,14 +160,12 @@ jobs:
         if: ${{ success() && needs.prepare.outputs.continue == 'true' }}
         shell: pwsh
         run: |
+          $signed = "${{ steps.cake.outputs.signed }}"
           $summary = "
-          构建模式：Native AOT
+          构建模式：Native AOT（签名：$signed）
 
           > [!WARNING]
           > 该版本是由 CI 程序自动打包生成的 Canary 测试版本，包含新功能原型及问题修复
-
-          > [!IMPORTANT]
-          > 直接旁加载 MSIX 时，请将 SnapHutaoRemasteringProject 工件中的证书安装到 **受信任的人员（TrustedPeople）** 存储
           "
 
           echo $summary >> $Env:GITHUB_STEP_SUMMARY

@@ -1,7 +1,6 @@
 // Copyright (c) DGP Studio. All rights reserved.
 // Licensed under the MIT license.
 
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Model.Entity;
 using Snap.Hutao.Remastered.Model.Metadata.Avatar;
 using Snap.Hutao.Remastered.Service;
@@ -26,7 +25,6 @@ public sealed partial class WikiAvatarStrategyComponent
     [Command("BilibiliStrategyCommand")]
     private static async Task OpenBilibiliStrategyWebsiteAsync(Avatar? avatar)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Open strategy website", "WikiAvatarStrategyComponent.Command", [("target", "bilibili")]));
 
         if (avatar is null)
         {
@@ -40,7 +38,6 @@ public sealed partial class WikiAvatarStrategyComponent
     [Command("ChineseStrategyCommand")]
     private async Task OpenChineseStrategyWebsiteAsync(Avatar? avatar)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Open strategy website", "WikiAvatarStrategyComponent.Command", [("target", "miyoushe")]));
 
         if (avatar is null)
         {
@@ -68,7 +65,6 @@ public sealed partial class WikiAvatarStrategyComponent
     [Command("OverseaStrategyCommand")]
     private async Task OpenOverseaStrategyWebsiteAsync(Avatar? avatar)
     {
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateUI("Open strategy website", "WikiAvatarStrategyComponent.Command", [("target", "hoyolab")]));
 
         if (avatar is null)
         {

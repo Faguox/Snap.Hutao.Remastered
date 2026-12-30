@@ -4,7 +4,6 @@
 using Microsoft.UI.Xaml;
 using Snap.Hutao.Remastered.Core.ExceptionService;
 using Snap.Hutao.Remastered.Core.IO;
-using Snap.Hutao.Remastered.Core.Logging;
 using Snap.Hutao.Remastered.Factory.Process;
 using Snap.Hutao.Remastered.Web.Endpoint.Hutao;
 using Snap.Hutao.Remastered.Win32;
@@ -147,7 +146,6 @@ public sealed partial class ImageCache : IImageCache
             return bundled;
         }
 
-        SentrySdk.AddBreadcrumb(BreadcrumbFactory2.CreateInfo("Begin to download file", "Core.Caching.ImageCache", [("Uri", uri.ToString()), ("File", cache.DefaultFilePath)]));
         await downloadOperation.DownloadFileAsync(uri, cache.DefaultFilePath).ConfigureAwait(false);
         return CachedImageResource.TryRead(cache.DefaultFilePath)
             ?? throw InternalImageCacheException.Throw($"'{uri.OriginalString}': Image file is empty after download.");
@@ -240,7 +238,7 @@ public sealed partial class ImageCache : IImageCache
                     }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                     {
-                        SentrySdk.CaptureException(ex);
+                        System.Diagnostics.Trace.WriteLine(ex);
                     }
                 }
             }

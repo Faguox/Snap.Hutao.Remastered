@@ -43,6 +43,8 @@ string manifest
     get => System.IO.Path.Combine(repoDir, "src", "Snap.Hutao.Remastered", "Snap.Hutao.Remastered", "Package.appxmanifest");
 }
 
+var hasSigningCertificate = false;
+
 if (GitHubActions.IsRunningOnGitHubActions)
 {
     repoDir = GitHubActions.Environment.Workflow.Workspace.FullPath;
@@ -70,15 +72,24 @@ if (GitHubActions.IsRunningOnGitHubActions)
             throw new Exception("Unsupported workflow.");
         }
 
-        var certificateBase64 = HasEnvironmentVariable("CERTIFICATE") ? EnvironmentVariable("CERTIFICATE") : throw new Exception("Cannot find CERTIFICATE");
-        pw = HasEnvironmentVariable("PW") ? EnvironmentVariable("PW") : throw new Exception("Cannot find PW");
-        pfxPath = System.IO.Path.Combine(repoDir, "temp.pfx");
-        System.IO.File.WriteAllBytes(pfxPath, System.Convert.FromBase64String(certificateBase64));
+        var certificateBase64 = HasEnvironmentVariable("CERTIFICATE") ? EnvironmentVariable("CERTIFICATE") : string.Empty;
+        pw = HasEnvironmentVariable("PW") ? EnvironmentVariable("PW") : string.Empty;
+        hasSigningCertificate = !string.IsNullOrWhiteSpace(certificateBase64) && !string.IsNullOrWhiteSpace(pw);
+        if (hasSigningCertificate)
+        {
+            pfxPath = System.IO.Path.Combine(repoDir, "temp.pfx");
+            System.IO.File.WriteAllBytes(pfxPath, System.Convert.FromBase64String(certificateBase64));
+        }
+        else
+        {
+            Information("Signing certificate secret is not configured. Producing unsigned Native AOT MSIX.");
+        }
 
         Information($"Version: {version}");
     }
 
     GitHubActions.Commands.SetOutputParameter("version", version);
+    GitHubActions.Commands.SetOutputParameter("signed", hasSigningCertificate ? "true" : "false");
 }
 else if (AppVeyor.IsRunningOnAppVeyor)
 {
@@ -271,6 +282,12 @@ Task("Inner Sign")
             return;
         }
 
+        if (!hasSigningCertificate)
+        {
+            Information("Signing certificate not configured. Skip inner signing.");
+            return;
+        }
+
         var signPath = System.IO.Path.Combine(winsdkBinPath, "signtool.exe");
         var arguments = "arguments";
 
@@ -313,6 +330,8 @@ Task("Build MSIX")
     .IsDependentOn("Inner Sign")
     .Does(() =>
 {
+    System.IO.Directory.CreateDirectory(outputPath);
+
     var arguments = "arguments";
     if (GitHubActions.IsRunningOnGitHubActions)
     {
@@ -370,6 +389,12 @@ Task("Sign")
             return;
         }
 
+        if (!hasSigningCertificate)
+        {
+            Information("Signing certificate not configured. Skip MSIX signing.");
+            return;
+        }
+
         var signPath = System.IO.Path.Combine(winsdkBinPath, "signtool.exe");
         var arguments = "arguments";
 
@@ -412,6 +437,7 @@ Task("Build AppPackages")
     .IsDependentOn("Sign")
     .WithCriteria(GitHubActions.IsRunningOnGitHubActions
         && !GitHubActions.Environment.PullRequest.IsPullRequest
+        && hasSigningCertificate
         && (GitHubActions.Environment.Workflow.Workflow == "Snap Hutao Remastered Alpha"
             || (GitHubActions.Environment.Workflow.Workflow == "Snap Hutao Remastered Canary"
                 && Argument("enableCanaryAppPackages", false))))

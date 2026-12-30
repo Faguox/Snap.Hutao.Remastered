@@ -26,14 +26,9 @@
 		<PackageReference Include="Microsoft.VisualStudio.Validation" />
 		<PackageReference Include="Snap.Hutao.Remastered.SourceGeneration" PrivateAssets="all" />
 		<PackageReference Include="JetBrains.Annotations" />
-		<PackageReference Include="Sentry.Extensions.Logging" />
 	</ItemGroup>
 	<ItemGroup Condition="'$(PublishAot)' == 'true'">
 		<Compile Remove="QueryCompiler.cs" />
-	</ItemGroup>
-	<ItemGroup>
-		<Using Include="Sentry" />
-		<Compile Include="$(ApplicationSource)/Core/Diagnostics/SentrySpanScope.cs;$(ApplicationSource)/Core/Database/SentryDbCommandInterceptor.cs" Link="Production/Diagnostics/%(Filename)%(Extension)" />
 	</ItemGroup>
 	<ItemGroup>
 		<Compile Include="$(ApplicationSource)/Model/Entity/**/*.cs" Exclude="$(ApplicationSource)/Model/Entity/**/*.Factory.cs;$(ApplicationSource)/Model/Entity/**/*.Presentation.cs;$(ApplicationSource)/Model/Entity/**/Extension/*.cs;$(ApplicationSource)/Model/Entity/Primitive/Converter/*.cs;$(ApplicationSource)/Model/Entity/BackpackItemCategoryExtension.cs" Link="Production/%(RecursiveDir)%(Filename)%(Extension)" />
@@ -59,7 +54,7 @@
 		<Compile Remove="$(ApplicationSource)/Model/Entity/Database/Compiled/*EFInterceptors*.cs" />
 	</ItemGroup>
 	<ItemGroup>
-		<Compile Include="$(ApplicationSource)/Service/Abstraction/IAppService.cs;$(ApplicationSource)/Service/Abstraction/IAppInfrastructureService.cs;$(ApplicationSource)/Service/Abstraction/IRepository.cs;$(ApplicationSource)/Service/Abstraction/Repository*.cs;$(ApplicationSource)/Service/Abstraction/ServiceScopeExtension.cs;$(ApplicationSource)/Core/Database/DbSetExtension.cs;$(ApplicationSource)/Web/Hutao/GachaLog/GachaItem.cs;$(ApplicationSource)/Core/ExceptionService/HutaoException.cs;$(ApplicationSource)/Service/Achievement/*Repository.cs;$(ApplicationSource)/Service/Backpack/*Repository.cs;$(ApplicationSource)/Service/Cultivation/*Repository.cs;$(ApplicationSource)/Service/GachaLog/*Repository.cs;$(ApplicationSource)/Service/AvatarInfo/*Repository.cs;$(ApplicationSource)/Service/DailyNote/*Repository.cs;$(ApplicationSource)/Service/Inventory/*Repository.cs;$(ApplicationSource)/Service/SpiralAbyss/*Repository.cs;$(ApplicationSource)/Service/RoleCombat/*Repository.cs;$(ApplicationSource)/Service/HardChallenge/*Repository.cs;$(ApplicationSource)/Service/User/*Repository.cs;$(ApplicationSource)/Service/Hutao/AvatarStrategyRepository.cs;$(ApplicationSource)/Service/Hutao/IAvatarStrategyRepository.cs" Link="Production/Repositories/%(Filename)%(Extension)" />
+		<Compile Include="$(ApplicationSource)/Service/Abstraction/IAppService.cs;$(ApplicationSource)/Service/Abstraction/IAppInfrastructureService.cs;$(ApplicationSource)/Service/Abstraction/IRepository.cs;$(ApplicationSource)/Service/Abstraction/Repository*.cs;$(ApplicationSource)/Service/Abstraction/ServiceScopeExtension.cs;$(ApplicationSource)/Core/Database/DbSetExtension.cs;$(ApplicationSource)/Web/Hutao/GachaLog/GachaItem.cs;$(ApplicationSource)/Core/ExceptionService/HutaoException.cs;$(ApplicationSource)/Service/Achievement/*Repository.cs;$(ApplicationSource)/Service/Cultivation/*Repository.cs;$(ApplicationSource)/Service/GachaLog/*Repository.cs;$(ApplicationSource)/Service/AvatarInfo/*Repository.cs;$(ApplicationSource)/Service/DailyNote/*Repository.cs;$(ApplicationSource)/Service/Inventory/*Repository.cs;$(ApplicationSource)/Service/SpiralAbyss/*Repository.cs;$(ApplicationSource)/Service/RoleCombat/*Repository.cs;$(ApplicationSource)/Service/HardChallenge/*Repository.cs;$(ApplicationSource)/Service/User/*Repository.cs;$(ApplicationSource)/Service/Hutao/AvatarStrategyRepository.cs;$(ApplicationSource)/Service/Hutao/IAvatarStrategyRepository.cs" Link="Production/Repositories/%(Filename)%(Extension)" />
 	</ItemGroup>
 	<ItemGroup>
 		<EmbeddedResource Include="$(ApplicationSource)/Core/Database/Schema/*.sql" LogicalName="Hutao.Database.Schema.%(Filename)%(Extension)" />
