@@ -104,7 +104,11 @@ namespace Snap.Hutao.Remastered.Win32
 
 namespace Snap.Hutao.Remastered.Win32.Foundation
 {
-    internal enum WIN32_ERROR { ERROR_ACCESS_DENIED = 5 }
+    internal enum WIN32_ERROR
+    {
+        ERROR_ACCESS_DENIED = 5,
+        ERROR_CANCELLED = 1223,
+    }
 }
 
 namespace Snap.Hutao.Remastered.Service.Game

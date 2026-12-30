@@ -255,6 +255,8 @@ public sealed class UserInitializationThreadingTest
 
         public List<string> SignedInUids { get; } = [];
 
+        public bool IsEnabled => true;
+
         public Task TwoSignInsCompleted => twoSignInsCompleted.Task;
 
         public async ValueTask TryInitializeAsync(BindingUser user, CancellationToken token)

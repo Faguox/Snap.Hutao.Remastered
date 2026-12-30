@@ -120,6 +120,7 @@ namespace Snap.Hutao.Remastered.ViewModel.User
     public sealed record UserAndUid(Model.Entity.User User, string Uid)
     {
         public static UserAndUid From(Model.Entity.User user, string uid) => new(user, uid);
+        public static UserAndUid From(Model.Entity.User user, Web.Hoyolab.Takumi.Binding.UserGameRole role) => new(user, role.GameUid);
     }
 }
 
@@ -209,12 +210,18 @@ namespace Snap.Hutao.Remastered.Service.SignIn
 {
     public interface IAutoSignInService
     {
+        bool IsEnabled { get; }
         ValueTask InitializeAsync(ViewModel.User.UserAndUid userAndUid, CancellationToken token);
     }
 }
 
 namespace Snap.Hutao.Remastered.Service.User
 {
+    public static class XamlApplicationLifetime
+    {
+        public static CancellationToken ShutdownToken => CancellationToken.None;
+    }
+
     public sealed record InputCookie(Web.Hoyolab.Cookie Cookie, bool IsOversea, string? DeviceFp);
 
     public static class SH
